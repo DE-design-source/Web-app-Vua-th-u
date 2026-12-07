@@ -1,0 +1,10 @@
+{
+  "locked": [
+    ".claude/",
+    "fe/pubspec.yaml",
+    "fe/analysis_options.yaml",
+    "fe/lib/core/theme/",
+    "webVuathau/VuaThau/backend/go.mod"
+  ],
+  "appendOnly": ["webVuathau/VuaThau/backend/migrations/"]
+}

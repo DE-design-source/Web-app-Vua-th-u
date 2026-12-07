@@ -1,0 +1,84 @@
+import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/shared/ui/app_camera_controls.dart';
+import 'package:buildmap/shared/ui/app_camera_icons.dart';
+import 'package:buildmap/shared/ui/app_camera_overlay.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:camera/camera.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Khung ngắm phủ kín vùng giữa kèm cột thu phóng; không mở được máy ảnh thì mời chọn ảnh từ máy.
+class CaptureViewfinder extends StatelessWidget {
+  const CaptureViewfinder({
+    super.key,
+    required this.camera,
+    required this.onPick,
+    this.onRetry,
+  });
+
+  final CaptureCamera camera;
+  final VoidCallback? onPick;
+
+  /// Có thì nút trên báo lỗi là "Mở máy ảnh" (web cần người dùng bấm mới xin quyền).
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = camera.camera;
+    if (controller == null) {
+      if (camera.error.isEmpty) {
+        return const AppLoading(label: 'Đang mở máy ảnh');
+      }
+      final retry = onRetry;
+      if (retry != null) {
+        return AppCameraNotice(
+          title: 'Chưa dùng được máy ảnh',
+          message: camera.error,
+          actionLabel: 'Mở máy ảnh',
+          icon: AppCameraIcons.shutter,
+          onAction: retry,
+        );
+      }
+      return AppCameraNotice(
+        title: 'Chưa dùng được máy ảnh',
+        message: camera.error,
+        actionLabel: 'Chọn ảnh từ máy',
+        onAction: onPick,
+      );
+    }
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final ratio = controller.value.aspectRatio;
+    const base = AppSize.thumb;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRect(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: landscape ? base * ratio : base,
+              height: landscape ? base : base * ratio,
+              child: CameraPreview(controller),
+            ),
+          ),
+        ),
+        if (camera.zoomLevels.length > 1)
+          Positioned(
+            right: AppSpace.s2,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: SingleChildScrollView(
+                child: AppCameraZoomRail(
+                  levels: camera.zoomLevels,
+                  selected: camera.zoom,
+                  onSelect: camera.busy ? null : camera.setZoom,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

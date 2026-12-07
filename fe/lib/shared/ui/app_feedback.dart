@@ -1,0 +1,181 @@
+import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/shared/ui/app_button.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
+import 'package:buildmap/shared/ui/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Tông của nhãn, hộp báo; khớp `tone` của máy chủ.
+enum AppStatusTone {
+  draft,
+  warn,
+  wait,
+  bad,
+  ok,
+  done;
+
+  static AppStatusTone of(String value) => AppStatusTone.values.firstWhere(
+    (t) => t.name == value,
+    orElse: () => AppStatusTone.draft,
+  );
+
+  (Color, Color) colors(BuildContext context) {
+    final c = AppColors.of(context);
+    return switch (this) {
+      AppStatusTone.draft => (c.textMuted, c.surfaceAlt),
+      AppStatusTone.warn || AppStatusTone.wait => (c.warning, c.warningTint),
+      AppStatusTone.bad => (c.danger, c.dangerTint),
+      AppStatusTone.ok => (c.success, c.successTint),
+      AppStatusTone.done => (c.info, c.infoTint),
+    };
+  }
+}
+
+class AppBadge extends StatelessWidget {
+  const AppBadge(this.label, {super.key, this.tone = AppStatusTone.draft});
+
+  final String label;
+  final AppStatusTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (foreground, background) = tone.colors(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s2,
+        vertical: AppSpace.s1,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppFont.xs,
+          fontWeight: AppFont.semibold,
+          color: foreground,
+        ),
+      ),
+    );
+  }
+}
+
+class AppAlert extends StatelessWidget {
+  const AppAlert(this.message, {super.key, this.tone = AppStatusTone.wait});
+
+  final String message;
+  final AppStatusTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (foreground, background) = tone.colors(context);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpace.s3),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpace.s2,
+          children: [
+            Icon(AppIcons.info, size: AppSize.icon, color: foreground),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(fontSize: AppFont.sm, color: foreground),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AppLoading extends StatelessWidget {
+  const AppLoading({super.key, this.label = 'Đang tải'});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpace.s8),
+      child: CircularProgressIndicator(
+        semanticsLabel: label,
+        color: AppColors.of(context).accent,
+      ),
+    ),
+  );
+}
+
+/// Trạng thái rỗng hoặc lỗi, kèm một việc để làm tiếp.
+class AppEmptyState extends StatelessWidget {
+  const AppEmptyState({
+    super.key,
+    required this.title,
+    this.message = '',
+    this.icon = AppIcons.empty,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  const AppEmptyState.error(
+    String message, {
+    Key? key,
+    required VoidCallback onRetry,
+  }) : this(
+         key: key,
+         title: 'Chưa tải được',
+         message: message,
+         icon: AppIcons.offline,
+         actionLabel: 'Thử lại',
+         onAction: onRetry,
+       );
+
+  final String title;
+  final String message;
+  final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpace.s8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpace.s2,
+        children: [
+          Icon(
+            icon,
+            size: AppSize.iconLg,
+            color: AppColors.of(context).textSubtle,
+          ),
+          AppText(title, size: AppTextSize.large, strong: true),
+          if (message.isNotEmpty)
+            AppText(message, tone: AppTone.muted, align: TextAlign.center),
+          if (actionLabel != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s2),
+              child: AppButton(
+                label: actionLabel!,
+                onPressed: onAction,
+                variant: AppButtonVariant.secondary,
+                expand: false,
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+void showAppSnackBar(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}

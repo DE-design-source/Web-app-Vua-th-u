@@ -1,0 +1,102 @@
+import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/shared/ui/app_camera_bar.dart';
+import 'package:buildmap/shared/ui/app_camera_icons.dart';
+import 'package:buildmap/shared/ui/app_camera_overlay.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Thanh dưới nền đen: chọn ảnh từ máy, nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
+class CaptureBottomBar extends StatelessWidget {
+  const CaptureBottomBar({
+    super.key,
+    required this.controller,
+    required this.camera,
+    required this.onPick,
+    required this.onShoot,
+    required this.onDone,
+  });
+
+  final CaptureController controller;
+  final CaptureCamera camera;
+  final VoidCallback? onPick;
+  final VoidCallback onShoot;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final shots = controller.shots;
+    final video = camera.mode == CaptureMode.video;
+    final idle = !controller.uploading && !camera.busy;
+    final canShoot =
+        camera.ready &&
+        idle &&
+        (camera.recording ||
+            !(video ? controller.videosFull : controller.full));
+    final (icon, label) = video
+        ? camera.recording
+              ? (AppCameraIcons.stop, 'Dừng quay')
+              : (AppCameraIcons.record, 'Quay video')
+        : (AppCameraIcons.shutter, 'Chụp ảnh');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s5,
+        AppSpace.s4,
+        AppSpace.s5,
+        AppSpace.s2,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppCameraThumb(
+                    label: shots.isEmpty
+                        ? 'Chọn ảnh từ máy'
+                        : 'Chọn ảnh từ máy, đã có ${shots.length} ảnh',
+                    bytes: shots.isEmpty ? null : shots.last.bytes,
+                    count: shots.length,
+                    onPressed: onPick,
+                  ),
+                ),
+              ),
+              AppCameraShutter(
+                icon: icon,
+                label: label,
+                recording: camera.recording,
+                busy: camera.busy,
+                onPressed: canShoot ? onShoot : null,
+              ),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AppCameraDoneButton(
+                    label: controller.uploading
+                        ? 'Đang tải ${controller.uploaded}'
+                        : 'Xong',
+                    busy: controller.uploading,
+                    onPressed: controller.hasMedia && idle && !camera.recording
+                        ? onDone
+                        : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AppCameraModeSwitch(
+            modes: const ['Ảnh', 'Video'],
+            selected: video ? 1 : 0,
+            onSelect: camera.recording || !idle
+                ? null
+                : (i) => camera.setMode(
+                    i == 1 ? CaptureMode.video : CaptureMode.photo,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

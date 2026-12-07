@@ -1,0 +1,217 @@
+import 'dart:async';
+
+import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/core/session/app_config_model.dart';
+import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
+import 'package:buildmap/features/dossier/dossier_detail_model.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_actions.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_detail_body.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_form.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_update_message.dart';
+import 'package:buildmap/shared/layout/app_page.dart';
+import 'package:buildmap/shared/ui/app_dialog.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class DossierPage extends StatefulWidget {
+  const DossierPage({
+    super.key,
+    required this.controller,
+    required this.config,
+  });
+
+  final DossierDetailController controller;
+  final AppConfigModel config;
+
+  @override
+  State<DossierPage> createState() => _DossierPageState();
+}
+
+class _DossierPageState extends State<DossierPage> {
+  static const int _maxVideoBytes = 100 * 1024 * 1024;
+
+  DossierFormState? _form;
+
+  DossierDetailController get _controller => widget.controller;
+
+  bool get _dirty {
+    final detail = _controller.detail;
+    final form = _form;
+    return detail != null &&
+        form != null &&
+        detail.editable &&
+        form.fields != detail.fields;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.onAiDone = _onAiDone;
+    unawaited(_load());
+  }
+
+  void _onAiDone(DossierDetailModel before, DossierDetailModel after) =>
+      _form?.refill(before.fields, after.fields);
+
+  @override
+  void dispose() {
+    _form?.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    await _controller.load();
+    final detail = _controller.detail;
+    if (!mounted || detail == null || _form != null) return;
+    setState(() => _form = DossierFormState(detail.fields));
+  }
+
+  Future<void> _onSave() async {
+    final form = _form;
+    if (form == null) return;
+    FocusScope.of(context).unfocus();
+    final ok = await _controller.save(form.fields);
+    if (ok && mounted) showAppSnackBar(context, 'Đã lưu nháp.');
+  }
+
+  Future<void> _onSubmit() async {
+    final form = _form;
+    if (form == null) return;
+    FocusScope.of(context).unfocus();
+    final ok = await _controller.submit(form.fields);
+    if (ok && mounted) {
+      showAppSnackBar(context, 'Đã gửi hồ sơ cho Vua Thầu duyệt.');
+    }
+  }
+
+  Future<void> _onAddPhotos() async {
+    final form = _form;
+    if (form != null && _dirty && !await _controller.save(form.fields)) return;
+    if (!mounted) return;
+    await Navigator.pushNamed(context, AppRoutes.captureFor(_controller.id));
+    await _controller.load();
+  }
+
+  Future<void> _onAddVideo(ImageSource source) async {
+    try {
+      final file = await ImagePicker().pickVideo(
+        source: source,
+        maxDuration: const Duration(minutes: 3),
+      );
+      if (file == null || !mounted) return;
+      if (await file.length() > _maxVideoBytes) {
+        if (mounted) showAppSnackBar(context, 'Video tối đa 100 MB.');
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      await _controller.addVideo(UploadFile(name: file.name, bytes: bytes));
+    } on Exception {
+      if (mounted) showAppSnackBar(context, 'Không mở được video.');
+    }
+  }
+
+  Future<void> _onPlay(DossierVideoModel video) async {
+    final opened = await launchUrl(
+      _controller.videoUri(video.url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) showAppSnackBar(context, 'Không mở được video.');
+  }
+
+  Future<void> _onShareZalo() async {
+    final detail = _controller.detail;
+    if (detail == null) return;
+    final text = dossierUpdateMessage(detail, widget.config.stages);
+    await Clipboard.setData(ClipboardData(text: text));
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('https://zalo.me/'),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Exception {
+      opened = false;
+    }
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      opened
+          ? 'Đã chép nội dung cập nhật. Dán vào Zalo để gửi chủ nhà.'
+          : 'Đã chép nội dung cập nhật. Mở Zalo rồi dán để gửi chủ nhà.',
+    );
+  }
+
+  Future<void> _onLeave() async {
+    if (_controller.busy.isNotEmpty) return;
+    final leave = await showAppConfirmDialog(
+      context,
+      title: 'Thoát khi chưa lưu?',
+      message: 'Thông tin vừa nhập sẽ mất.',
+      confirmLabel: 'Thoát',
+    );
+    if (leave && mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _controller,
+    builder: (context, _) => PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_dirty || _controller.busy.isNotEmpty) {
+          unawaited(_onLeave());
+        } else {
+          Navigator.pop(context);
+        }
+      },
+      child: AppPage(
+        title: 'Chi tiết hồ sơ',
+        subtitle: _controller.detail?.dossier.code,
+        body: _body(),
+        bottom: _actions(),
+      ),
+    ),
+  );
+
+  Widget _body() {
+    final detail = _controller.detail;
+    final form = _form;
+    if (detail == null || form == null) {
+      return _controller.loadError.isNotEmpty
+          ? AppEmptyState.error(_controller.loadError, onRetry: _load)
+          : const AppLoading();
+    }
+    return RefreshIndicator(
+      onRefresh: _controller.load,
+      child: DossierDetailBody(
+        controller: _controller,
+        detail: detail,
+        form: form,
+        config: widget.config,
+        onAddPhotos: _onAddPhotos,
+        onRecordVideo: () => _onAddVideo(ImageSource.camera),
+        onPickVideo: () => _onAddVideo(ImageSource.gallery),
+        onPlay: _onPlay,
+        onShare: _onShareZalo,
+      ),
+    );
+  }
+
+  Widget? _actions() {
+    final detail = _controller.detail;
+    if (detail == null || !detail.editable) return null;
+    return DossierActions(
+      missing: detail.checklist.where((item) => !item.ok).length,
+      error: _controller.error,
+      busy: _controller.busy,
+      onSave: _onSave,
+      onSubmit: _onSubmit,
+    );
+  }
+}

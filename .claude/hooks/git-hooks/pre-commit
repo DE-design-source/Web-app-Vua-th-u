@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+hooks="$(cd "$(dirname "$0")/.." && pwd)"
+node "$hooks/guards/run.mjs"
+node "$hooks/guards/git-diff.mjs" --staged
+(cd fe && flutter analyze)
+if [ -f webVuathau/VuaThau/backend/go.mod ]; then
+  (cd webVuathau/VuaThau/backend && go vet ./...)
+fi

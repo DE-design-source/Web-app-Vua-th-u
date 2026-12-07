@@ -1,0 +1,235 @@
+# API cộng tác viên (CTV) — backend Vua Thầu dùng chung
+
+App Flutter (`fe/`) gọi backend thật của Vua Thầu: `webVuathau/VuaThau/backend` (Go `net/http`, module `vuathau/backend`), cùng backend với web map.vuathau.com.vn và app Android CTV đang chạy. Đặc tả đầy đủ của backend: `webVuathau/VuaThau/backend/docs/nghiemthu-api.md`. File này chỉ ghi phần app CTV dùng, kèm JSON lấy từ lần gọi thật trên máy dev (2026-12-02, database thử).
+
+Không đổi hành vi endpoint có sẵn: web và app Android thật đang dùng chung.
+
+## Quy ước
+
+- Gốc: `/api/v1`. JSON khoá `snake_case`.
+- Thành công: `{"success": true, "data": ...}`. Lỗi: `{"success": false, "error": "câu báo tiếng Việt"}` — `error` là CHUỖI, không có `code`, không có lỗi theo từng ô.
+- Mã lỗi: 400 dữ liệu sai · 401 chưa đăng nhập / phiên hết hạn ("Chưa đăng nhập.") · 403 không có quyền, tài khoản khoá, hồ sơ không còn sửa được · 404 không thấy · 409 trùng · 429 đăng nhập quá nhiều lần.
+- Đăng nhập: `Authorization: Bearer <access_token>`; token sống 30 ngày (`expires_in` 2592000 giây).
+- Thời gian `*_at`: RFC 3339 giờ Việt Nam (`2026-12-02T14:49:05.449258+07:00`). `exif_time` của ảnh: chuỗi `YYYY-MM-DD HH:MM` giờ Việt Nam. `at` trong `/ctv/map`: `dd/MM/yyyy`.
+- Tiền: số nguyên đồng.
+- Thao tác ghi thường trả `data.message` (câu báo hiện cho người dùng). Có thao tác "không đạt" vẫn trả 200: tải ảnh không ảnh nào được nhận (`house_id: null`), gửi duyệt khi còn thiếu (`submitted: false`).
+- Không có phân trang ở `/ctv/home` (tối đa 500 hồ sơ mỗi mục).
+
+## Trạng thái hồ sơ
+
+`nhap` Chưa gửi · `tra_lai` Cần sửa lại · `cho_duyet` Đang chờ duyệt · `tu_choi` Bị từ chối · `da_duyet` Đã duyệt (chờ tiền) · `da_chi` Đã nhận tiền. Nhãn cho CTV lấy từ `config.statuses[*].ctv_label`, tông màu `tone`: draft | warn | wait | bad | ok | done. CTV chỉ sửa được `nhap`, `tra_lai` (`editable` trong chi tiết).
+
+Mục lọc (`tab`) của `/ctv/home`: `""` Tất cả · `can_lam` Cần xử lý (nhap + tra_lai) · `dang_duyet` · `da_duyet` · `da_nhan` · `tu_choi`.
+
+## Endpoint app dùng
+
+| Method | Đường dẫn | Đăng nhập | Ghi chú |
+|---|---|---|---|
+| GET | `/config` | - | Hằng số: trạng thái, giá, giai đoạn, ngân hàng, tỉnh |
+| POST | `/auth/phone` | - | `{phone, as: "ctv"}`; vào bằng SĐT, không mật khẩu |
+| POST | `/auth/register` | - | 201; `{name, phone, role: "ctv", province?, bank_name?, bank_no?, bank_owner?}` |
+| GET | `/me` | CTV | `{user, bank, money, todo}` |
+| PUT | `/me/bank` | CTV | Chỉ lưu được lần đầu; đã có thì 403 |
+| DELETE | `/me` | CTV | Ẩn danh tài khoản, 200 `{message}` |
+| GET | `/ctv/home?tab=` | CTV | `{rows, tabs, total, money, todo}` |
+| POST | `/houses` | CTV | multipart `files` (nhiều) + `meta`; tạo hồ sơ |
+| GET | `/houses/{id}` | CTV chủ hồ sơ | Chi tiết, xem dưới |
+| PUT | `/houses/{id}` | CTV | Lưu thông tin; `submit: true` để gửi duyệt |
+| GET | `/houses/{id}/state` | CTV | `{ai_state, status}` (hỏi lại khi AI đang đọc) |
+| POST | `/houses/{id}/photos` | CTV | multipart `files` + `meta` |
+| DELETE | `/houses/{id}/photos/{pid}` | CTV | 200 `{message}` |
+| POST | `/houses/{id}/videos` | CTV | multipart `files`; video ≥ 20 KB |
+| DELETE | `/houses/{id}/videos/{vid}` | CTV | 200 `{message}` |
+| GET | `/photos/{pid}` | CTV | Ảnh JPEG thu nhỏ; `?original=1` ảnh gốc |
+| GET | `/videos/{vid}?e=&s=` | - | Link có chữ ký (`src` trong chi tiết), mở thẳng được |
+| GET | `/ctv/map` | CTV | `{mine, others, dup_days}` |
+| GET | `/public/map?province=` | - | Bản đồ khi chưa đăng nhập (chế độ khách): `{points, provinces, stale_days}`; mỗi điểm `{id, lat, lng, address, contractor, stage, province, approx, at, last_at, cover_id, cover_url}` |
+| GET | `/ctv/income` | CTV | `{money, bank, user_bank, pays, adjustments}` |
+| GET | `/batches/{id}` | CTV chủ phiếu | Phiếu chi: `{batch, rows, adjustments, logs, total}` |
+| GET | `/geocode?lat=&lng=` | CTV | `{address}`; không tra được thì `""` |
+| POST | `/photos/check` | CTV | multipart `file`, `meta`: kiểm 1 ảnh trước khi nộp (app chưa dùng) |
+| GET | `/feedback/ask` | CTV | `{ask, photos}`: hỏi đánh giá khi đủ 30 ảnh |
+| POST | `/feedback` | CTV | `{stars, comment, later, version, platform}` |
+
+Không có endpoint nào app cần mà backend thiếu: chưa phải thêm gì vào backend.
+
+## Nhà thầu (`role: nhathau`)
+
+Đăng nhập: `POST /auth/phone` với `{phone, as: "nhathau"}` → `{registered, phone, nt_pending?, user, access_token}`; chọn nhầm vai trò trả 409. Nhà thầu không tự đăng ký trong app (link form `nt_form` trong `/config`). Code FE: `fe/lib/features/contractor/` (`contractor_api_repository.dart`).
+
+| Method | Đường dẫn | Đăng nhập | Ghi chú |
+|---|---|---|---|
+| GET | `/nt/home` | Nhà thầu | `{user, profile, projects, sites, stats}`: Trang chủ, Dự án, Cài đặt, nhãn ảnh |
+| PUT | `/nt/profile` | Nhà thầu | `{company, specialties, regions, years}` |
+| GET | `/nt/projects?status=` | Nhà thầu | `{rows}`; `status` `dang_thi_cong` / `hoan_thanh` |
+| GET | `/nt/sites` | Nhà thầu | `{rows}`: công trình Vua Thầu ghi nhận |
+| POST | `/nt/sites/{id}/claim` | Nhà thầu | Nhận công trình thành dự án của mình |
+| GET | `/nt/portfolio` | Nhà thầu | `{code, path}`: link hồ sơ năng lực `/nt/<mã>` |
+| PUT | `/nt/branding` | Nhà thầu | `{brand, size, badge}`: chữ, cỡ logo, nhãn xác minh trên ảnh |
+| POST / DELETE / GET | `/nt/logo` | Nhà thầu | multipart `file`; GET trả ảnh logo |
+| GET | `/nt/explore?q=&filter=&lat=&lng=` | Nhà thầu | `{items}`: nhật ký mới của các nhà thầu |
+| POST | `/nt/projects` | Nhà thầu | Tạo dự án |
+| GET / PUT / DELETE | `/nt/projects/{id}` | Nhà thầu | Chi tiết, sửa, xoá dự án |
+| POST | `/nt/projects/{id}/photos` | Nhà thầu | multipart `files`: ảnh dự án |
+| POST | `/nt/projects/{id}/logs` | Nhà thầu | multipart `note`, `meta` `{t: "YYYY-MM-DD HH:MM", lat, lng, addr}`, `files` |
+| DELETE | `/nt/projects/{id}/logs/{lid}` | Nhà thầu | Xoá nhật ký |
+| GET | `/nt/projects/{id}/logs/{lid}/report` | Nhà thầu | `{code, path}`: link báo cáo `/bc/<mã>` gửi chủ nhà |
+| GET | `/public/bc/{code}` | - | Nội dung báo cáo (xem trước trong app) |
+| GET | `/nt/photos/{id}?size=small` | Nhà thầu | Ảnh dự án / nhật ký, cần header Bearer |
+| GET | `/nt/videos/{id}` | - | Link có chữ ký (`src`), app mở bằng trình duyệt |
+| GET | `/geo/divisions` | - | 34 tỉnh + phường / xã (form dự án) |
+| GET | `/public/geo/search` | - | Tìm địa điểm để ghim bản đồ |
+| GET | `/geocode?lat=&lng=` | Nhà thầu | `{address}` |
+| DELETE | `/me` | Nhà thầu | Xoá tài khoản |
+| GET / POST | `/feedback/ask`, `/feedback` | Nhà thầu | Như CTV |
+
+Đường dẫn tương đối `/bc/<mã>`, `/nt/<mã>` là trang web: app ghép với gốc máy chủ của `API_BASE_URL`.
+
+## JSON mẫu (gọi thật)
+
+### `GET /config` (rút gọn)
+```json
+{"success":true,"data":{
+  "statuses":{"nhap":{"label":"Đang soạn","ctv_label":"Chưa gửi","tone":"draft"},"tra_lai":{"label":"Trả lại, chờ CTV sửa","ctv_label":"Cần sửa lại","tone":"warn"},"cho_duyet":{"label":"Chờ duyệt","ctv_label":"Đang chờ duyệt","tone":"wait"},"tu_choi":{"label":"Từ chối","ctv_label":"Bị từ chối","tone":"bad"},"da_duyet":{"label":"Chờ thanh toán","ctv_label":"Đã duyệt","tone":"ok"},"da_chi":{"label":"Đã thanh toán","ctv_label":"Đã nhận tiền","tone":"done"}},
+  "status_order":["nhap","tra_lai","cho_duyet","tu_choi","da_duyet","da_chi"],
+  "min_photos":5,"max_photos":20,"pay_min":5,
+  "pay":[0,0,0,0,0,35000,50000,50000,"... tới max_photos"],
+  "stages":["Chuẩn bị mặt bằng","Ép cọc, đào móng","Thi công móng","Xây phần thô","Xây tường, đổ mái","Điện nước âm tường","Hoàn thiện","Bàn giao"],
+  "banks":["Vietcombank","VietinBank","BIDV","..."],
+  "reasons":{"tra_lai":["..."],"tu_choi":["..."]},
+  "google_client_id":"",
+  "provinces":[{"code":"VN01","name":"Hà Nội","merged":null},{"code":"VN08","name":"Tuyên Quang","merged":["Tuyên Quang","Hà Giang"]}]
+}}
+```
+`pay[n]`: tiền 1 hồ sơ có n ảnh đạt. Thưởng video và số tối đa video không có trong `/config`: lấy `video_bonus` trong chi tiết hồ sơ (10.000đ); tối đa 5 video mỗi hồ sơ.
+
+### `POST /auth/phone`
+Chưa có tài khoản:
+```json
+{"success":true,"data":{"registered":false,"phone":"0900000001"}}
+```
+Đã có (trường của phiên nằm phẳng trong `data`):
+```json
+{"success":true,"data":{"user":{"id":3,"username":"0900000001","name":"CTV Thử","role":"ctv","bank":"","locked":0,"created_at":"2026-12-02T14:49:05.449258+07:00","updated_at":"..."},"access_token":"eyJ...","expires_in":2592000,"registered":true,"phone":"0900000001"}}
+```
+SĐT sai: 400 `{"success":false,"error":"Số điện thoại chưa đúng, nhập 10 số, ví dụ 0912345678."}`. Số của nhà thầu khi chọn CTV: 409 kèm câu hướng dẫn. Tài khoản đã xoá / khoá: 403.
+
+### `POST /auth/register` → 201
+```json
+{"success":true,"data":{"user":{"id":3,"username":"0900000001","name":"CTV Thử","role":"ctv","bank":"","locked":0,"created_at":"...","updated_at":"..."},"access_token":"eyJ...","expires_in":2592000,"message":"Chào mừng bạn! Chụp công trình bằng camera Vua Thầu rồi nộp hồ sơ đầu tiên."}}
+```
+`province` là mã tỉnh (`VN48`…), lấy từ `config.provinces`. Ngân hàng: bỏ trống cả 3 ô hoặc điền đủ.
+
+### `GET /me`
+```json
+{"success":true,"data":{"user":{"id":3,"username":"0900000001","name":"CTV Thử","role":"ctv","bank":"Vietcombank · 0123456789 · NGUYEN VAN THU","locked":0,"created_at":"...","updated_at":"..."},"bank":{"name":"Vietcombank","no":"0123456789","owner":"NGUYEN VAN THU"},"money":{"paid":0,"owed":0,"approved":0,"reviewing":0},"todo":0}}
+```
+Chưa có ngân hàng: `bank` là `{"name":"","no":"","owner":""}`. Số tài khoản KHÔNG bị che. SĐT là `user.username`.
+
+### `PUT /me/bank` `{bank_name, bank_no, bank_owner}`
+```json
+{"success":true,"data":{"message":"Đã cập nhật tài khoản nhận tiền.","user":{"...":"..."}}}
+```
+Sai: 400 "Chưa lưu: cần đủ ngân hàng, số tài khoản (6-20 chữ số) và tên chủ tài khoản." · Đã có: 403 "Tài khoản ngân hàng đã lưu. Muốn đổi, liên hệ admin Vua Thầu để đổi giúp."
+
+### `GET /ctv/home?tab=`
+```json
+{"success":true,"data":{
+ "rows":[{"id":1,"ctv_id":3,"ctv_name":"CTV Thử","ctv_phone":"0900000001","ctv_bank":"...","status":"cho_duyet","address":"12 Lê Lợi, Quận 1","lat":10.775,"lng":106.7,"contractor_name":"Nhà thầu A","contractor_phone":"0912345678","floors":3,"stage":"Thi công móng","note":"","dup":"","amount":50000,"ai_state":"","batch_id":null,"created_at":"...","source":"app","dup_of":null,"submitted_at":"2026-12-02T14:49:06.331655+07:00","province":"VN79","scope":"","scope_ai":"","province_name":"TP. Hồ Chí Minh","cover_id":1,"photos_total":6,"photos_valid":6,"vip":true}],
+ "tabs":[{"key":"","label":"Tất cả","count":1},{"key":"can_lam","label":"Cần xử lý","count":0},{"key":"dang_duyet","label":"Đang duyệt","count":1},{"key":"da_duyet","label":"Đã duyệt","count":0},{"key":"da_nhan","label":"Đã nhận tiền","count":0},{"key":"tu_choi","label":"Từ chối","count":0}],
+ "total":1,"money":{"paid":0,"owed":0,"approved":0,"reviewing":50000},"todo":0}}
+```
+Mã hiển thị "HS-00001" do app tự ghép từ `id` (5 chữ số).
+
+### `POST /houses` (multipart)
+- `files`: nhiều file ảnh (JPG/PNG/WebP, mỗi file < 20 MB, tối đa 20 ảnh/hồ sơ).
+- `meta`: chuỗi JSON mảng cùng thứ tự `files`, do camera trong app gửi; chỉ dùng khi ảnh không có EXIF: `[{"t":"2026-12-02 14:49","lat":10.776,"lng":106.7,"acc":8,"addr":"..."}]` (`t` giờ Việt Nam `YYYY-MM-DD HH:MM`, `addr` điền sẵn địa chỉ hồ sơ).
+
+→ 201:
+```json
+{"success":true,"data":{"message":"Đã tải lên 5 ảnh. Đã kiểm tra từng ảnh.","messages":[],"house_id":1,"added":5}}
+```
+Không ảnh nào nhận → 200:
+```json
+{"success":true,"data":{"message":"Không ảnh nào được nhận, xem lý do bên dưới.","messages":["p0.jpg: ảnh này đã nộp ở hồ sơ #1"],"house_id":null,"added":0}}
+```
+`POST /houses/{id}/photos` trả cùng dạng (200). Hồ sơ không còn sửa được: 403.
+
+### `GET /houses/{id}`
+```json
+{"success":true,"data":{
+ "house":{"id":1,"status":"nhap","address":"","lat":null,"lng":null,"contractor_name":"","contractor_phone":"","floors":null,"stage":"","note":"","dup":"","amount":0,"ai_state":"","batch_id":null,"created_at":"...","source":"app","dup_of":null,"submitted_at":null,"province":"","province_name":"","cover_id":6,"photos_total":6,"photos_valid":6,"vip":false,"...":"(các trường như rows)"},
+ "photos":[{"id":6,"house_id":1,"exif_time":"2026-12-02 14:43","ai_time":"","lat":10.775,"lng":106.7,"address":"","is_site":null,"dup_of":null,"problems":[],"masked":0,"cover_score":0}],
+ "videos":[{"id":1,"house_id":3,"mime":"video/mp4","size":40984,"created_at":"...","src":"/api/v1/videos/1?e=1796241600&s=a83b..."}],
+ "logs":[{"id":1,"house_id":1,"batch_id":null,"user_name":"CTV Thử","action":"Tạo hồ sơ","note":"","at":"..."}],
+ "steps":[{"title":"Tải ảnh lên","who":"Cộng tác viên","state":"done","at":"2026-12-02T14:49:06+07:00","hint":""},{"title":"AI kiểm tra, gửi duyệt","who":"AI + Cộng tác viên","state":"current","at":"","hint":"Xem phản hồi bên dưới, bổ sung đủ rồi bấm Gửi duyệt."},{"title":"Admin duyệt","who":"Admin","state":"todo","at":"","hint":""},{"title":"Thanh toán","who":"Kế toán","state":"todo","at":"","hint":""}],
+ "checklist":[{"key":"anh","label":"Ít nhất 1 ảnh hợp lệ","ok":true,"message":"..."},{"key":"address","label":"Địa chỉ công trình","ok":false,"message":"Thiếu địa chỉ công trình"},{"key":"contractor_name","...":"..."},{"key":"contractor_phone","...":"..."},{"key":"floors","...":"..."},{"key":"stage","...":"..."}],
+ "todo":["Thiếu địa chỉ công trình","Thiếu tên nhà thầu","Thiếu SĐT nhà thầu","Thiếu số tầng","Thiếu giai đoạn thi công"],
+ "bad_fields":[],"issues":[],"ai_fields":[],
+ "valid":6,"pay":50000,"pay_scope":{"ngoai":35000,"trong_ngoai":50000},"video_bonus":10000,
+ "editable":true,"queue_left":0,
+ "journal":[{"house_id":1,"stage":"","status":"nhap","at":"...","photos":[1,2,3,4,5,6],"self":true}]
+}}
+```
+- `steps[].at` rỗng là chuỗi `""` (không phải `null`).
+- `issues`: `[{"index":2,"problems":["..."]}]`, index tính từ 1; `bad_fields`: ô có giá trị sai dạng (khoá như checklist); `ai_fields`: ô còn giữ giá trị AI đọc từ ảnh.
+- `pay`: tiền dự kiến theo số ảnh đạt; `video_bonus`: cộng thêm khi có video.
+- `journal`: các bộ ảnh của cùng công trình (kể cả hồ sơ khác), dùng cho "Xem ảnh nhật ký công trình".
+- Hồ sơ của CTV khác: 404 "Không tìm thấy hồ sơ."
+
+### `PUT /houses/{id}` `{address, floors, stage, contractor_name, contractor_phone, submit}`
+```json
+{"success":true,"data":{"message":"Đã lưu nháp.","submitted":false}}
+{"success":true,"data":{"message":"Chưa gửi được. Còn thiếu: Thiếu địa chỉ công trình.","submitted":false}}
+{"success":true,"data":{"message":"Đã gửi hồ sơ cho admin duyệt.","submitted":true}}
+```
+Trùng công trình: 200 `submitted:false`, message "Chưa gửi được: công trình này đã có người chụp ngày …". Hồ sơ đã gửi: 403 "Hồ sơ đang được duyệt, không sửa được." Lưu ý: kể cả khi chưa gửi được, thông tin đã được lưu.
+
+### Video
+`POST /houses/{id}/videos` (multipart `files`):
+```json
+{"success":true,"data":{"message":"Đã tải lên 1 video.","messages":[],"house_id":3,"added":1}}
+{"success":true,"data":{"message":"Không video nào được nhận.","messages":["v.mp4: video quá ngắn"],"house_id":1,"added":0}}
+```
+Xem: mở `<gốc máy chủ><src>` (không cần token, link có hạn). Xoá: `{"message":"Đã xoá video."}`.
+
+### `GET /ctv/map`
+```json
+{"success":true,"data":{"mine":[{"id":1,"lat":10.775,"lng":106.7,"status":"cho_duyet","address":"12 Lê Lợi, Quận 1","at":"02/12/2026","recent":true,"vip":true}],"others":[{"lat":10.7,"lng":106.6,"recent":true}],"dup_days":30}}
+```
+
+### `GET /ctv/income`
+```json
+{"success":true,"data":{"money":{"paid":70000,"owed":0,"approved":0,"reviewing":0},"bank":{"name":"Vietcombank","no":"0123456789","owner":"NGUYEN VAN THU"},"user_bank":"Vietcombank · 0123456789 · NGUYEN VAN THU","pays":[{"id":1,"created_at":"2026-12-02T14:49:35.077841+07:00","ref":"FT-DEV-1","house_count":1,"total":70000}],"adjustments":[]}}
+```
+`adjustments`: thưởng (+) / trừ (−) chưa trả: `{"id","ctv_id","amount","note","batch_id","by_name","created_at"}`.
+
+### `GET /batches/{id}`
+```json
+{"success":true,"data":{"batch":{"id":1,"status":"da_chi","total":70000,"ref":"FT-DEV-1","has_receipt":false,"receipt_version":"","ctv_id":3,"ctv_name":"CTV Thử","ctv_phone":"0900000001","ctv_bank":"...","by_name":"Kế toán thử","created_at":"...","house_count":1},
+ "rows":[{"id":1,"status":"da_chi","address":"12 Lê Lợi, Quận 1","amount":50000,"...":"(như rows của /ctv/home)"}],
+ "adjustments":[{"id":1,"ctv_id":3,"amount":20000,"note":"Thưởng ảnh đẹp","batch_id":1,"by_name":"Kế toán thử","created_at":"..."}],
+ "logs":[],"total":70000}}
+```
+Ảnh biên lai (nếu `has_receipt`): `GET /batches/{id}/receipt` (cần token).
+
+### Khác
+- `GET /geocode?lat=10.77&lng=106.7` → `{"address":"..."}`; tra lỗi → `""`. Máy chủ dùng Google (có key) hoặc OpenStreetMap.
+- `GET /feedback/ask` → `{"ask":false,"photos":6}`. `POST /feedback` → `{"message":"Cảm ơn bạn đã đánh giá! Vua Thầu sẽ đọc từng góp ý."}`.
+- `DELETE /me` → `{"message":"Đã xoá tài khoản và thông tin cá nhân của bạn. Cảm ơn bạn đã cộng tác với Vua Thầu."}`; sau đó `/auth/phone` với số đó trả `registered:false`.
+
+## Khác biệt so với hợp đồng cũ của app (be/ riêng, đã bỏ)
+
+| Chủ đề | Backend thật |
+|---|---|
+| Lỗi | `error` là chuỗi; không `code`, không `fields` theo ô |
+| Tên trường | `snake_case`; hồ sơ là `house`, ảnh bìa `cover_id`, mã HS app tự ghép |
+| Trạng thái | `nhap, tra_lai, cho_duyet, tu_choi, da_duyet, da_chi`; tab `can_lam, dang_duyet, da_duyet, da_nhan, tu_choi` |
+| Danh sách | Không phân trang; `/ctv/home` trả cả tabs, money, todo, rows |
+| Gửi duyệt | `PUT /houses/{id}` với `submit: true`, thiếu điều kiện trả 200 `submitted:false` + message |
+| Tải ảnh | `house_id: null` + 200 khi không ảnh nào nhận (không phải 422) |
+| Ảnh | `exif_time` chuỗi giờ VN, không có `takenAt` UTC; lý do lỗi trong `problems` |
+| Ngân hàng | `bank_name/bank_no/bank_owner`; số tài khoản không che |
+| Xoá | Trả 200 `{message}`, không 204 |
+| Cấu hình | Không có `maxVideos`, `videoBonus`, `dupRadiusM`; tiền theo mảng `pay` |
+| Thêm | AI đọc ảnh (`ai_state`, `ai_fields`), `journal`, `vip`, `pay_scope`, `/geocode` |

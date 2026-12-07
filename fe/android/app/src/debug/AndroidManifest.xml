@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Chỉ bản debug: cho phép gọi máy chủ thử qua http (máy ảo: 10.0.2.2). Bản phát hành bắt buộc HTTPS. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

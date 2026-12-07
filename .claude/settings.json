@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(node .claude/hooks/validate.mjs)",
+      "Bash(node .claude/hooks/validate.mjs --quick)"
+    ],
+    "ask": [
+      "Edit(/.claude/**)",
+      "Edit(/fe/pubspec.yaml)",
+      "Edit(/fe/analysis_options.yaml)",
+      "Edit(/fe/lib/core/theme/**)",
+      "Edit(/fe/android/**)",
+      "Edit(/fe/ios/**)",
+      "Edit(/webVuathau/VuaThau/backend/go.mod)",
+      "Bash(npm install *)",
+      "Bash(go get *)",
+      "Bash(flutter pub add *)",
+      "Bash(flutter pub remove *)",
+      "Bash(flutter pub upgrade *)",
+      "Bash(dart pub add *)",
+      "Bash(git push *)"
+    ],
+    "deny": [
+      "Read(/**/.env)",
+      "Read(/fe/android/key.properties)",
+      "Read(/**/*.jks)",
+      "Read(/**/*.keystore)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git push *--no-verify*)",
+      "Bash(git push *--force*)",
+      "Bash(*ALLOW_GOVERNANCE_CHANGE*)",
+      "PowerShell(*ALLOW_GOVERNANCE_CHANGE*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit.mjs\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop.mjs\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

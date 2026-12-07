@@ -1,0 +1,52 @@
+# Bản mẫu. GitHub chỉ chạy khi file nằm ở .github/workflows/ tại gốc dự án.
+name: validate
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          {
+            POSTGRES_USER: buildmap,
+            POSTGRES_PASSWORD: buildmap_ci_only,
+            POSTGRES_DB: buildmap_test,
+          }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U buildmap" --health-interval 2s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://buildmap:buildmap_ci_only@127.0.0.1:5432/buildmap_test?sslmode=disable
+      CLAUDE_PATH: .claude
+      # Nhãn "governance-approved" do người duyệt gắn trên PR.
+      ALLOW_GOVERNANCE_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'governance-approved') && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.1, cache: true }
+      - uses: actions/setup-go@v5
+        if: hashFiles('webVuathau/VuaThau/backend/go.mod') != ''
+        with:
+          {
+            go-version-file: webVuathau/VuaThau/backend/go.mod,
+            cache-dependency-path: webVuathau/VuaThau/backend/go.sum,
+          }
+      - run: npm ci --prefix "$CLAUDE_PATH/hooks"
+      - run: flutter pub get
+        working-directory: fe
+      - name: Git Diff so với nhánh gốc
+        if: github.event_name == 'pull_request'
+        run: node "$CLAUDE_PATH/hooks/guards/git-diff.mjs" "--base=origin/$BASE_REF"
+        env: { BASE_REF: '${{ github.base_ref }}' }
+      - run: node "$CLAUDE_PATH/hooks/validate.mjs"

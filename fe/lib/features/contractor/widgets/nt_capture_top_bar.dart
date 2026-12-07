@@ -1,0 +1,154 @@
+import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/core/device/location_service.dart';
+import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
+import 'package:buildmap/shared/ui/app_camera_controls.dart';
+import 'package:buildmap/shared/ui/app_camera_icons.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// "02:05"
+String ntElapsedText(Duration d) =>
+    '${d.inMinutes.toString().padLeft(2, '0')}:'
+    '${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// Hàng trên nổi trên khung ngắm: Đóng, đèn flash, GPS, số ảnh; dưới là lời nhắc.
+class NtCaptureTopBar extends StatelessWidget {
+  const NtCaptureTopBar({
+    super.key,
+    required this.controller,
+    required this.camera,
+    required this.onClose,
+    this.canOpenSettings = !kIsWeb,
+  });
+
+  final ContractorCaptureController controller;
+  final CaptureCamera camera;
+  final VoidCallback onClose;
+
+  /// Web (iPhone Safari) không mở được Cài đặt: dải nhắc hiện hướng dẫn, không bấm được.
+  final bool canOpenSettings;
+
+  static const String webBlockedMessage =
+      'Ảnh nhật ký cần vị trí công trình. '
+      '$locationWebSettingsHint';
+
+  static const String blockedMessage =
+      'Ảnh nhật ký cần vị trí công trình. '
+      'Bật quyền Vị trí cho app trong cài đặt máy.';
+
+  bool get _blocked => switch (controller.location?.problem) {
+    LocationProblem.denied ||
+    LocationProblem.deniedForever ||
+    LocationProblem.off => !controller.locating,
+    _ => false,
+  };
+
+  String get _hint {
+    if (!controller.hasPosition) return 'Đang chờ GPS để in vị trí lên ảnh.';
+    if (controller.hasMedia) return 'Bấm Xong để xác nhận nhật ký rồi tải lên.';
+    final name = controller.project?.name ?? '';
+    return name.isNotEmpty
+        ? 'Nhật ký $name: chụp ảnh / quay video việc làm hôm nay.'
+        : 'Chụp ảnh / quay video việc làm hôm nay, chọn dự án sau.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final (flashIcon, flashName) = switch (camera.flash) {
+      FlashMode.always || FlashMode.torch => (AppCameraIcons.flashOn, 'bật'),
+      FlashMode.auto => (AppCameraIcons.flashAuto, 'tự động'),
+      FlashMode.off => (AppCameraIcons.flashOff, 'tắt'),
+    };
+    final count = [
+      '${controller.shots.length} ảnh',
+      if (controller.videos.isNotEmpty) '${controller.videos.length} video',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpace.s3,
+        children: [
+          Row(
+            spacing: AppSpace.s2,
+            children: [
+              AppCameraRoundButton(
+                icon: AppIcons.close,
+                label: 'Đóng máy ảnh',
+                onPressed: onClose,
+              ),
+              if (camera.ready)
+                AppCameraRoundButton(
+                  icon: flashIcon,
+                  label: 'Đèn flash: $flashName. Chạm để đổi',
+                  onPressed: camera.recording ? null : camera.cycleFlash,
+                ),
+              Expanded(
+                flex: 3,
+                child: Center(
+                  child: camera.recording
+                      ? AppCameraPill(
+                          ntElapsedText(camera.elapsed),
+                          dot: c.danger,
+                        )
+                      : _GpsPill(controller: controller),
+                ),
+              ),
+              Flexible(flex: 2, child: AppCameraPill(count)),
+            ],
+          ),
+          if (_blocked)
+            canOpenSettings
+                ? AppCameraBanner(
+                    blockedMessage,
+                    hint: 'Mở cài đặt máy',
+                    onTap: controller.openSettings,
+                  )
+                : const AppCameraBanner(webBlockedMessage)
+          else if (camera.ready)
+            Center(child: AppCameraPill(_hint)),
+        ],
+      ),
+    );
+  }
+}
+
+class _GpsPill extends StatelessWidget {
+  const _GpsPill({required this.controller});
+
+  final ContractorCaptureController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final result = controller.location;
+    final position = result?.position;
+    if (controller.locating || result == null) {
+      return AppCameraPill('Đang tìm GPS…', dot: c.accent);
+    }
+    if (position == null) {
+      return AppCameraPill(
+        result.message,
+        dot: c.danger,
+        hint: 'Lấy lại vị trí',
+        onTap: controller.locate,
+      );
+    }
+    final acc = position.accuracy.round();
+    final (dot, label) = acc <= 30
+        ? (c.success, 'GPS ±${acc}m')
+        : acc <= 100
+        ? (c.accent, 'GPS ±${acc}m')
+        : (c.danger, 'GPS yếu ±${acc}m, ra chỗ thoáng');
+    return AppCameraPill(
+      label,
+      dot: dot,
+      hint: 'Lấy lại vị trí',
+      onTap: controller.locate,
+    );
+  }
+}

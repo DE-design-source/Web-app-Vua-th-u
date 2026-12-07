@@ -1,0 +1,14 @@
+{
+  "name": "buildmap-hooks",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "prepare": "node config/setup-git.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.0"
+  }
+}

@@ -1,0 +1,138 @@
+import 'package:buildmap/core/session/user_model.dart';
+import 'package:buildmap/core/utils/json_reader.dart';
+
+class AuthSessionModel {
+  const AuthSessionModel({required this.accessToken});
+
+  factory AuthSessionModel.fromJson(Json json) =>
+      AuthSessionModel(accessToken: json.str('access_token'));
+
+  final String accessToken;
+}
+
+/// Kết quả nhập SĐT: [session] null nghĩa là SĐT chưa có tài khoản.
+class PhoneResultModel {
+  const PhoneResultModel({
+    required this.phone,
+    required this.session,
+    this.ntPending = false,
+  });
+
+  factory PhoneResultModel.fromJson(Json json) {
+    final token = json['access_token'];
+    return PhoneResultModel(
+      phone: json.str('phone'),
+      session: json.flag('registered') && token is String && token.isNotEmpty
+          ? AuthSessionModel(accessToken: token)
+          : null,
+      ntPending: json['nt_pending'] == true,
+    );
+  }
+
+  final String phone;
+  final AuthSessionModel? session;
+
+  /// Chọn "Nhà thầu", SĐT đã gửi đăng ký nhà thầu, Vua Thầu chưa xác minh.
+  final bool ntPending;
+}
+
+/// Kết quả bấm Tiếp tục ở màn đăng nhập.
+sealed class PhoneOutcome {
+  const PhoneOutcome();
+}
+
+final class PhoneSignedIn extends PhoneOutcome {
+  const PhoneSignedIn();
+}
+
+/// SĐT chưa có tài khoản với vai trò đã chọn.
+final class PhoneNotRegistered extends PhoneOutcome {
+  const PhoneNotRegistered(this.phone, {this.ntPending = false});
+
+  final String phone;
+  final bool ntPending;
+}
+
+/// Chọn nhầm vai trò: SĐT là tài khoản [suggested].
+final class PhoneWrongRole extends PhoneOutcome {
+  const PhoneWrongRole(this.suggested);
+
+  final UserRole suggested;
+}
+
+/// SĐT sai hoặc máy chủ báo lỗi; câu báo nằm ở controller.
+final class PhoneFailed extends PhoneOutcome {
+  const PhoneFailed();
+}
+
+class RegisterInput {
+  const RegisterInput({
+    required this.name,
+    required this.phone,
+    this.province = '',
+    this.bankName = '',
+    this.bankNumber = '',
+    this.bankOwner = '',
+  });
+
+  final String name;
+  final String phone;
+  final String province;
+  final String bankName;
+  final String bankNumber;
+  final String bankOwner;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'phone': phone,
+    'role': 'ctv',
+    if (province.isNotEmpty) 'province': province,
+    if (bankName.isNotEmpty) 'bank_name': bankName,
+    if (bankNumber.isNotEmpty) 'bank_no': bankNumber,
+    if (bankOwner.isNotEmpty) 'bank_owner': bankOwner,
+  };
+}
+
+/// Hạng mục nhà thầu chọn khi đăng ký trong app.
+const List<String> contractorCategories = [
+  'Nhà phố',
+  'Biệt thự',
+  'Căn hộ',
+  'Sửa chữa',
+  'Văn phòng',
+  'Nội thất',
+];
+
+/// Máy chủ nhận tối đa 10 hạng mục.
+const int maxContractorCategories = 10;
+
+/// `POST /auth/register-nt`: nhà thầu tự đăng ký, chờ Vua Thầu xác minh.
+class ContractorRegisterInput {
+  const ContractorRegisterInput({
+    required this.name,
+    required this.phone,
+    required this.company,
+    this.categories = const [],
+    this.province = '',
+    this.ward = '',
+    this.street = '',
+  });
+
+  final String name;
+  final String phone;
+  final String company;
+  final List<String> categories;
+  final String province;
+  final String ward;
+  final String street;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'phone': phone,
+    'company': company,
+    'categories': categories.take(maxContractorCategories).toList(),
+    'province': province,
+    'ward': ward,
+    'street': street,
+  };
+}

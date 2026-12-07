@@ -1,0 +1,203 @@
+import 'package:buildmap/core/session/api_mapping.dart';
+import 'package:buildmap/core/utils/json_reader.dart';
+import 'package:buildmap/features/dossier/dossier_model.dart';
+
+class DossierFields {
+  const DossierFields({
+    required this.address,
+    required this.contractorName,
+    required this.contractorPhone,
+    required this.floors,
+    required this.stage,
+  });
+
+  factory DossierFields.fromJson(Json json) => DossierFields(
+    address: json.str('address'),
+    contractorName: json.str('contractor_name'),
+    contractorPhone: json.str('contractor_phone'),
+    floors: json.intOrNull('floors'),
+    stage: json.str('stage'),
+  );
+
+  final String address;
+  final String contractorName;
+  final String contractorPhone;
+  final int? floors;
+  final String stage;
+
+  Map<String, Object?> toJson() => {
+    'address': address,
+    'contractor_name': contractorName,
+    'contractor_phone': contractorPhone,
+    'floors': floors,
+    'stage': stage,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is DossierFields &&
+      other.address == address &&
+      other.contractorName == contractorName &&
+      other.contractorPhone == contractorPhone &&
+      other.floors == floors &&
+      other.stage == stage;
+
+  @override
+  int get hashCode =>
+      Object.hash(address, contractorName, contractorPhone, floors, stage);
+}
+
+class DossierPhotoModel {
+  const DossierPhotoModel({
+    required this.id,
+    required this.takenAt,
+    required this.address,
+    required this.problems,
+  });
+
+  factory DossierPhotoModel.fromJson(Json json) => DossierPhotoModel(
+    id: json.integer('id'),
+    takenAt: parseVietnamMinute(json.str('exif_time')),
+    address: json.str('address'),
+    problems: json.strings('problems'),
+  );
+
+  final int id;
+  final DateTime? takenAt;
+  final String address;
+  final List<String> problems;
+}
+
+class DossierVideoModel {
+  const DossierVideoModel({
+    required this.id,
+    required this.size,
+    required this.url,
+  });
+
+  factory DossierVideoModel.fromJson(Json json) => DossierVideoModel(
+    id: json.integer('id'),
+    size: json.integer('size'),
+    url: json.str('src'),
+  );
+
+  final int id;
+  final int size;
+  final String url;
+}
+
+class DossierStepModel {
+  const DossierStepModel({
+    required this.title,
+    required this.who,
+    required this.state,
+    required this.at,
+    required this.hint,
+  });
+
+  factory DossierStepModel.fromJson(Json json) => DossierStepModel(
+    title: json.str('title'),
+    who: json.str('who'),
+    state: json.str('state'),
+    at: json.timeOrNull('at'),
+    hint: json.str('hint'),
+  );
+
+  final String title;
+  final String who;
+  final String state;
+  final DateTime? at;
+  final String hint;
+}
+
+class DossierLogModel {
+  const DossierLogModel({
+    required this.actor,
+    required this.action,
+    required this.note,
+    required this.at,
+  });
+
+  factory DossierLogModel.fromJson(Json json) => DossierLogModel(
+    actor: json.str('user_name'),
+    action: json.str('action'),
+    note: json.str('note'),
+    at: json.time('at'),
+  );
+
+  final String actor;
+  final String action;
+  final String note;
+  final DateTime at;
+}
+
+class DossierCheckModel {
+  const DossierCheckModel({
+    required this.key,
+    required this.label,
+    required this.ok,
+    required this.message,
+  });
+
+  factory DossierCheckModel.fromJson(Json json) => DossierCheckModel(
+    key: json.str('key'),
+    label: json.str('label'),
+    ok: json.flag('ok'),
+    message: json.str('message'),
+  );
+
+  final String key;
+  final String label;
+  final bool ok;
+  final String message;
+}
+
+class DossierDetailModel {
+  const DossierDetailModel({
+    required this.dossier,
+    required this.fields,
+    required this.duplicateWarning,
+    required this.photos,
+    required this.videos,
+    required this.steps,
+    required this.logs,
+    required this.checklist,
+    required this.validPhotos,
+    required this.estimatedAmount,
+    required this.editable,
+    this.aiFields = const {},
+  });
+
+  factory DossierDetailModel.fromJson(Json json) {
+    final dossier = json.object('house');
+    return DossierDetailModel(
+      dossier: DossierModel.fromJson(dossier),
+      fields: DossierFields.fromJson(dossier),
+      duplicateWarning: dossier.str('dup'),
+      photos: json.listOf('photos', DossierPhotoModel.fromJson),
+      videos: json.listOf('videos', DossierVideoModel.fromJson),
+      steps: json.listOf('steps', DossierStepModel.fromJson),
+      logs: json.listOf('logs', DossierLogModel.fromJson),
+      checklist: json.listOf('checklist', DossierCheckModel.fromJson),
+      validPhotos: json.integer('valid'),
+      estimatedAmount: json.integer('pay'),
+      editable: json.flag('editable'),
+      aiFields: {for (final f in json.strings('ai_fields')) fieldFromApi(f)},
+    );
+  }
+
+  final DossierModel dossier;
+  final DossierFields fields;
+  final String duplicateWarning;
+  final List<DossierPhotoModel> photos;
+  final List<DossierVideoModel> videos;
+  final List<DossierStepModel> steps;
+  final List<DossierLogModel> logs;
+  final List<DossierCheckModel> checklist;
+  final int validPhotos;
+  final int estimatedAmount;
+  final bool editable;
+
+  /// Ô còn giữ nguyên giá trị AI đọc trên ảnh (khoá trong app: "address", "contractorName"...).
+  final Set<String> aiFields;
+}

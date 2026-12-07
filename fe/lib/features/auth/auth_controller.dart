@@ -1,0 +1,163 @@
+import 'package:buildmap/core/network/api_exception.dart';
+import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/session/user_model.dart';
+import 'package:buildmap/core/utils/validators.dart';
+import 'package:buildmap/features/auth/auth_model.dart';
+import 'package:buildmap/features/auth/auth_repository.dart';
+import 'package:flutter/foundation.dart';
+
+class AuthController extends ChangeNotifier {
+  AuthController(this._repository, this._session, {this.role});
+
+  final AuthRepository _repository;
+  final SessionController _session;
+  bool _disposed = false;
+
+  /// Vai trò đang chọn ở màn đăng nhập; null khi chưa chọn.
+  UserRole? role;
+  bool busy = false;
+  String error = '';
+  Map<String, String> fields = const {};
+
+  /// Máy chủ báo chọn nhầm vai trò: gợi ý chuyển sang vai trò này.
+  UserRole? switchTo;
+
+  /// SĐT chưa có tài khoản nhà thầu (hoặc đang chờ xác minh).
+  PhoneNotRegistered? contractorNote;
+
+  void pickRole(UserRole value) {
+    if (busy) return;
+    role = value;
+    _clear();
+    _notify();
+  }
+
+  /// Sửa SĐT: bỏ các câu báo của lần gửi trước.
+  void clearNotes() {
+    if (error.isEmpty &&
+        fields.isEmpty &&
+        switchTo == null &&
+        contractorNote == null) {
+      return;
+    }
+    _clear();
+    _notify();
+  }
+
+  Future<PhoneOutcome> submitPhone(String raw, UserRole role) async {
+    if (busy) return const PhoneFailed();
+    this.role = role;
+    _clear();
+    final invalid = validatePhone(raw);
+    if (invalid != null) {
+      fields = {'phone': invalid};
+      _notify();
+      return const PhoneFailed();
+    }
+    busy = true;
+    _notify();
+    PhoneOutcome outcome = const PhoneFailed();
+    try {
+      final result = await _repository.phone(normalizePhone(raw), as: role);
+      final session = result.session;
+      if (session != null) {
+        await _session.signIn(session.accessToken, result.phone);
+        outcome = const PhoneSignedIn();
+      } else {
+        final note = PhoneNotRegistered(
+          result.phone,
+          ntPending: result.ntPending,
+        );
+        if (role == UserRole.nhathau) contractorNote = note;
+        outcome = note;
+      }
+    } on ApiException catch (e) {
+      _fail(e);
+      final suggested = _suggested(e, role);
+      if (suggested != null) {
+        switchTo = suggested;
+        outcome = PhoneWrongRole(suggested);
+      }
+    }
+    busy = false;
+    _notify();
+    return outcome;
+  }
+
+  /// Máy chủ (409): 'Số ... là tài khoản Nhà thầu. Chọn "Nhà thầu" để đăng nhập.'
+  static UserRole? _suggested(ApiException e, UserRole picked) {
+    if (e.status != 409) return null;
+    final role = e.message.contains('"Nhà thầu"')
+        ? UserRole.nhathau
+        : e.message.contains('"Cộng tác viên"')
+        ? UserRole.ctv
+        : null;
+    return role == picked ? null : role;
+  }
+
+  Future<bool> register(RegisterInput input) async {
+    final invalid = <String, String>{
+      'name': ?validateRequired(input.name, 'họ tên'),
+      'phone': ?validatePhone(input.phone),
+    };
+    final hasBank = '${input.bankName}${input.bankNumber}${input.bankOwner}'
+        .trim()
+        .isNotEmpty;
+    if (hasBank) {
+      invalid.addAll({
+        'bankName': ?validateRequired(input.bankName, 'ngân hàng'),
+        'bankNumber': ?validateBankNumber(input.bankNumber),
+        'bankOwner': ?validateRequired(input.bankOwner, 'tên chủ tài khoản'),
+      });
+    }
+    if (invalid.isNotEmpty) {
+      _clear();
+      fields = invalid;
+      _notify();
+      return false;
+    }
+    var done = false;
+    await _run(() async {
+      final session = await _repository.register(input);
+      await _session.signIn(session.accessToken, normalizePhone(input.phone));
+      done = true;
+    });
+    return done;
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (busy) return;
+    _clear();
+    busy = true;
+    _notify();
+    try {
+      await action();
+    } on ApiException catch (e) {
+      _fail(e);
+    }
+    busy = false;
+    _notify();
+  }
+
+  void _fail(ApiException e) {
+    error = e.fields.isEmpty ? e.message : '';
+    fields = e.fields;
+  }
+
+  void _clear() {
+    error = '';
+    fields = const {};
+    switchTo = null;
+    contractorNote = null;
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

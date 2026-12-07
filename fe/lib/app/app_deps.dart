@@ -1,0 +1,63 @@
+import 'package:buildmap/core/config/env.dart';
+import 'package:buildmap/core/device/location_service.dart';
+import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/session/session_repository.dart';
+import 'package:buildmap/core/storage/contractor_settings_store.dart';
+import 'package:buildmap/core/storage/gallery_saver.dart';
+import 'package:buildmap/core/storage/session_store.dart';
+import 'package:buildmap/features/account/account_repository.dart';
+import 'package:buildmap/features/auth/auth_repository.dart';
+import 'package:buildmap/features/contractor/contractor_repository.dart';
+import 'package:buildmap/features/dossier/dossier_repository.dart';
+import 'package:buildmap/features/feedback/feedback_repository.dart';
+import 'package:buildmap/features/income/income_repository.dart';
+import 'package:buildmap/features/site/site_repository.dart';
+import 'package:flutter/foundation.dart';
+
+/// Nơi duy nhất nối phụ thuộc của app.
+class AppDeps {
+  AppDeps({
+    ApiClient? api,
+    SessionStore store = const DeviceSessionStore(),
+    this.location = const DeviceLocationService(),
+    this.contractorSettings = const DeviceContractorSettingsStore(),
+    this.gallery = const DeviceGallerySaver(),
+    this.ntAutoCapture = true,
+    this.guestAutoCapture = true,
+    this.ctvAutoCapture = true,
+  }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl) {
+    session = SessionController(
+      api: this.api,
+      repository: SessionRepository(this.api),
+      store: store,
+    );
+  }
+
+  final ApiClient api;
+  final LocationService location;
+  final ContractorSettingsStore contractorSettings;
+  final GallerySaver gallery;
+
+  /// Nhà thầu: còn tự mở máy ảnh lần đầu vào app không (1 lần mỗi lần mở app).
+  bool ntAutoCapture;
+
+  /// Khách: còn tự mở máy ảnh không; chỉ lần mở app đầu tiên, đã đăng nhập thì thôi.
+  /// Web và Android như nhau (góp ý 06/12/2026: khách cũng tự mở máy ảnh khi vào).
+  bool guestAutoCapture;
+
+  /// CTV mở app (web và Android) với phiên sẵn có: tự mở máy ảnh 1 lần, giống nhà thầu (góp ý 05-06/12/2026).
+  bool ctvAutoCapture;
+
+  /// Tăng khi khung khách đã bị thay mà vẫn tạo hồ sơ (khách đăng nhập lúc gửi ảnh).
+  final ValueNotifier<int> dossiersChanged = ValueNotifier<int>(0);
+  late final SessionController session;
+
+  late final AuthRepository auth = ApiAuthRepository(api);
+  late final DossierRepository dossiers = ApiDossierRepository(api);
+  late final SiteRepository sites = ApiSiteRepository(api);
+  late final IncomeRepository income = ApiIncomeRepository(api);
+  late final AccountRepository account = ApiAccountRepository(api);
+  late final FeedbackRepository feedback = ApiFeedbackRepository(api);
+  late final ContractorRepository contractor = ApiContractorRepository(api);
+}

@@ -1,0 +1,25 @@
+{
+  "app": {
+    "dependencies": [
+      "camera",
+      "cupertino_icons",
+      "flutter",
+      "flutter_map",
+      "flutter_secure_storage",
+      "gal",
+      "geolocator",
+      "http",
+      "image_picker",
+      "intl",
+      "latlong2",
+      "material_ui",
+      "shared_preferences",
+      "url_launcher"
+    ],
+    "dev_dependencies": ["flutter_lints", "flutter_test"]
+  },
+  "hooks": {
+    "dependencies": [],
+    "devDependencies": ["prettier"]
+  }
+}

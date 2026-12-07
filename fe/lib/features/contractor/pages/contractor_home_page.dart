@@ -1,0 +1,146 @@
+import 'dart:async';
+
+import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/features/contractor/contractor_home_controller.dart';
+import 'package:buildmap/features/contractor/contractor_home_model.dart';
+import 'package:buildmap/features/contractor/contractor_repository.dart';
+import 'package:buildmap/features/contractor/pages/contractor_report_pick_page.dart';
+import 'package:buildmap/features/contractor/widgets/home_body.dart';
+import 'package:buildmap/shared/layout/app_page.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Trang chủ nhà thầu: chụp nhật ký hôm nay, thẻ công ty, công trình của bạn.
+class ContractorHomePage extends StatefulWidget {
+  const ContractorHomePage({
+    super.key,
+    required this.repo,
+    required this.onCapture,
+    required this.onOpenProjects,
+    this.refresh,
+    this.onChanged,
+    this.clock = DateTime.now,
+  });
+
+  final ContractorRepository repo;
+
+  /// "Chụp nhật ký hôm nay": mở camera, chụp xong mới chọn dự án.
+  final VoidCallback onCapture;
+
+  /// "Xem tất cả": sang tab Dự án.
+  final VoidCallback onOpenProjects;
+
+  /// Báo tải lại (ví dụ sau khi chụp nhật ký từ nút giữa của khung).
+  final Listenable? refresh;
+
+  /// Báo khung đã có thay đổi (nhận công trình, đăng dự án, sửa trong chi tiết)
+  /// để mọi tab tải lại qua [refresh]; không có thì chỉ trang này tải lại.
+  final VoidCallback? onChanged;
+  final DateTime Function() clock;
+
+  @override
+  State<ContractorHomePage> createState() => _ContractorHomePageState();
+}
+
+class _ContractorHomePageState extends State<ContractorHomePage> {
+  late final ContractorHomeController _controller = ContractorHomeController(
+    widget.repo,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.refresh?.addListener(_onRefresh);
+    unawaited(_controller.load());
+  }
+
+  @override
+  void didUpdateWidget(ContractorHomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refresh != widget.refresh) {
+      oldWidget.refresh?.removeListener(_onRefresh);
+      widget.refresh?.addListener(_onRefresh);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.refresh?.removeListener(_onRefresh);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onRefresh() => unawaited(_controller.load());
+
+  void _changed() {
+    final onChanged = widget.onChanged;
+    if (onChanged == null) {
+      _onRefresh();
+    } else {
+      onChanged();
+    }
+  }
+
+  Future<void> _onOpenProject(int id) async {
+    await Navigator.pushNamed(context, AppRoutes.ntProject(id));
+    _changed();
+  }
+
+  Future<void> _onNewProject() async {
+    final saved = await Navigator.pushNamed<Object?>(
+      context,
+      AppRoutes.ntProjectNew,
+    );
+    if (saved != null) _changed();
+  }
+
+  Future<void> _onReport() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          ContractorReportPickPage(repo: widget.repo, clock: widget.clock),
+    ),
+  );
+
+  Future<void> _onClaim(NtSite site) async {
+    final project = await _controller.claim(site);
+    if (!mounted) return;
+    if (project == null) {
+      if (_controller.notice.isNotEmpty) {
+        showAppSnackBar(context, _controller.notice);
+      }
+      return;
+    }
+    await Navigator.pushNamed<Object?>(
+      context,
+      AppRoutes.ntCaptureFor(project.id),
+    );
+    _changed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = widget.clock();
+    return AppPage(
+      title: homeGreeting(now),
+      subtitle: homeToday(now),
+      showLogo: true,
+      body: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) => HomeBody(
+          controller: _controller,
+          repo: widget.repo,
+          now: now,
+          actions: HomeActions(
+            onCapture: widget.onCapture,
+            onOpenProjects: widget.onOpenProjects,
+            onOpenProject: (id) => unawaited(_onOpenProject(id)),
+            onNewProject: () => unawaited(_onNewProject()),
+            onReport: () => unawaited(_onReport()),
+            onClaim: (site) => unawaited(_onClaim(site)),
+          ),
+        ),
+      ),
+    );
+  }
+}

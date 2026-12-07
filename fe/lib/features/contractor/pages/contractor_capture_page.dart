@@ -1,0 +1,250 @@
+import 'dart:async';
+
+import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/core/device/location_service.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/core/storage/contractor_settings_store.dart';
+import 'package:buildmap/core/storage/gallery_saver.dart';
+import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
+import 'package:buildmap/features/contractor/contractor_repository.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_camera_view.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_project_sheet.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_review.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_web_rules.dart';
+import 'package:buildmap/shared/ui/app_dialog.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_photo_stamp.dart';
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Chụp nhật ký thi công: vào máy ảnh ngay, chụp xong mới chọn dự án (khi chưa có [projectId]);
+/// tải lên xong mở báo cáo gửi chủ nhà và trả về true.
+class ContractorCapturePage extends StatefulWidget {
+  const ContractorCapturePage({
+    super.key,
+    required this.repo,
+    required this.location,
+    this.projectId,
+    this.controller,
+    this.settings = const DeviceContractorSettingsStore(),
+    this.gallery = const DeviceGallerySaver(),
+    this.isWeb = kIsWeb,
+  });
+
+  final ContractorRepository repo;
+  final LocationService location;
+  final int? projectId;
+  final ContractorSettingsStore settings;
+  final GallerySaver gallery;
+
+  /// Bản web: mở máy ảnh xong mới hỏi vị trí, lỗi thì chạm để mở lại;
+  /// chỉ đóng máy ảnh khi trang ẩn (xem [ntShouldCloseCamera]).
+  final bool isWeb;
+
+  /// Dựng sẵn (dùng trong test); null thì trang tự tạo. Trang luôn giải phóng.
+  final ContractorCaptureController? controller;
+
+  @override
+  State<ContractorCapturePage> createState() => _ContractorCapturePageState();
+}
+
+class _ContractorCapturePageState extends State<ContractorCapturePage>
+    with WidgetsBindingObserver {
+  late final ContractorCaptureController _controller =
+      widget.controller ??
+      ContractorCaptureController(
+        repository: widget.repo,
+        location: widget.location,
+        settings: widget.settings,
+        gallery: widget.gallery,
+        projectId: widget.projectId,
+      );
+  late final CaptureCamera _camera = CaptureCamera(
+    onVideo: (file) => unawaited(_saveVideo(file)),
+    onError: _showError,
+  );
+  late final Listenable _changes = Listenable.merge([_controller, _camera]);
+  final TextEditingController _note = TextEditingController();
+  final FocusNode _noteAnchor = FocusNode(skipTraversal: true);
+  bool _reviewing = false;
+  int _stamping = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_controller.load());
+    if (!widget.isWeb) unawaited(_controller.locate());
+    final open = _camera.open();
+    unawaited(widget.isWeb ? open.whenComplete(_controller.locate) : open);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _camera.dispose();
+    _controller.dispose();
+    _note.dispose();
+    _noteAnchor.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (ntShouldCloseCamera(state, isWeb: widget.isWeb)) {
+      unawaited(_camera.close());
+    } else if (state == AppLifecycleState.resumed && !_camera.ready) {
+      unawaited(_camera.open());
+    }
+  }
+
+  void _showError(String message) {
+    if (mounted) showAppSnackBar(context, message);
+  }
+
+  Future<void> _onShoot() async {
+    if (_camera.mode == CaptureMode.video) {
+      await (_camera.recording
+          ? _camera.stopRecording()
+          : _camera.startRecording());
+      return;
+    }
+    final shot = await _camera.takePicture();
+    if (shot == null || !mounted) return;
+    final (file, takenAt) = shot;
+    setState(() => _stamping++);
+    try {
+      final bytes = await stampAppPhoto(
+        await file.readAsBytes(),
+        lines: ntStampLines(_controller, takenAt),
+        code: newAppStampCode(),
+        brand: _controller.stampBrand,
+      );
+      if (!mounted) return;
+      final problem = _controller.addShot(
+        'nhat-ky-${takenAt.millisecondsSinceEpoch}.png',
+        bytes,
+        takenAt,
+      );
+      if (problem.isNotEmpty) _showError(problem);
+    } on Exception {
+      _showError('In giờ, vị trí lên ảnh không được, chụp lại nhé.');
+    } finally {
+      if (mounted) setState(() => _stamping--);
+    }
+  }
+
+  Future<void> _saveVideo(XFile file) async {
+    try {
+      if (await file.length() > ContractorCaptureController.maxVideoBytes) {
+        _showError('Video tối đa 200 MB.');
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      final n = _controller.videos.length + 1;
+      final name = ntVideoName(file.name, file.mimeType, n);
+      final problem = _controller.addVideo(
+        UploadFile(name: name, bytes: bytes),
+      );
+      if (problem.isNotEmpty) _showError(problem);
+    } on Exception {
+      _showError('Không đọc được video vừa quay.');
+    }
+  }
+
+  Future<void> _onDone() async {
+    if (_camera.recording) await _camera.stopRecording();
+    if (mounted && _controller.hasMedia) setState(() => _reviewing = true);
+  }
+
+  Future<void> _onPick() async {
+    final projects = await _controller.loadProjects();
+    if (projects == null || !mounted) return;
+    final picked = await pickNtCaptureProject(
+      context,
+      repository: widget.repo,
+      projects: projects,
+    );
+    if (picked != null && mounted) _controller.selectProject(picked);
+  }
+
+  Future<void> _onUpload() async {
+    if (_controller.projectId == null) await _onPick();
+    final projectId = _controller.projectId;
+    final result = await _controller.upload(_note.text);
+    if (!mounted) return;
+    final notice = [
+      _controller.saveError,
+      if (result != null && result.skipped.isNotEmpty)
+        'Bỏ qua: ${result.skipped.join('; ')}',
+      if (result != null && result.logId == null)
+        result.message.isNotEmpty ? result.message : 'Đã lưu nhật ký.',
+    ].where((s) => s.isNotEmpty).join('\n');
+    if (notice.isNotEmpty) showAppSnackBar(context, notice);
+    if (result == null || projectId == null) return;
+    final logId = result.logId;
+    if (logId == null) {
+      Navigator.pop(context, true);
+      return;
+    }
+    unawaited(
+      Navigator.pushReplacementNamed(
+        context,
+        AppRoutes.ntReport(projectId, logId),
+        result: true,
+        arguments: result.photos,
+      ),
+    );
+  }
+
+  Future<void> _onLeave() async {
+    if (_controller.uploading) return;
+    if (_reviewing) {
+      setState(() => _reviewing = false);
+      return;
+    }
+    final leave =
+        !(_controller.hasMedia || _camera.recording) ||
+        await showAppConfirmDialog(
+          context,
+          title: 'Bỏ ảnh, video vừa chụp?',
+          message: 'Ảnh, video chưa tải lên sẽ mất.',
+          confirmLabel: 'Bỏ',
+        );
+    if (leave && mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _changes,
+    builder: (context, _) => PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_onLeave());
+      },
+      child: _reviewing
+          ? NtCaptureReview(
+              controller: _controller,
+              note: _note,
+              noteAnchor: _noteAnchor,
+              onPick: widget.projectId == null
+                  ? () => unawaited(_onPick())
+                  : null,
+              onBack: () => setState(() => _reviewing = false),
+              onUpload: () => unawaited(_onUpload()),
+            )
+          : NtCaptureCameraView(
+              controller: _controller,
+              camera: _camera,
+              stamping: _stamping > 0,
+              onClose: () => unawaited(_onLeave()),
+              onShoot: () => unawaited(_onShoot()),
+              onDone: () => unawaited(_onDone()),
+              onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
+            ),
+    ),
+  );
+}

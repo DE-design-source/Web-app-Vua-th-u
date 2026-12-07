@@ -1,0 +1,115 @@
+import 'package:buildmap/core/network/api_exception.dart';
+import 'package:buildmap/core/theme/app_theme.dart';
+import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
+import 'package:buildmap/features/auth/register_contractor_controller.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../fake_auth_repository.dart';
+
+Future<void> _open(WidgetTester tester, FakeAuthRepository repo) async {
+  tester.view.physicalSize = const Size(360, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: Builder(
+        builder: (context) => Center(
+          child: TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => RegisterContractorPage(
+                  controller: RegisterContractorController(repo),
+                  phone: '0912345678',
+                ),
+              ),
+            ),
+            child: const Text('Mở'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Mở'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('điền SĐT sẵn, gửi đủ thì hiện câu báo chờ xác minh', (
+    tester,
+  ) async {
+    final repo = FakeAuthRepository();
+    await _open(tester, repo);
+    expect(find.text('0912345678'), findsOneWidget);
+    final inputs = find.byType(TextField);
+    await tester.enterText(inputs.at(0), 'Nguyễn Văn A');
+    await tester.enterText(inputs.at(2), 'Công ty B');
+    await _tap(tester, find.text('Biệt thự'));
+    await _tap(tester, find.text('Gửi đăng ký nhà thầu'));
+    expect(repo.contractorInput?.company, 'Công ty B');
+    expect(repo.contractorInput?.categories, ['Biệt thự']);
+    expect(find.text('Đã gửi đăng ký'), findsOneWidget);
+    expect(find.textContaining('Vua Thầu xác minh xong'), findsOneWidget);
+    await _tap(tester, find.text('Về màn đăng nhập'));
+    expect(find.text('Mở'), findsOneWidget);
+  });
+
+  testWidgets('thiếu tên công ty: báo dưới ô, không gửi', (tester) async {
+    final repo = FakeAuthRepository();
+    await _open(tester, repo);
+    await tester.enterText(find.byType(TextField).at(0), 'Nguyễn Văn A');
+    await _tap(tester, find.text('Gửi đăng ký nhà thầu'));
+    expect(find.text('Nhập tên công ty.'), findsOneWidget);
+    expect(repo.contractorInput, isNull);
+  });
+
+  testWidgets('chọn tỉnh rồi phường từ danh sách của máy chủ', (tester) async {
+    await _open(tester, FakeAuthRepository());
+    expect(find.text('Chọn tỉnh trước'), findsOneWidget);
+    await _tap(tester, find.byType(DropdownButtonFormField<String>).first);
+    await _tap(tester, find.text('Đà Nẵng').last);
+    expect(find.text('Chọn phường'), findsOneWidget);
+    await _tap(tester, find.byType(DropdownButtonFormField<String>).last);
+    await _tap(tester, find.text('Hải Châu').last);
+    expect(find.text('Hải Châu'), findsOneWidget);
+  });
+
+  testWidgets('tải tỉnh lỗi: hiện lỗi và nút tải lại', (tester) async {
+    final repo = FakeAuthRepository(
+      divisionError: const ApiException('Mất mạng.'),
+    );
+    await _open(tester, repo);
+    expect(find.text('Mất mạng.'), findsOneWidget);
+    repo.divisionError = null;
+    await _tap(tester, find.text('Tải lại danh sách tỉnh'));
+    expect(find.text('Mất mạng.'), findsNothing);
+    expect(find.text('Chọn tỉnh'), findsOneWidget);
+  });
+
+  testWidgets('đã nhập mà bấm quay lại: hỏi trước khi thoát', (tester) async {
+    await _open(tester, FakeAuthRepository());
+    await tester.enterText(find.byType(TextField).at(2), 'Công ty B');
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    await navigator.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('Thoát đăng ký nhà thầu?'), findsOneWidget);
+    await _tap(tester, find.text('Thoát'));
+    expect(find.text('Mở'), findsOneWidget);
+  });
+
+  testWidgets('không tràn ở 360 khi cỡ chữ 1.3', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(tester, FakeAuthRepository());
+    expect(tester.takeException(), isNull);
+  });
+}

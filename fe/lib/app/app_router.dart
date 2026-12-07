@@ -1,0 +1,134 @@
+import 'dart:async';
+
+import 'package:buildmap/app/app_deps.dart';
+import 'package:buildmap/app/app_gate.dart';
+import 'package:buildmap/app/contractor_routes.dart';
+import 'package:buildmap/app/feedback_prompt.dart';
+import 'package:buildmap/app/guest_sign_in.dart';
+import 'package:buildmap/app/login_route.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/session/app_config_model.dart';
+import 'package:buildmap/features/account/account_controller.dart';
+import 'package:buildmap/features/account/pages/account_page.dart';
+import 'package:buildmap/features/account/pages/bank_page.dart';
+import 'package:buildmap/features/auth/auth_controller.dart';
+import 'package:buildmap/features/auth/login_link_model.dart';
+import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
+import 'package:buildmap/features/auth/pages/register_page.dart';
+import 'package:buildmap/features/auth/register_contractor_controller.dart';
+import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
+import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
+import 'package:buildmap/features/dossier/pages/capture_page.dart';
+import 'package:buildmap/features/dossier/pages/dossier_page.dart';
+import 'package:buildmap/features/income/income_controller.dart';
+import 'package:buildmap/features/income/pages/income_page.dart';
+import 'package:buildmap/features/income/pages/payout_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Trang dựng một lần cho mỗi route, để controller không bị tạo lại khi route vẽ lại.
+Route<Object?> buildRoute(AppDeps deps, RouteSettings settings) {
+  final page = _page(deps, settings);
+  return MaterialPageRoute<Object?>(settings: settings, builder: (_) => page);
+}
+
+Widget _page(AppDeps deps, RouteSettings settings) {
+  final config = deps.session.config;
+  final parts = Uri.parse(settings.name ?? '/').pathSegments;
+  if (config == null) return AppGate(deps: deps);
+  final isContractor = deps.session.me?.user.isContractor ?? false;
+  return switch (parts) {
+    ['register'] => RegisterPage(
+      controller: AuthController(deps.auth, deps.session),
+      phone: settings.arguments is String ? settings.arguments! as String : '',
+      banks: config.banks,
+    ),
+    ['register-contractor'] => RegisterContractorPage(
+      controller: RegisterContractorController(deps.auth),
+      phone: switch (settings.arguments) {
+        final String phone => phone,
+        _ => '',
+      },
+    ),
+    ['login'] => LoginRoute(
+      deps: deps,
+      link: switch (settings.arguments) {
+        final LoginLinkModel link => link,
+        _ => null,
+      },
+    ),
+    ['capture'] when deps.session.isGuest => _capture(
+      deps,
+      config,
+      null,
+      ensureSignedIn: (context) => guestSignIn(context, deps),
+    ),
+    _ when deps.session.me == null => AppGate(deps: deps),
+    ['nt', 'account'] when isContractor => Builder(
+      builder: (context) => ContractorAccountPage(
+        repo: deps.contractor,
+        session: deps.session,
+        settings: deps.contractorSettings,
+        onFeedback: () => unawaited(openFeedbackSheet(context, deps.feedback)),
+      ),
+    ),
+    ['nt', ...] when isContractor => contractorPage(
+      deps,
+      parts,
+      settings.arguments,
+    ),
+    _ when isContractor => AppGate(deps: deps),
+    ['capture'] => _capture(deps, config, null),
+    ['dossiers', final id, 'capture'] when int.tryParse(id) != null => _capture(
+      deps,
+      config,
+      int.parse(id),
+    ),
+    ['dossiers', final id] when int.tryParse(id) != null => DossierPage(
+      controller: DossierDetailController(deps.dossiers, int.parse(id)),
+      config: config,
+    ),
+    ['payouts', final id] when int.tryParse(id) != null => PayoutPage(
+      controller: IncomeController(() => deps.income.payout(int.parse(id))),
+    ),
+    ['income'] => IncomePage(
+      controller: IncomeController(deps.income.income),
+      config: config,
+    ),
+    ['account'] => AccountPage(
+      session: deps.session,
+      controller: AccountController(deps.account, deps.session),
+    ),
+    ['account', 'bank'] => BankPage(
+      controller: AccountController(deps.account, deps.session),
+      banks: config.banks,
+    ),
+    _ => AppGate(deps: deps),
+  };
+}
+
+Widget _capture(
+  AppDeps deps,
+  AppConfigModel config,
+  int? dossierId, {
+  Future<bool> Function(BuildContext context)? ensureSignedIn,
+}) => CapturePage(
+  ensureSignedIn: ensureSignedIn,
+  controller: CaptureController(
+    repository: deps.dossiers,
+    location: deps.location,
+    maxPhotos: config.maxPhotos,
+    minPhotos: config.minPhotos,
+    maxVideos: config.maxVideos,
+    dossierId: dossierId,
+  ),
+);
+
+/// Trang đầu tiên của app.
+const String initialRoute = AppRoutes.home;
+
+/// Mở app luôn chỉ có trang gốc: bỏ route sâu trên địa chỉ web
+/// (vd `/#/capture`, `/#/dossiers/5`) khi tải lại trang, để không chồng 2 khung.
+List<Route<Object?>> buildInitialRoutes(AppDeps deps) => [
+  buildRoute(deps, const RouteSettings(name: initialRoute)),
+];

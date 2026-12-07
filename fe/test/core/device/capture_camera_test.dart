@@ -1,0 +1,196 @@
+import 'dart:async';
+
+import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:camera/camera.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _back = CameraDescription(
+  name: 'back',
+  lensDirection: CameraLensDirection.back,
+  sensorOrientation: 90,
+);
+
+class _FakeController extends Fake implements CameraController {
+  _FakeController({required this.audio});
+
+  final bool audio;
+  final Completer<void> initialized = Completer<void>();
+  final Completer<void> recordingStarted = Completer<void>();
+  bool isDisposed = false;
+  int startCalls = 0;
+
+  @override
+  Future<void> initialize() => initialized.future;
+
+  @override
+  Future<void> dispose() async => isDisposed = true;
+
+  @override
+  Future<void> setFlashMode(FlashMode mode) async {}
+
+  @override
+  Future<double> getMinZoomLevel() async => 1;
+
+  @override
+  Future<double> getMaxZoomLevel() async => 5;
+
+  @override
+  Future<void> startVideoRecording({
+    onLatestImageAvailable? onAvailable,
+    bool enablePersistentRecording = true,
+  }) {
+    startCalls++;
+    return recordingStarted.future;
+  }
+}
+
+class _Harness {
+  final controllers = <_FakeController>[];
+  final errors = <String>[];
+
+  late final camera = CaptureCamera(
+    onVideo: (_) {},
+    onError: errors.add,
+    listCameras: () async => const [_back],
+    newController: (_, {required audio}) {
+      final c = _FakeController(audio: audio);
+      controllers.add(c);
+      return c;
+    },
+  );
+
+  Future<void> openReady() async {
+    final opening = camera.open();
+    await pumpEventQueue();
+    controllers.last.initialized.complete();
+    await opening;
+  }
+
+  Future<void> openFailing(String code) async {
+    final opening = camera.open();
+    await pumpEventQueue();
+    controllers.last.initialized.completeError(CameraException(code, null));
+    await opening;
+  }
+}
+
+void main() {
+  test('mở máy ảnh xong thì gán controller', () async {
+    final h = _Harness();
+    await h.openReady();
+
+    expect(h.camera.camera, same(h.controllers.single));
+    expect(h.controllers.single.audio, isFalse);
+  });
+
+  test('đổi sang quay video khi đang mở thì mở lại có thu âm', () async {
+    final h = _Harness();
+    final opening = h.camera.open();
+    await pumpEventQueue();
+
+    final switching = h.camera.setMode(CaptureMode.video);
+    h.controllers.first.initialized.complete();
+    await opening;
+    await pumpEventQueue();
+    h.controllers.last.initialized.complete();
+    await switching;
+
+    expect(h.controllers, hasLength(2));
+    expect(h.controllers.first.isDisposed, isTrue);
+    expect(h.controllers.last.audio, isTrue);
+    expect(h.camera.camera, same(h.controllers.last));
+  });
+
+  test('đóng khi đang mở thì nhả controller, không giữ máy ảnh', () async {
+    final h = _Harness();
+    final opening = h.camera.open();
+    await pumpEventQueue();
+
+    await h.camera.close();
+    h.controllers.single.initialized.complete();
+    await opening;
+
+    expect(h.camera.camera, isNull);
+    expect(h.controllers.single.isDisposed, isTrue);
+  });
+
+  test('gọi mở hai lần khi đang mở chỉ tạo một controller', () async {
+    final h = _Harness();
+    final first = h.camera.open();
+    final second = h.camera.open();
+    await pumpEventQueue();
+    h.controllers.single.initialized.complete();
+    await Future.wait([first, second]);
+
+    expect(h.controllers, hasLength(1));
+    expect(h.camera.camera, same(h.controllers.single));
+  });
+
+  test(
+    'đóng máy ảnh khi đang bắt đầu quay thì không bật trạng thái quay',
+    () async {
+      final h = _Harness();
+      await h.openReady();
+      final c = h.controllers.single;
+
+      final starting = h.camera.startRecording();
+      await pumpEventQueue();
+      await h.camera.close();
+      c.recordingStarted.complete();
+      await starting;
+
+      expect(h.camera.recording, isFalse);
+      expect(h.camera.camera, isNull);
+    },
+  );
+
+  test('bắt đầu quay bình thường thì bật trạng thái quay', () async {
+    final h = _Harness();
+    await h.openReady();
+
+    final starting = h.camera.startRecording();
+    h.controllers.single.recordingStarted.complete();
+    await starting;
+
+    expect(h.camera.recording, isTrue);
+    h.camera.dispose();
+  });
+
+  test('bị từ chối quyền thì báo kiểm tra quyền trong Cài đặt', () async {
+    final h = _Harness();
+    await h.openFailing('CameraAccessDenied');
+
+    expect(
+      h.camera.error,
+      'Không mở được máy ảnh. Kiểm tra quyền máy ảnh trong Cài đặt.',
+    );
+    expect(h.camera.camera, isNull);
+    expect(h.controllers.single.isDisposed, isTrue);
+  });
+
+  test('lỗi máy ảnh khác thì báo kèm mã lỗi và gợi ý thử lại', () async {
+    final h = _Harness();
+    await h.openFailing('NotAllowedError');
+
+    expect(h.camera.error, contains('NotAllowedError'));
+    expect(h.camera.error, contains('Bấm Mở máy ảnh để thử lại'));
+  });
+
+  test('mở lại sau lỗi thì xoá lỗi ngay và mở được máy ảnh', () async {
+    final h = _Harness();
+    await h.openFailing('NotAllowedError');
+    var notified = 0;
+    h.camera.addListener(() => notified++);
+
+    final opening = h.camera.open();
+    expect(h.camera.error, isEmpty);
+    expect(notified, 1);
+    await pumpEventQueue();
+    h.controllers.last.initialized.complete();
+    await opening;
+
+    expect(h.controllers, hasLength(2));
+    expect(h.camera.camera, same(h.controllers.last));
+    expect(h.camera.error, isEmpty);
+  });
+}

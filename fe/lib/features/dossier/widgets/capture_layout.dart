@@ -1,0 +1,80 @@
+import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:buildmap/features/dossier/widgets/capture_bottom_bar.dart';
+import 'package:buildmap/features/dossier/widgets/capture_footer.dart';
+import 'package:buildmap/features/dossier/widgets/capture_top_bar.dart';
+import 'package:buildmap/features/dossier/widgets/capture_viewfinder.dart';
+import 'package:buildmap/shared/ui/app_camera_frame.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Bố cục màn chụp: khung ngắm, thanh trên, dòng vị trí và thanh nút dưới.
+class CaptureLayout extends StatelessWidget {
+  const CaptureLayout({
+    super.key,
+    required this.controller,
+    required this.camera,
+    required this.onPick,
+    required this.onRetry,
+    required this.onClose,
+    required this.onShoot,
+    required this.onDone,
+  });
+
+  final CaptureController controller;
+  final CaptureCamera camera;
+  final VoidCallback? onPick;
+
+  /// Có thì khung ngắm báo lỗi mời "Mở máy ảnh" lại (bản web cần người dùng bấm).
+  final VoidCallback? onRetry;
+  final VoidCallback onClose;
+  final VoidCallback onShoot;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) => AppCameraFrame(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CaptureViewfinder(
+                  camera: camera,
+                  onPick: onPick,
+                  onRetry: onRetry,
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: CaptureTopBar(
+                  controller: controller,
+                  camera: camera,
+                  onClose: onClose,
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: CaptureFooter(
+                  controller: controller,
+                  showStamp: camera.ready,
+                ),
+              ),
+            ],
+          ),
+        ),
+        CaptureBottomBar(
+          controller: controller,
+          camera: camera,
+          onPick: onPick,
+          onShoot: onShoot,
+          onDone: onDone,
+        ),
+      ],
+    ),
+  );
+}
