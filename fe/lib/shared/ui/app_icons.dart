@@ -53,4 +53,6 @@ abstract final class AppIcons {
   static const IconData back = Icons.arrow_back_ios_new;
   static const IconData done = Icons.check;
   static const IconData playFill = Icons.play_arrow;
+  static const IconData download = Icons.download_outlined;
+  static const IconData grid = Icons.grid_on_rounded;
 }

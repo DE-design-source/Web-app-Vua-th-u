@@ -21,12 +21,16 @@ class CaptureTopBar extends StatelessWidget {
     required this.controller,
     required this.camera,
     required this.onClose,
+    this.onAccount,
     this.canOpenSettings = !kIsWeb,
   });
 
   final CaptureController controller;
   final CaptureCamera camera;
   final VoidCallback onClose;
+
+  /// Mở trang tài khoản, cài đặt (khách: mời đăng nhập); null thì ẩn nút.
+  final VoidCallback? onAccount;
 
   /// Web (iPhone Safari) không mở được Cài đặt: dải nhắc hiện hướng dẫn, không bấm được.
   final bool canOpenSettings;
@@ -68,6 +72,12 @@ class CaptureTopBar extends StatelessWidget {
                 label: 'Đóng',
                 onPressed: onClose,
               ),
+              if (onAccount case final open?)
+                AppCameraRoundButton(
+                  icon: AppIcons.account,
+                  label: 'Tài khoản và cài đặt',
+                  onPressed: camera.recording ? null : open,
+                ),
               if (camera.ready)
                 AppCameraRoundButton(
                   icon: flashIcon,

@@ -8,6 +8,7 @@ abstract final class AppRoutes {
   static const String bank = '/account/bank';
   static const String income = '/income';
   static const String account = '/account';
+  static const String guestSettings = '/guest-settings';
 
   static String dossier(int id) => '/dossiers/$id';
   static String captureFor(int dossierId) => '/dossiers/$dossierId/capture';

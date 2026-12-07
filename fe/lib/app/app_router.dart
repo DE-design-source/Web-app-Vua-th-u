@@ -4,6 +4,7 @@ import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_gate.dart';
 import 'package:buildmap/app/contractor_routes.dart';
 import 'package:buildmap/app/feedback_prompt.dart';
+import 'package:buildmap/app/guest_settings_route.dart';
 import 'package:buildmap/app/guest_sign_in.dart';
 import 'package:buildmap/app/login_route.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
@@ -18,6 +19,7 @@ import 'package:buildmap/features/auth/pages/register_page.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:buildmap/features/dossier/pages/dossier_page.dart';
@@ -63,6 +65,7 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       null,
       ensureSignedIn: (context) => guestSignIn(context, deps),
     ),
+    ['guest-settings'] when deps.session.isGuest => guestSettingsPage(deps),
     _ when deps.session.me == null => AppGate(deps: deps),
     ['nt', 'account'] when isContractor => Builder(
       builder: (context) => ContractorAccountPage(
@@ -114,6 +117,15 @@ Widget _capture(
   Future<bool> Function(BuildContext context)? ensureSignedIn,
 }) => CapturePage(
   ensureSignedIn: ensureSignedIn,
+  // Khách: lưu ảnh vào máy ngay khi chụp, nút User mở cài đặt và mời đăng nhập.
+  options: CaptureOptions(
+    settings: deps.captureSettings,
+    gallery: deps.session.isGuest ? deps.gallery : null,
+  ),
+  onAccount: (context) => Navigator.pushNamed(
+    context,
+    deps.session.isGuest ? AppRoutes.guestSettings : AppRoutes.account,
+  ),
   controller: CaptureController(
     repository: deps.dossiers,
     location: deps.location,

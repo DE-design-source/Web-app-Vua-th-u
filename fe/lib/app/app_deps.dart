@@ -3,6 +3,7 @@ import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
+import 'package:buildmap/core/storage/capture_settings_store.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/core/storage/session_store.dart';
@@ -23,6 +24,7 @@ class AppDeps {
     this.location = const DeviceLocationService(),
     this.contractorSettings = const DeviceContractorSettingsStore(),
     this.gallery = const DeviceGallerySaver(),
+    this.captureSettings = const DeviceCaptureSettingsStore(),
     this.ntAutoCapture = true,
     this.guestAutoCapture = true,
     this.ctvAutoCapture = true,
@@ -38,6 +40,9 @@ class AppDeps {
   final LocationService location;
   final ContractorSettingsStore contractorSettings;
   final GallerySaver gallery;
+
+  /// Lưới căn khung, lưu ảnh vào máy ở màn chụp CTV và khách.
+  final CaptureSettingsStore captureSettings;
 
   /// Nhà thầu: còn tự mở máy ảnh lần đầu vào app không (1 lần mỗi lần mở app).
   bool ntAutoCapture;

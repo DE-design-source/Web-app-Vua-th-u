@@ -18,6 +18,8 @@ class CaptureLayout extends StatelessWidget {
     required this.onClose,
     required this.onShoot,
     required this.onDone,
+    this.onAccount,
+    this.grid = false,
   });
 
   final CaptureController controller;
@@ -29,6 +31,12 @@ class CaptureLayout extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onShoot;
   final VoidCallback onDone;
+
+  /// Nút Tài khoản trên thanh trên; null thì ẩn.
+  final VoidCallback? onAccount;
+
+  /// Lưới chia ba trên khung ngắm.
+  final bool grid;
 
   @override
   Widget build(BuildContext context) => AppCameraFrame(
@@ -43,6 +51,7 @@ class CaptureLayout extends StatelessWidget {
                   camera: camera,
                   onPick: onPick,
                   onRetry: onRetry,
+                  grid: grid,
                 ),
               ),
               Positioned(
@@ -53,6 +62,7 @@ class CaptureLayout extends StatelessWidget {
                   controller: controller,
                   camera: camera,
                   onClose: onClose,
+                  onAccount: onAccount,
                 ),
               ),
               Positioned(

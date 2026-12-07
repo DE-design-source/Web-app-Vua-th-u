@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/photo_similarity.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
@@ -23,6 +24,8 @@ class CapturePage extends StatefulWidget {
     required this.controller,
     this.picker,
     this.ensureSignedIn,
+    this.options,
+    this.onAccount,
     this.isWeb = kIsWeb,
     this.listCameras = availableCameras,
   });
@@ -36,6 +39,12 @@ class CapturePage extends StatefulWidget {
 
   /// Khách: đăng nhập trước khi gửi; false thì dừng, ảnh vẫn giữ.
   final Future<bool> Function(BuildContext context)? ensureSignedIn;
+
+  /// Lưới căn khung, lưu ảnh vào máy; null thì không có lưới, không lưu.
+  final CaptureOptions? options;
+
+  /// Nút Tài khoản trên thanh trên; đóng trang mở ra thì đọc lại cài đặt.
+  final Future<void> Function(BuildContext context)? onAccount;
 
   @override
   State<CapturePage> createState() => _CapturePageState();
@@ -51,12 +60,14 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   late final Listenable _changes = Listenable.merge([
     widget.controller,
     _camera,
+    widget.options,
   ]);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(widget.options?.load());
     if (widget.isWeb) {
       // Safari: hai hộp hỏi quyền cùng lúc thì hộp máy ảnh hay bị từ chối.
       unawaited(_camera.open().whenComplete(widget.controller.locate));
@@ -71,6 +82,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _camera.dispose();
     widget.controller.dispose();
+    widget.options?.dispose();
     super.dispose();
   }
 
@@ -84,7 +96,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   }
 
   void _showError(String message) {
-    if (mounted) showAppSnackBar(context, message);
+    if (mounted && message.isNotEmpty) showAppSnackBar(context, message);
   }
 
   Future<void> _onPick() async {
@@ -136,10 +148,18 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
         takenAt,
         fingerprint: fingerprint,
       );
-      if (problem.isNotEmpty) _showError(problem);
+      _showError(problem);
+      if (problem.isEmpty) {
+        unawaited(widget.options?.save(bytes, takenAt).then(_showError));
+      }
     } on Exception {
       _showError('Chưa chụp được, thử lại nhé.');
     }
+  }
+
+  Future<void> _onAccount(Future<void> Function(BuildContext) open) async {
+    await open(context);
+    if (mounted) await widget.options?.load();
   }
 
   Future<void> _saveVideo(XFile file) async {
@@ -216,6 +236,11 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           // Gọi open() ngay trong lần bấm để Safari coi là người dùng yêu cầu.
           onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
           onClose: () => unawaited(_onLeave()),
+          onAccount: switch (widget.onAccount) {
+            final open? => () => unawaited(_onAccount(open)),
+            null => null,
+          },
+          grid: widget.options?.grid ?? false,
           onShoot: () => unawaited(_onShoot()),
           onDone: () => unawaited(_onDone()),
         ),

@@ -1,6 +1,7 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/shared/ui/app_camera_controls.dart';
+import 'package:buildmap/shared/ui/app_camera_grid.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -14,6 +15,7 @@ class CaptureViewfinder extends StatelessWidget {
     required this.camera,
     required this.onPick,
     this.onRetry,
+    this.grid = false,
   });
 
   final CaptureCamera camera;
@@ -21,6 +23,9 @@ class CaptureViewfinder extends StatelessWidget {
 
   /// Có thì nút trên báo lỗi là "Mở máy ảnh" (web cần người dùng bấm mới xin quyền).
   final VoidCallback? onRetry;
+
+  /// Lưới chia ba để chụp thẳng, cân.
+  final bool grid;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +68,7 @@ class CaptureViewfinder extends StatelessWidget {
             ),
           ),
         ),
+        if (grid) const AppCameraGrid(),
         if (camera.zoomLevels.length > 1)
           Positioned(
             right: AppSpace.s2,
