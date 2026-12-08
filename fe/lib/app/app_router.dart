@@ -19,6 +19,7 @@ import 'package:buildmap/features/auth/pages/register_page.dart';
 import 'package:buildmap/features/auth/pages/role_page.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
+import 'package:buildmap/features/contractor/pages/contractor_logo_page.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
@@ -52,7 +53,12 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       },
     ),
     ['register-contractor'] => RegisterContractorPage(
-      controller: RegisterContractorController(deps.auth, deps.session),
+      controller: RegisterContractorController(
+        deps.auth,
+        deps.session,
+        uploadLogo: (file) async => deps.contractor.uploadLogo(file),
+      ),
+      pickLogo: pickLogoFromGallery,
       phone: switch (settings.arguments) {
         final String phone => phone,
         _ => '',

@@ -44,42 +44,45 @@ Future<void> _openApp(WidgetTester tester, FakeServer server) async {
 }
 
 void main() {
-  testWidgets('khách: khung CTV, tab Hồ sơ mời đăng nhập, mở trang đăng nhập', (
-    tester,
-  ) async {
-    final server = _guestServer();
-    await _openApp(tester, server);
+  testWidgets(
+    'khách: 4 tab như thiết kế, Trang chủ mời đăng nhập, mở trang đăng nhập',
+    (tester) async {
+      final server = _guestServer();
+      await _openApp(tester, server);
 
-    final shell = tester.widget<HomeShell>(find.byType(HomeShell));
-    expect(shell.guest, isTrue);
-    expect(find.text('Chụp hình'), findsOneWidget);
-    expect(find.byType(LoginPage), findsNothing);
+      final shell = tester.widget<HomeShell>(find.byType(HomeShell));
+      expect(shell.guest, isTrue);
+      expect(find.text('Chụp ảnh'), findsOneWidget);
+      expect(find.byType(LoginPage), findsNothing);
+      expect(
+        find.text('Đăng nhập để xem nhật ký công trình của bạn'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.text('Hồ sơ').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Đăng nhập để xem hồ sơ và thu nhập'), findsOneWidget);
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(GuestPrompt).first,
+              matching: find.text('Đăng nhập'),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Bạn là'), findsNothing);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(GuestPrompt),
-        matching: find.text('Đăng nhập'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Bạn là'), findsNothing);
-
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(LoginPage), findsNothing);
-    expect(find.byType(HomeShell), findsOneWidget);
-    expect(
-      server.calls.where((c) => c.contains('/ctv/') || c.contains('/houses')),
-      isEmpty,
-    );
-  });
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginPage), findsNothing);
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect(
+        server.calls.where((c) => c.contains('/ctv/') || c.contains('/houses')),
+        isEmpty,
+      );
+    },
+  );
 
   testWidgets('khách: tab Bản đồ lấy dữ liệu công khai, có nút Đăng nhập', (
     tester,

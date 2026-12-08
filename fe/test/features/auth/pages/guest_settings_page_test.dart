@@ -12,6 +12,7 @@ Future<void> _pump(
   bool canSave = true,
   VoidCallback? onLogin,
   VoidCallback? onRegister,
+  VoidCallback? onNeedAccount,
 }) async {
   tester.view.physicalSize = const Size(360, 760);
   tester.view.devicePixelRatio = 1;
@@ -23,6 +24,7 @@ Future<void> _pump(
         controller: GuestSettingsController(store, canSaveToDevice: canSave),
         onLogin: onLogin ?? () {},
         onRegister: onRegister ?? () {},
+        onNeedAccount: onNeedAccount ?? () {},
       ),
     ),
   );
@@ -48,7 +50,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('ẢNH & THƯƠNG HIỆU'), findsOneWidget);
-    expect(find.textContaining('Vua Thầu Map · phiên bản'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Lưới căn khung')).dy,
       lessThan(tester.getTopLeft(find.text('Lưu ảnh vào máy')).dy),
@@ -58,6 +59,12 @@ void main() {
     await tester.tap(find.text('Đăng ký'));
     expect(login, 1);
     expect(register, 1);
+
+    await tester.scrollUntilVisible(
+      find.textContaining('Vua Thầu Map · phiên bản'),
+      100,
+    );
+    expect(find.textContaining('Vua Thầu Map · phiên bản'), findsOneWidget);
   });
 
   testWidgets('bật / tắt lưới và lưu ảnh vào máy', (tester) async {
@@ -69,6 +76,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.grid, isTrue);
     expect(store.saveToDevice, isFalse);
+  });
+
+  testWidgets('đủ mục theo thiết kế; mục cần tài khoản mời đăng nhập', (
+    tester,
+  ) async {
+    var asked = 0;
+    await _pump(
+      tester,
+      FakeCaptureSettingsStore(),
+      onNeedAccount: () => asked++,
+    );
+    for (final text in [
+      'Logo trên ảnh',
+      'Dấu thời gian & vị trí',
+      'Chất lượng ảnh',
+      'TÀI KHOẢN',
+      'Thông báo',
+      'Bảo mật tài khoản',
+      'KHÁC',
+      'Ngôn ngữ',
+      'Tiếng Việt',
+      'Hỗ trợ & góp ý',
+    ]) {
+      await tester.scrollUntilVisible(find.text(text), 100);
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    for (final text in [
+      'Hỗ trợ & góp ý',
+      'Bảo mật tài khoản',
+      'Thông báo',
+      'Logo trên ảnh',
+    ]) {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text));
+    }
+    expect(asked, 4);
+
+    await tester.ensureVisible(find.text('Chất lượng ảnh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chất lượng ảnh'));
+    expect(asked, 4);
   });
 
   testWidgets('web: không có dòng lưu ảnh vào máy', (tester) async {

@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
@@ -12,8 +15,9 @@ import '../fake_auth_repository.dart';
 
 Future<FakeSessionStore> _open(
   WidgetTester tester,
-  FakeAuthRepository repo,
-) async {
+  FakeAuthRepository repo, {
+  Future<UploadFile?> Function()? pickLogo,
+}) async {
   tester.view.physicalSize = const Size(360, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -37,6 +41,7 @@ Future<FakeSessionStore> _open(
                 builder: (_) => RegisterContractorPage(
                   controller: RegisterContractorController(repo, session),
                   phone: '0912345678',
+                  pickLogo: pickLogo,
                 ),
               ),
             ),
@@ -148,5 +153,31 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _open(tester, FakeAuthRepository());
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('chưa nối chọn logo: không có ô logo', (tester) async {
+    await _open(tester, FakeAuthRepository());
+    expect(find.textContaining('Logo đóng dấu lên ảnh'), findsNothing);
+  });
+
+  testWidgets('chọn logo: hiện tên file, bỏ được', (tester) async {
+    await _open(
+      tester,
+      FakeAuthRepository(),
+      pickLogo: () async =>
+          UploadFile(name: 'logo.png', bytes: Uint8List.fromList([1])),
+    );
+    expect(find.text('Logo đóng dấu lên ảnh · không bắt buộc'), findsOneWidget);
+    expect(
+      find.text('Chưa có thì app dùng tên công ty dạng chữ'),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Tải lên'));
+    expect(find.text('Đã chọn: logo.png'), findsOneWidget);
+    await _tap(tester, find.text('Bỏ logo'));
+    expect(
+      find.text('Chưa có thì app dùng tên công ty dạng chữ'),
+      findsOneWidget,
+    );
   });
 }

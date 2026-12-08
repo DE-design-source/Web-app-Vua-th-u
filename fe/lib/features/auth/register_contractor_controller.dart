@@ -1,3 +1,4 @@
+import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/utils/validators.dart';
@@ -8,11 +9,24 @@ import 'package:flutter/foundation.dart';
 
 /// Nhà thầu tự đăng ký trong app: gửi xong là vào app ngay, không chờ xác minh.
 class RegisterContractorController extends ChangeNotifier {
-  RegisterContractorController(this._repository, this._session);
+  RegisterContractorController(
+    this._repository,
+    this._session, {
+    this._uploadLogo,
+  });
 
   final AuthRepository _repository;
   final SessionController _session;
+
+  /// Tải logo lên sau khi đã vào phiên (máy chủ cần đăng nhập mới nhận logo).
+  final Future<void> Function(UploadFile file)? _uploadLogo;
   bool _disposed = false;
+
+  /// Logo đã chọn, tải lên khi bấm Hoàn tất; null là dùng tên công ty dạng chữ.
+  UploadFile? logo;
+
+  /// Tài khoản đã tạo nhưng tải logo lỗi; rỗng khi không lỗi.
+  String logoError = '';
 
   bool busy = false;
   String error = '';
@@ -75,6 +89,16 @@ class RegisterContractorController extends ChangeNotifier {
     _notify();
   }
 
+  void setLogo(UploadFile file) {
+    logo = file;
+    _notify();
+  }
+
+  void clearLogo() {
+    logo = null;
+    _notify();
+  }
+
   void toggleCategory(String category) {
     if (!_categories.remove(category)) {
       if (_categories.length >= maxContractorCategories) return;
@@ -121,6 +145,7 @@ class RegisterContractorController extends ChangeNotifier {
       } else {
         await _session.signIn(session.accessToken, normalized);
         signedIn = true;
+        await _sendLogo();
       }
     } on ApiException catch (e) {
       error = e.fields.isEmpty ? e.message : '';
@@ -129,6 +154,18 @@ class RegisterContractorController extends ChangeNotifier {
     busy = false;
     _notify();
     return signedIn || sent.isNotEmpty;
+  }
+
+  /// Lỗi tải logo không làm hỏng đăng ký: báo để thêm lại ở Cài đặt > Logo trên ảnh.
+  Future<void> _sendLogo() async {
+    final file = logo;
+    final upload = _uploadLogo;
+    if (file == null || upload == null) return;
+    try {
+      await upload(file);
+    } on ApiException catch (e) {
+      logoError = e.message;
+    }
   }
 
   void _notify() {

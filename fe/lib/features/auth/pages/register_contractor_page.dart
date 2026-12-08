@@ -1,17 +1,15 @@
 import 'dart:async';
 
 import 'package:buildmap/core/theme/app_tokens.dart';
-import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
-import 'package:buildmap/features/auth/widgets/contractor_address_fields.dart';
+import 'package:buildmap/features/auth/widgets/contractor_register_form.dart';
+import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/shared/layout/app_step_frame.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:buildmap/shared/ui/app_fields.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
-import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,10 +20,14 @@ class RegisterContractorPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.phone = '',
+    this.pickLogo,
   });
 
   final RegisterContractorController controller;
   final String phone;
+
+  /// Chọn logo từ thư viện ảnh; null thì không có ô logo.
+  final Future<UploadFile?> Function()? pickLogo;
 
   @override
   State<RegisterContractorPage> createState() => _RegisterContractorPageState();
@@ -73,8 +75,23 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
     if (leave && mounted) Navigator.pop(context);
   }
 
+  Future<void> _onPickLogo() async {
+    final pick = widget.pickLogo;
+    if (pick == null) return;
+    final UploadFile? file;
+    try {
+      file = await pick();
+    } on Exception {
+      if (mounted) showAppSnackBar(context, 'Không mở được thư viện ảnh.');
+      return;
+    }
+    if (file != null) widget.controller.setLogo(file);
+  }
+
   Future<void> _onSubmit() async {
     FocusScope.of(context).unfocus();
+    // Vào phiên thì trang này có thể đã đóng: báo lỗi logo qua navigator gốc.
+    final root = Navigator.of(context, rootNavigator: true).context;
     await widget.controller.submit(
       name: _name.text,
       phone: _phone.text,
@@ -86,6 +103,13 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
         mounted &&
         (ModalRoute.of(context)?.isCurrent ?? false)) {
       Navigator.popUntil(context, (route) => route.isFirst);
+    }
+    final logoError = widget.controller.logoError;
+    if (logoError.isNotEmpty && root.mounted) {
+      showAppSnackBar(
+        root,
+        'Chưa tải được logo ($logoError). Thêm lại ở Cài đặt > Logo trên ảnh.',
+      );
     }
   }
 
@@ -142,97 +166,17 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
                   title: 'Đã gửi đăng ký',
                   message: controller.sent,
                 )
-              : _ContractorForm(
+              : ContractorRegisterForm(
                   controller: controller,
                   name: _name,
                   phone: _phone,
                   company: _company,
                   street: _street,
                   showPhone: widget.phone.isEmpty,
+                  onPickLogo: widget.pickLogo == null ? null : _onPickLogo,
                 ),
         );
       },
     ),
   );
-}
-
-class _ContractorForm extends StatelessWidget {
-  const _ContractorForm({
-    required this.controller,
-    required this.name,
-    required this.phone,
-    required this.company,
-    required this.street,
-    required this.showPhone,
-  });
-
-  final RegisterContractorController controller;
-  final TextEditingController name;
-  final TextEditingController phone;
-  final TextEditingController company;
-  final TextEditingController street;
-  final bool showPhone;
-
-  @override
-  Widget build(BuildContext context) {
-    final fields = controller.fields;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpace.s4,
-      children: [
-        AppTextField(
-          label: 'Tên công ty',
-          controller: company,
-          placeholder: 'Công ty TNHH Xây dựng ...',
-          error: fields['company'],
-          maxLength: 200,
-        ),
-        const Row(
-          children: [
-            Expanded(child: AppText('Lĩnh vực nhận thầu', strong: true)),
-            AppText('Chọn nhiều', size: AppTextSize.small, tone: AppTone.muted),
-          ],
-        ),
-        Wrap(
-          spacing: AppSpace.s2,
-          runSpacing: AppSpace.s2,
-          children: [
-            for (final c in contractorCategories)
-              AppFilterChip(
-                label: c,
-                selected: controller.isPicked(c),
-                onTap: () => controller.toggleCategory(c),
-              ),
-          ],
-        ),
-        const AppText('Khu vực hoạt động', strong: true),
-        ContractorAddressFields(controller: controller),
-        AppTextField(
-          label: 'Số nhà, tên đường',
-          controller: street,
-          placeholder: 'VD: 12 Nguyễn Huệ',
-          maxLength: 200,
-        ),
-        AppTextField(
-          label: 'Họ tên người liên hệ',
-          controller: name,
-          placeholder: 'Nguyễn Văn A',
-          error: fields['name'],
-          maxLength: 100,
-          autofillHints: const [AutofillHints.name],
-        ),
-        if (showPhone || fields['phone'] != null)
-          AppTextField(
-            label: 'Số điện thoại',
-            controller: phone,
-            placeholder: '0901234567',
-            error: fields['phone'],
-            keyboardType: TextInputType.phone,
-            autofillHints: const [AutofillHints.telephoneNumber],
-          ),
-        if (controller.error.isNotEmpty)
-          AppAlert(controller.error, tone: AppStatusTone.bad),
-      ],
-    );
-  }
 }

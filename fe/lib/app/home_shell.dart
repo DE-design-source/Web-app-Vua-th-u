@@ -4,7 +4,7 @@ import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
-import 'package:buildmap/features/auth/widgets/guest_prompt.dart';
+import 'package:buildmap/app/guest_tabs.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
 import 'package:buildmap/features/dossier/pages/dossier_list_page.dart';
 import 'package:buildmap/features/feedback/widgets/feedback_sheet.dart';
@@ -16,7 +16,7 @@ import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Hai tab chính của cộng tác viên, nút chụp hình ở giữa.
+/// Hai tab chính của cộng tác viên, nút chụp hình ở giữa; khách có 4 tab như khung nhà thầu.
 /// [guest]: chưa đăng nhập, cùng giao diện; vào là mở máy ảnh, tab Hồ sơ mời đăng nhập.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.deps, this.guest = false});
@@ -72,11 +72,13 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
+  int get _mapIndex => widget.guest ? guestMapTab : 1;
+
   void _onTab(int index) {
     final reopened = !_opened.add(index);
     setState(() => _index = index);
     if (!reopened) return;
-    if (index == 1) {
+    if (index == _mapIndex) {
       unawaited(_sites.load());
     } else if (!widget.guest) {
       unawaited(_dossiers.load());
@@ -111,7 +113,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _onDataChanged() {
     if (!widget.guest) unawaited(_dossiers.load());
-    if (_opened.contains(1)) unawaited(_sites.load());
+    if (_opened.contains(_mapIndex)) unawaited(_sites.load());
     if (!widget.guest) unawaited(_askFeedback());
   }
 
@@ -146,23 +148,31 @@ class _HomeShellState extends State<HomeShell> {
     if (config == null || (me == null && !widget.guest)) {
       return const AppLoading();
     }
+    final map = _opened.contains(_mapIndex)
+        ? SiteMapPage(
+            controller: _sites,
+            config: config,
+            onChanged: _onDataChanged,
+            guest: widget.guest,
+          )
+        : const SizedBox.shrink();
     return ListenableBuilder(
       listenable: _dossiers,
       builder: (context, _) => AppShell(
         index: _index,
         onChanged: _onTab,
-        centerLabel: 'Chụp hình',
+        centerLabel: me == null ? 'Chụp ảnh' : 'Chụp hình',
         centerIcon: AppIcons.camera,
         onCenter: () => unawaited(_onCapture()),
-        tabs: [
-          AppTab(
-            label: 'Hồ sơ',
-            icon: AppIcons.dossier,
-            activeIcon: AppIcons.dossierActive,
-            badge: me == null ? 0 : _dossiers.summary?.todo ?? me.todo,
-            page: me == null
-                ? GuestPrompt(onLogin: _onLogin)
-                : DossierListPage(
+        tabs: me == null
+            ? guestTabs(onLogin: _onLogin, map: map)
+            : [
+                AppTab(
+                  label: 'Hồ sơ',
+                  icon: AppIcons.dossier,
+                  activeIcon: AppIcons.dossierActive,
+                  badge: _dossiers.summary?.todo ?? me.todo,
+                  page: DossierListPage(
                     controller: _dossiers,
                     repository: widget.deps.dossiers,
                     config: config,
@@ -170,21 +180,14 @@ class _HomeShellState extends State<HomeShell> {
                     onChanged: _onDataChanged,
                     onCapture: () => unawaited(_onCapture()),
                   ),
-          ),
-          AppTab(
-            label: 'Bản đồ',
-            icon: AppIcons.map,
-            activeIcon: AppIcons.mapActive,
-            page: _opened.contains(1)
-                ? SiteMapPage(
-                    controller: _sites,
-                    config: config,
-                    onChanged: _onDataChanged,
-                    guest: widget.guest,
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
+                ),
+                AppTab(
+                  label: 'Bản đồ',
+                  icon: AppIcons.map,
+                  activeIcon: AppIcons.mapActive,
+                  page: map,
+                ),
+              ],
       ),
     );
   }

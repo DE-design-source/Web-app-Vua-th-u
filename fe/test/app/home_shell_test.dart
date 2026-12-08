@@ -85,7 +85,7 @@ void main() {
     expect(find.byType(GuestPrompt), findsOneWidget);
   });
 
-  testWidgets('web: khách vào khung Hồ sơ, bấm Chụp hình mới mở máy ảnh', (
+  testWidgets('web: khách vào Trang chủ, bấm Chụp ảnh mới mở máy ảnh', (
     tester,
   ) async {
     _phone(tester);
@@ -101,45 +101,52 @@ void main() {
     await tester.pumpWidget(_app(HomeShell(deps: deps, guest: true), pushed));
     await tester.pumpAndSettle();
     expect(pushed, isEmpty);
-    expect(find.byType(GuestPrompt), findsOneWidget);
-    await tester.tap(find.text('Chụp hình'));
+    expect(find.byType(GuestPrompt), findsWidgets);
+    await tester.tap(find.text('Chụp ảnh'));
     await tester.pumpAndSettle();
     expect(pushed, [AppRoutes.capture]);
   });
 
-  testWidgets('khách: thanh dưới Hồ sơ, Chụp hình, Bản đồ; mời đăng nhập', (
-    tester,
-  ) async {
-    final server = _guestServer();
-    final pushed = await _openGuest(tester, server);
-    _back(tester);
-    await tester.pumpAndSettle();
-    expect(find.text('Hồ sơ'), findsWidgets);
-    expect(find.text('Chụp hình'), findsOneWidget);
-    expect(find.text('Bản đồ'), findsOneWidget);
-    expect(find.text('Đăng nhập để xem hồ sơ và thu nhập'), findsOneWidget);
-    await tester.tap(find.text('Đăng nhập'));
-    await tester.pumpAndSettle();
-    expect(pushed.last, AppRoutes.login);
-    expect(server.calls.where((c) => c.startsWith('GET /ctv')), isEmpty);
-    expect(server.calls.where((c) => c.startsWith('GET /houses')), isEmpty);
-    expect(server.calls, isNot(contains('GET /feedback/ask')));
-  });
+  testWidgets(
+    'khách: thanh dưới Trang chủ, Dự án, Chụp ảnh, Khám phá, Bản đồ; mời đăng nhập',
+    (tester) async {
+      final server = _guestServer();
+      final pushed = await _openGuest(tester, server);
+      _back(tester);
+      await tester.pumpAndSettle();
+      for (final label in ['Trang chủ', 'Dự án', 'Khám phá']) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+      expect(find.text('Chụp ảnh'), findsOneWidget);
+      expect(find.text('Bản đồ'), findsOneWidget);
+      expect(find.text('Hồ sơ'), findsNothing);
+      expect(
+        find.text('Đăng nhập để xem nhật ký công trình của bạn'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Đăng nhập').first);
+      await tester.pumpAndSettle();
+      expect(pushed.last, AppRoutes.login);
+      expect(server.calls.where((c) => c.startsWith('GET /ctv')), isEmpty);
+      expect(server.calls.where((c) => c.startsWith('GET /houses')), isEmpty);
+      expect(server.calls, isNot(contains('GET /feedback/ask')));
+    },
+  );
 
-  testWidgets('khách: bấm Chụp hình mở lại màn chụp, không mở hồ sơ', (
+  testWidgets('khách: bấm Chụp ảnh mở lại màn chụp, không mở hồ sơ', (
     tester,
   ) async {
     final server = _guestServer();
     final pushed = await _openGuest(tester, server);
     _back(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Chụp hình'));
+    await tester.tap(find.text('Chụp ảnh'));
     await tester.pumpAndSettle();
     expect(pushed, [AppRoutes.capture, AppRoutes.capture]);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop(7);
     await tester.pumpAndSettle();
     expect(pushed, [AppRoutes.capture, AppRoutes.capture]);
-    expect(find.byType(GuestPrompt), findsOneWidget);
+    expect(find.byType(GuestPrompt), findsWidgets);
     expect(server.calls, isNot(contains('GET /feedback/ask')));
   });
 

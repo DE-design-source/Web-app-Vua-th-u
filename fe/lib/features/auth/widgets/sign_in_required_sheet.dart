@@ -5,13 +5,13 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Khách bấm việc cần tài khoản (gửi hồ sơ): mời đăng nhập; trả true khi chọn Đăng nhập / Tạo tài khoản.
+/// Khách bấm việc cần tài khoản (gửi hồ sơ, logo, thông báo...): mời đăng nhập; trả true khi chọn Đăng nhập / Tạo tài khoản.
 class SignInRequiredSheet extends StatelessWidget {
   const SignInRequiredSheet({super.key});
 
   static const List<String> _perks = [
     'Ảnh tự đóng dấu ngày giờ & GPS',
-    'Gửi hồ sơ công trình, nhận tiền',
+    'Gửi báo cáo tiến độ',
     'Lưu trữ hồ sơ công trình không giới hạn',
   ];
 
@@ -71,6 +71,7 @@ class SignInRequiredSheet extends StatelessWidget {
           label: 'Đăng nhập',
           onPressed: () => Navigator.pop(context, true),
         ),
+        // Màn đăng nhập cũng là màn tạo tài khoản (SĐT chưa có thì chọn vai trò, đăng ký).
         AppButton(
           label: 'Tạo tài khoản',
           variant: AppButtonVariant.secondary,

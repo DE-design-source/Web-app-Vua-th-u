@@ -138,7 +138,7 @@ void main() {
     expect(find.byType(LoginPage), findsNothing);
     await _closeCapture(tester);
     expect(find.byKey(const ValueKey('guest')), findsOneWidget);
-    expect(find.text('Chụp hình'), findsOneWidget);
+    expect(find.text('Chụp ảnh'), findsOneWidget);
     expect(server.calls, isNot(contains('GET /ctv/home')));
   });
 

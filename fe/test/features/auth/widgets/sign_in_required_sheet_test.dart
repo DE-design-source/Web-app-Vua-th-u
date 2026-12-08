@@ -39,6 +39,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Tạo tài khoản'), findsOneWidget);
+    expect(find.text('Gửi báo cáo tiến độ'), findsOneWidget);
     expect(
       find.textContaining('Ảnh và dự án của bạn sẽ được lưu lại an toàn.'),
       findsOneWidget,

@@ -2,6 +2,7 @@ import 'package:buildmap/app/app.dart';
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/features/auth/pages/guest_settings_page.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
+import 'package:buildmap/features/auth/widgets/sign_in_required_sheet.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,4 +60,44 @@ void main() {
     await _pumpFrames(tester);
     expect(find.byType(LoginPage), findsOneWidget);
   });
+
+  testWidgets(
+    'khách bấm Logo trên ảnh: mời đăng nhập, Đăng nhập mở màn đăng nhập',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final server = FakeServer()
+        ..on('GET /config', configJson)
+        ..on('GET /public/map', {
+          'points': <Object?>[],
+          'provinces': <Object?>[],
+          'stale_days': 90,
+        });
+      await tester.pumpWidget(
+        BuildMapApp(
+          deps: AppDeps(
+            api: server.client(),
+            store: FakeSessionStore(),
+            location: const FakeLocationService(),
+            captureSettings: FakeCaptureSettingsStore(),
+            gallery: FakeGallerySaver(),
+          ),
+        ),
+      );
+      await _pumpFrames(tester);
+      await tester.tap(find.byTooltip('Tài khoản và cài đặt'));
+      await _pumpFrames(tester);
+
+      await tester.tap(find.text('Logo trên ảnh'));
+      await _pumpFrames(tester);
+      final sheet = find.byType(SignInRequiredSheet);
+      expect(sheet, findsOneWidget);
+      await tester.tap(
+        find.descendant(of: sheet, matching: find.text('Đăng nhập')),
+      );
+      await _pumpFrames(tester);
+      expect(find.byType(LoginPage), findsOneWidget);
+    },
+  );
 }

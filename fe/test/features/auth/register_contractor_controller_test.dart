@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
@@ -139,5 +142,62 @@ void main() {
     expect(controller.hasPicks, isTrue);
     contractorCategories.forEach(controller.toggleCategory);
     expect(controller.hasPicks, isFalse);
+  });
+
+  group('logo lúc đăng ký', () {
+    final logo = UploadFile(
+      name: 'logo.png',
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+
+    RegisterContractorController withUpload(
+      Future<void> Function(UploadFile file) upload,
+    ) {
+      final server = FakeServer()..on('GET /me', contractorMeJson);
+      final api = server.client();
+      final session = SessionController(
+        api: api,
+        repository: SessionRepository(api),
+        store: FakeSessionStore(),
+      );
+      final controller = RegisterContractorController(
+        FakeAuthRepository(),
+        session,
+        uploadLogo: upload,
+      );
+      addTearDown(controller.dispose);
+      return controller;
+    }
+
+    test('có logo: tải lên sau khi vào phiên', () async {
+      final sent = <String>[];
+      final controller = withUpload((file) async => sent.add(file.name));
+      controller.setLogo(logo);
+      expect(controller.logo?.name, 'logo.png');
+      expect(await _submit(controller), isTrue);
+      expect(controller.signedIn, isTrue);
+      expect(sent, ['logo.png']);
+      expect(controller.logoError, isEmpty);
+    });
+
+    test('bỏ logo: không tải gì', () async {
+      final sent = <String>[];
+      final controller = withUpload((file) async => sent.add(file.name));
+      controller
+        ..setLogo(logo)
+        ..clearLogo();
+      expect(await _submit(controller), isTrue);
+      expect(sent, isEmpty);
+    });
+
+    test('tải logo lỗi: vẫn vào app, giữ câu báo', () async {
+      final controller = withUpload(
+        (file) async => throw const ApiException('Ảnh logo quá lớn.'),
+      );
+      controller.setLogo(logo);
+      expect(await _submit(controller), isTrue);
+      expect(controller.signedIn, isTrue);
+      expect(controller.logoError, 'Ảnh logo quá lớn.');
+    });
   });
 }
