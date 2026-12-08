@@ -46,14 +46,21 @@ void main() {
     expect(result.phone, '0912345678');
   });
 
-  test('đăng ký nhà thầu: gửi đủ trường, trả câu báo của máy chủ', () async {
+  test('đăng ký nhà thầu: gửi đủ trường, nhận phiên đăng nhập', () async {
     Object? body;
     final server = FakeServer();
     server.routes['POST /auth/register-nt'] = (request) {
       body = jsonDecode(request.body);
-      return (201, ok({'message': 'Đã gửi đăng ký nhà thầu Công ty B.'}));
+      return (
+        201,
+        ok({
+          'message': 'Đã tạo tài khoản nhà thầu Công ty B.',
+          'access_token': 'tok-nt',
+          'expires_in': 3600,
+        }),
+      );
     };
-    final message = await ApiAuthRepository(server.client()).registerContractor(
+    final result = await ApiAuthRepository(server.client()).registerContractor(
       const ContractorRegisterInput(
         name: 'Nguyễn Văn A',
         phone: '0912345678',
@@ -64,7 +71,8 @@ void main() {
         street: '12 Lê Lợi',
       ),
     );
-    expect(message, 'Đã gửi đăng ký nhà thầu Công ty B.');
+    expect(result.message, 'Đã tạo tài khoản nhà thầu Công ty B.');
+    expect(result.session?.accessToken, 'tok-nt');
     expect(body, {
       'name': 'Nguyễn Văn A',
       'phone': '0912345678',
@@ -74,6 +82,21 @@ void main() {
       'ward': 'Hải Châu',
       'street': '12 Lê Lợi',
     });
+  });
+
+  test('đăng ký nhà thầu, máy chủ cũ: chỉ có câu báo, không phiên', () async {
+    final server = FakeServer();
+    server.routes['POST /auth/register-nt'] = (_) =>
+        (201, ok({'message': 'Đã gửi đăng ký nhà thầu Công ty B.'}));
+    final result = await ApiAuthRepository(server.client()).registerContractor(
+      const ContractorRegisterInput(
+        name: 'Nguyễn Văn A',
+        phone: '0912345678',
+        company: 'Công ty B',
+      ),
+    );
+    expect(result.message, 'Đã gửi đăng ký nhà thầu Công ty B.');
+    expect(result.session, isNull);
   });
 
   test('tỉnh / phường: đọc mảng không có phong bì', () async {

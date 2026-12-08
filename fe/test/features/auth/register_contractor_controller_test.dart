@@ -1,9 +1,35 @@
 import 'package:buildmap/core/network/api_exception.dart';
+import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import 'fake_auth_repository.dart';
+
+typedef _Setup = ({
+  RegisterContractorController controller,
+  FakeSessionStore store,
+  SessionController session,
+});
+
+_Setup _setup(FakeAuthRepository repo) {
+  final server = FakeServer()..on('GET /me', contractorMeJson);
+  final api = server.client();
+  final store = FakeSessionStore();
+  final session = SessionController(
+    api: api,
+    repository: SessionRepository(api),
+    store: store,
+  );
+  final controller = RegisterContractorController(repo, session);
+  addTearDown(controller.dispose);
+  return (controller: controller, store: store, session: session);
+}
+
+RegisterContractorController _controller(FakeAuthRepository repo) =>
+    _setup(repo).controller;
 
 Future<bool> _submit(
   RegisterContractorController controller, {
@@ -20,8 +46,7 @@ Future<bool> _submit(
 void main() {
   test('thiếu họ tên, SĐT sai, thiếu tên công ty: báo dưới từng ô', () async {
     final repo = FakeAuthRepository();
-    final controller = RegisterContractorController(repo);
-    addTearDown(controller.dispose);
+    final controller = _controller(repo);
     final done = await _submit(controller, name: ' ', phone: '12', company: '');
     expect(done, isFalse);
     expect(controller.fields.keys, ['name', 'phone', 'company']);
@@ -29,31 +54,45 @@ void main() {
     expect(repo.calls, isEmpty);
   });
 
-  test('gửi đủ: chuẩn hoá SĐT, giữ hạng mục và địa chỉ đã chọn', () async {
-    final repo = FakeAuthRepository();
-    final controller = RegisterContractorController(repo);
-    addTearDown(controller.dispose);
-    await controller.loadDivisions();
-    controller
-      ..setProvince('Đà Nẵng')
-      ..setWard('Hải Châu')
-      ..toggleCategory('Nội thất')
-      ..toggleCategory('Nhà phố')
-      ..toggleCategory('Căn hộ')
-      ..toggleCategory('Căn hộ');
-    expect(await _submit(controller), isTrue);
-    final input = repo.contractorInput;
-    expect(input?.phone, '0912345678');
-    expect(input?.categories, ['Nhà phố', 'Nội thất']);
-    expect(input?.province, 'Đà Nẵng');
-    expect(input?.ward, 'Hải Châu');
-    expect(input?.street, '12 Lê Lợi');
-    expect(controller.sent, contains('Vua Thầu xác minh xong'));
+  test(
+    'gửi đủ: chuẩn hoá SĐT, giữ hạng mục và địa chỉ, vào app ngay',
+    () async {
+      final repo = FakeAuthRepository();
+      final s = _setup(repo);
+      final controller = s.controller;
+      await controller.loadDivisions();
+      controller
+        ..setProvince('Đà Nẵng')
+        ..setWard('Hải Châu')
+        ..toggleCategory('Nội thất')
+        ..toggleCategory('Nhà phố')
+        ..toggleCategory('Căn hộ')
+        ..toggleCategory('Căn hộ');
+      expect(await _submit(controller), isTrue);
+      final input = repo.contractorInput;
+      expect(input?.phone, '0912345678');
+      expect(input?.categories, ['Nhà phố', 'Nội thất']);
+      expect(input?.province, 'Đà Nẵng');
+      expect(input?.ward, 'Hải Châu');
+      expect(input?.street, '12 Lê Lợi');
+      expect(controller.signedIn, isTrue);
+      expect(controller.sent, isEmpty);
+      expect(s.store.token, 'nt');
+      expect(s.store.phone, '0912345678');
+      expect(s.session.status, SessionStatus.signedIn);
+    },
+  );
+
+  test('máy chủ cũ chưa cấp phiên: hiện câu báo của máy chủ', () async {
+    final s = _setup(FakeAuthRepository(legacyContractor: true));
+    expect(await _submit(s.controller), isTrue);
+    expect(s.controller.signedIn, isFalse);
+    expect(s.controller.sent, contains('Vua Thầu xác minh xong'));
+    expect(s.store.token, isNull);
   });
 
   test('đổi tỉnh: bỏ phường đã chọn, danh sách phường theo tỉnh mới', () async {
-    final controller = RegisterContractorController(FakeAuthRepository());
-    addTearDown(controller.dispose);
+    final controller = _controller(FakeAuthRepository());
     await controller.loadDivisions();
     expect(controller.provinceNames, ['Đà Nẵng', 'TP. Hồ Chí Minh']);
     controller
@@ -68,8 +107,7 @@ void main() {
     final repo = FakeAuthRepository(
       divisionError: const ApiException.network(),
     );
-    final controller = RegisterContractorController(repo);
-    addTearDown(controller.dispose);
+    final controller = _controller(repo);
     await controller.loadDivisions();
     expect(controller.divisionError, isNotEmpty);
     repo.divisionError = null;
@@ -79,7 +117,7 @@ void main() {
   });
 
   test('máy chủ báo SĐT đã có tài khoản: hiện câu báo, chưa gửi xong', () async {
-    final controller = RegisterContractorController(
+    final controller = _controller(
       FakeAuthRepository(
         registerError: const ApiException(
           'Số 0912345678 đã có tài khoản. Quay lại, nhập số này để đăng nhập.',
@@ -87,16 +125,15 @@ void main() {
         ),
       ),
     );
-    addTearDown(controller.dispose);
     expect(await _submit(controller), isFalse);
     expect(controller.error, contains('đã có tài khoản'));
     expect(controller.sent, isEmpty);
+    expect(controller.signedIn, isFalse);
     expect(controller.busy, isFalse);
   });
 
   test('chọn hạng mục: tính là đã nhập, bỏ chọn hết thì không', () {
-    final controller = RegisterContractorController(FakeAuthRepository());
-    addTearDown(controller.dispose);
+    final controller = _controller(FakeAuthRepository());
     contractorCategories.forEach(controller.toggleCategory);
     expect(controller.categories, contractorCategories);
     expect(controller.hasPicks, isTrue);

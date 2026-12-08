@@ -1,22 +1,27 @@
 import 'package:buildmap/core/network/api_exception.dart';
+import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/utils/validators.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
 import 'package:buildmap/features/auth/division_model.dart';
 import 'package:flutter/foundation.dart';
 
-/// Nhà thầu tự đăng ký trong app; Vua Thầu xác minh xong mới có tài khoản.
+/// Nhà thầu tự đăng ký trong app: gửi xong là vào app ngay, không chờ xác minh.
 class RegisterContractorController extends ChangeNotifier {
-  RegisterContractorController(this._repository);
+  RegisterContractorController(this._repository, this._session);
 
   final AuthRepository _repository;
+  final SessionController _session;
   bool _disposed = false;
 
   bool busy = false;
   String error = '';
   Map<String, String> fields = const {};
 
-  /// Câu báo của máy chủ khi gửi xong; rỗng khi chưa gửi.
+  /// Đã tạo tài khoản và vào phiên đăng nhập.
+  bool signedIn = false;
+
+  /// Máy chủ cũ chưa cấp phiên: câu báo khi gửi xong; rỗng khi chưa gửi.
   String sent = '';
 
   List<DivisionModel> divisions = const [];
@@ -97,11 +102,12 @@ class RegisterContractorController extends ChangeNotifier {
     }
     busy = true;
     _notify();
+    final normalized = normalizePhone(phone);
     try {
-      sent = await _repository.registerContractor(
+      final result = await _repository.registerContractor(
         ContractorRegisterInput(
           name: name.trim(),
-          phone: normalizePhone(phone),
+          phone: normalized,
           company: company.trim(),
           categories: categories,
           province: province,
@@ -109,13 +115,20 @@ class RegisterContractorController extends ChangeNotifier {
           street: street.trim(),
         ),
       );
+      final session = result.session;
+      if (session == null) {
+        sent = result.message;
+      } else {
+        await _session.signIn(session.accessToken, normalized);
+        signedIn = true;
+      }
     } on ApiException catch (e) {
       error = e.fields.isEmpty ? e.message : '';
       fields = e.fields;
     }
     busy = false;
     _notify();
-    return sent.isNotEmpty;
+    return signedIn || sent.isNotEmpty;
   }
 
   void _notify() {

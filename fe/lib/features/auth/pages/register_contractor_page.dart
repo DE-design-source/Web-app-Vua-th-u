@@ -16,7 +16,7 @@ import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Nhà thầu tự đăng ký trong app: gửi xong chờ Vua Thầu xác minh.
+/// Nhà thầu tự đăng ký trong app: gửi xong vào app ngay.
 class RegisterContractorPage extends StatefulWidget {
   const RegisterContractorPage({
     super.key,
@@ -56,6 +56,7 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
 
   bool get _dirty =>
       widget.controller.sent.isEmpty &&
+      !widget.controller.signedIn &&
       (widget.controller.hasPicks ||
           _phone.text != widget.phone ||
           [_name, _company, _street].any((c) => c.text.trim().isNotEmpty));
@@ -80,6 +81,12 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
       company: _company.text,
       street: _street.text,
     );
+    // Mở từ /login thì trang đăng nhập đã tự đóng cả trang này khi vào phiên.
+    if (widget.controller.signedIn &&
+        mounted &&
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      Navigator.popUntil(context, (route) => route.isFirst);
+    }
   }
 
   void _onDone() => Navigator.popUntil(
@@ -120,8 +127,8 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
                   onPressed: _onSubmit,
                 ),
                 const AppText(
-                  'Vua Thầu xác minh xong là tài khoản tự có, bạn nhập số '
-                  'điện thoại này để vào.',
+                  'Bấm Hoàn tất là tài khoản nhà thầu có ngay, bạn vào app '
+                  'luôn.',
                   size: AppTextSize.small,
                   tone: AppTone.muted,
                   align: TextAlign.center,

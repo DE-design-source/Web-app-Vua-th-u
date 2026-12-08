@@ -4,7 +4,7 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// SĐT chưa có tài khoản nhà thầu, hoặc đã đăng ký và đang chờ Vua Thầu xác minh.
+/// SĐT chưa có tài khoản nhà thầu, hoặc đã điền form Lark và đang chờ Vua Thầu xác minh.
 class ContractorNote extends StatelessWidget {
   const ContractorNote({
     super.key,
@@ -36,8 +36,8 @@ class ContractorNote extends StatelessWidget {
           message: pending
               ? 'Đã nhận đăng ký của số này. Xác minh xong, tài khoản tự có, '
                     'bạn nhập lại số này để vào.'
-              : 'Đăng ký nhà thầu, Vua Thầu xác minh xong là tài khoản tự có '
-                    'theo số điện thoại này.',
+              : 'Đăng ký nhà thầu trong app là có tài khoản ngay theo số '
+                    'điện thoại này.',
         ),
         if (!pending) ...[
           AppButton(

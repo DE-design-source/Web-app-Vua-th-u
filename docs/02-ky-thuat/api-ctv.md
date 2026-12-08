@@ -55,10 +55,13 @@ Không có endpoint nào app cần mà backend thiếu: chưa phải thêm gì v
 
 ## Nhà thầu (`role: nhathau`)
 
-Đăng nhập: `POST /auth/phone` với `{phone, as: "nhathau"}` → `{registered, phone, nt_pending?, user, access_token}`; chọn nhầm vai trò trả 409. Nhà thầu không tự đăng ký trong app (link form `nt_form` trong `/config`). Code FE: `fe/lib/features/contractor/` (`contractor_api_repository.dart`).
+Đăng nhập: `POST /auth/phone` với `{phone, as: "nhathau"}` → `{registered, phone, nt_pending?, user, access_token}`; chọn nhầm vai trò trả 409. `nt_pending` chỉ còn cho người điền form Lark mà chưa được tích "Xác minh tham gia".
+
+Đăng ký trong app (từ 2026-12-08, không chờ xác minh): `POST /auth/register-nt` với `{name, phone, company, categories, province, ward, street}` → 201 `{message, user, access_token, expires_in}`. App lưu token và vào thẳng app nhà thầu. Bản backend cũ chỉ trả `{message}` (chờ xác minh): app hiện câu báo đó. SĐT đã có tài khoản thì trả 409. Backend ghi thêm 1 dòng vào bảng Lark "Form Đăng ký nhà thầu" (chạy nền, Lark lỗi thì đăng ký vẫn thành công). App Lark cần quyền `base:record:create` và quyền sửa Base. Code FE: `fe/lib/features/auth/` (đăng ký), `fe/lib/features/contractor/` (`contractor_api_repository.dart`).
 
 | Method | Đường dẫn | Đăng nhập | Ghi chú |
 |---|---|---|---|
+| POST | `/auth/register-nt` | - | 201; tạo tài khoản nhà thầu và trả token (xem trên) |
 | GET | `/nt/home` | Nhà thầu | `{user, profile, projects, sites, stats}`: Trang chủ, Dự án, Cài đặt, nhãn ảnh |
 | PUT | `/nt/profile` | Nhà thầu | `{company, specialties, regions, years}` |
 | GET | `/nt/projects?status=` | Nhà thầu | `{rows}`; `status` `dang_thi_cong` / `hoan_thanh` |

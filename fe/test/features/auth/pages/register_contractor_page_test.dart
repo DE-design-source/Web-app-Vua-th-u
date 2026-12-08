@@ -1,16 +1,30 @@
 import 'package:buildmap/core/network/api_exception.dart';
+import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/fakes.dart';
 import '../fake_auth_repository.dart';
 
-Future<void> _open(WidgetTester tester, FakeAuthRepository repo) async {
+Future<FakeSessionStore> _open(
+  WidgetTester tester,
+  FakeAuthRepository repo,
+) async {
   tester.view.physicalSize = const Size(360, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final server = FakeServer()..on('GET /me', contractorMeJson);
+  final api = server.client();
+  final store = FakeSessionStore();
+  final session = SessionController(
+    api: api,
+    repository: SessionRepository(api),
+    store: store,
+  );
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
@@ -21,7 +35,7 @@ Future<void> _open(WidgetTester tester, FakeAuthRepository repo) async {
               context,
               MaterialPageRoute<void>(
                 builder: (_) => RegisterContractorPage(
-                  controller: RegisterContractorController(repo),
+                  controller: RegisterContractorController(repo, session),
                   phone: '0912345678',
                 ),
               ),
@@ -34,6 +48,13 @@ Future<void> _open(WidgetTester tester, FakeAuthRepository repo) async {
   );
   await tester.tap(find.text('Mở'));
   await tester.pumpAndSettle();
+  return store;
+}
+
+Future<void> _fill(WidgetTester tester) async {
+  final inputs = find.byType(TextField);
+  await tester.enterText(inputs.at(0), 'Công ty B');
+  await tester.enterText(inputs.at(2), 'Nguyễn Văn A');
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
@@ -44,21 +65,31 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('điền SĐT sẵn, gửi đủ thì hiện câu báo chờ xác minh', (
+  testWidgets('điền SĐT sẵn, gửi đủ thì vào app ngay, không chờ xác minh', (
     tester,
   ) async {
     final repo = FakeAuthRepository();
-    await _open(tester, repo);
+    final store = await _open(tester, repo);
     expect(find.text('Hồ sơ nhà thầu'), findsOneWidget);
     expect(find.text('Bước 2/2'), findsOneWidget);
     expect(find.text('Số điện thoại'), findsNothing);
-    final inputs = find.byType(TextField);
-    await tester.enterText(inputs.at(0), 'Công ty B');
-    await tester.enterText(inputs.at(2), 'Nguyễn Văn A');
+    expect(find.textContaining('xác minh'), findsNothing);
+    await _fill(tester);
     await _tap(tester, find.text('Biệt thự'));
     await _tap(tester, find.text('Hoàn tất'));
     expect(repo.contractorInput?.company, 'Công ty B');
     expect(repo.contractorInput?.categories, ['Biệt thự']);
+    expect(store.token, 'nt');
+    expect(find.text('Mở'), findsOneWidget);
+    expect(find.text('Thoát đăng ký nhà thầu?'), findsNothing);
+  });
+
+  testWidgets('máy chủ cũ: hiện câu báo, quay về màn đăng nhập', (
+    tester,
+  ) async {
+    await _open(tester, FakeAuthRepository(legacyContractor: true));
+    await _fill(tester);
+    await _tap(tester, find.text('Hoàn tất'));
     expect(find.text('Đã gửi đăng ký'), findsOneWidget);
     expect(find.textContaining('Vua Thầu xác minh xong'), findsOneWidget);
     await _tap(tester, find.text('Về màn đăng nhập'));

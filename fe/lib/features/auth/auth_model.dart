@@ -106,7 +106,26 @@ const List<String> contractorCategories = [
 /// Máy chủ nhận tối đa 10 hạng mục.
 const int maxContractorCategories = 10;
 
-/// `POST /auth/register-nt`: nhà thầu tự đăng ký, chờ Vua Thầu xác minh.
+/// Kết quả `POST /auth/register-nt`: có [session] thì vào app ngay;
+/// máy chủ cũ (chờ xác minh) chỉ trả [message].
+class ContractorRegisterResult {
+  const ContractorRegisterResult({required this.message, this.session});
+
+  factory ContractorRegisterResult.fromJson(Json json) {
+    final token = json['access_token'];
+    return ContractorRegisterResult(
+      message: json.str('message'),
+      session: token is String && token.isNotEmpty
+          ? AuthSessionModel(accessToken: token)
+          : null,
+    );
+  }
+
+  final String message;
+  final AuthSessionModel? session;
+}
+
+/// `POST /auth/register-nt`: nhà thầu tự đăng ký, vào app ngay.
 class ContractorRegisterInput {
   const ContractorRegisterInput({
     required this.name,

@@ -52,7 +52,7 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       },
     ),
     ['register-contractor'] => RegisterContractorPage(
-      controller: RegisterContractorController(deps.auth),
+      controller: RegisterContractorController(deps.auth, deps.session),
       phone: switch (settings.arguments) {
         final String phone => phone,
         _ => '',

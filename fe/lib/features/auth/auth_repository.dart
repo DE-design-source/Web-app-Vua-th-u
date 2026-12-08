@@ -10,8 +10,10 @@ abstract interface class AuthRepository {
   Future<PhoneResultModel> phone(String phone, {required UserRole as});
   Future<AuthSessionModel> register(RegisterInput input);
 
-  /// Gửi đăng ký nhà thầu; trả câu báo của máy chủ (chờ xác minh).
-  Future<String> registerContractor(ContractorRegisterInput input);
+  /// Gửi đăng ký nhà thầu; máy chủ tạo tài khoản và trả phiên đăng nhập.
+  Future<ContractorRegisterResult> registerContractor(
+    ContractorRegisterInput input,
+  );
 
   /// 34 tỉnh / thành kèm phường / xã.
   Future<List<DivisionModel>> divisions();
@@ -35,8 +37,11 @@ class ApiAuthRepository implements AuthRepository {
       );
 
   @override
-  Future<String> registerContractor(ContractorRegisterInput input) async =>
-      (await _api.post('/auth/register-nt', input.toJson())).map.str('message');
+  Future<ContractorRegisterResult> registerContractor(
+    ContractorRegisterInput input,
+  ) async => ContractorRegisterResult.fromJson(
+    (await _api.post('/auth/register-nt', input.toJson())).map,
+  );
 
   @override
   Future<List<DivisionModel>> divisions() async {

@@ -12,7 +12,11 @@ class FakeAuthRepository implements AuthRepository {
     this.divisionList = fakeDivisions,
     this.divisionError,
     this.registerError,
+    this.legacyContractor = false,
   });
+
+  /// Máy chủ cũ: đăng ký nhà thầu chỉ trả câu báo, chưa cấp phiên.
+  final bool legacyContractor;
 
   final Map<UserRole, PhoneResultModel> replies;
   final Map<UserRole, ApiException> errors;
@@ -39,13 +43,24 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<String> registerContractor(ContractorRegisterInput input) async {
+  Future<ContractorRegisterResult> registerContractor(
+    ContractorRegisterInput input,
+  ) async {
     calls.add('register-nt ${input.phone}');
     contractorInput = input;
     final error = registerError;
     if (error != null) throw error;
-    return 'Đã gửi đăng ký nhà thầu ${input.company}. '
-        'Vua Thầu xác minh xong, nhập số ${input.phone} để vào app.';
+    if (legacyContractor) {
+      return ContractorRegisterResult(
+        message:
+            'Đã gửi đăng ký nhà thầu ${input.company}. '
+            'Vua Thầu xác minh xong, nhập số ${input.phone} để vào app.',
+      );
+    }
+    return const ContractorRegisterResult(
+      message: 'Đã tạo tài khoản nhà thầu.',
+      session: AuthSessionModel(accessToken: 'nt'),
+    );
   }
 
   @override
