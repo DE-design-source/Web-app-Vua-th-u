@@ -6,6 +6,7 @@ import 'package:buildmap/features/site/site_map_controller.dart';
 import 'package:buildmap/features/site/site_model.dart';
 import 'package:buildmap/features/site/widgets/site_sheet.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
+import 'package:buildmap/shared/ui/app_map_pin.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -201,5 +202,45 @@ void main() {
     final camera = _camera(tester);
     expect(camera.center, const LatLng(16, 107.5));
     expect(camera.zoom, 5.5);
+  });
+
+  testWidgets('cả nước: ghim gần nhau gom thành cụm có số, bấm thì phóng vào', (
+    tester,
+  ) async {
+    final others = [
+      for (var i = 0; i < 40; i++)
+        OtherSiteModel(lat: 10.95 + i * 0.001, lng: 106.82, recent: true),
+    ];
+    await _open(
+      tester,
+      FakeSiteRepository(
+        SiteMapModel(mine: const [], others: others, dupDays: 30),
+      ),
+    );
+
+    expect(find.byType(AppMapPin), findsNothing);
+    expect(find.byType(AppMapCluster), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppMapCluster),
+        matching: find.text('40'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('40 công trình, bấm để phóng to'),
+      findsOneWidget,
+    );
+    final before = _camera(tester).zoom;
+
+    await tester.tap(find.byType(AppMapCluster));
+    await tester.pumpAndSettle();
+    expect(_camera(tester).zoom, greaterThan(before));
+    // cụm lớn tách ra: nhiều cụm nhỏ hoặc ghim lẻ
+    expect(
+      find.byType(AppMapCluster).evaluate().length +
+          find.byType(AppMapPin).evaluate().length,
+      greaterThan(1),
+    );
   });
 }

@@ -9,13 +9,13 @@ import 'package:buildmap/features/site/site_map_controller.dart';
 import 'package:buildmap/features/site/site_model.dart';
 import 'package:buildmap/features/site/widgets/site_filter_bar.dart';
 import 'package:buildmap/features/site/widgets/site_map_actions.dart';
+import 'package:buildmap/features/site/widgets/site_markers.dart';
 import 'package:buildmap/features/site/widgets/site_sheet.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_map_controls.dart';
-import 'package:buildmap/shared/ui/app_map_pin.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -138,7 +138,14 @@ class _SiteMapPageState extends State<SiteMapPage> {
                 urlTemplate: widget.tileUrl,
                 userAgentPackageName: 'vn.dezon.buildmap',
               ),
-            MarkerLayer(markers: _markers(data)),
+            SiteMarkers(
+              data: data,
+              showMine: controller.showMine,
+              showRecent: controller.showRecent,
+              showStale: controller.showStale,
+              me: controller.me,
+              onOpen: (site) => unawaited(_onOpen(site)),
+            ),
           ],
         ),
         Positioned(
@@ -183,52 +190,5 @@ class _SiteMapPageState extends State<SiteMapPage> {
         ),
       ],
     );
-  }
-
-  List<Marker> _markers(SiteMapModel data) {
-    final c = AppColors.of(context);
-    final controller = widget.controller;
-    final me = controller.me;
-    Marker pin(double lat, double lng, Widget child) => Marker(
-      point: LatLng(lat, lng),
-      width: AppSize.control,
-      height: AppSize.control,
-      alignment: Alignment.topCenter,
-      child: Align(alignment: Alignment.bottomCenter, child: child),
-    );
-    return [
-      for (final site in data.others)
-        if (site.recent ? controller.showRecent : controller.showStale)
-          pin(
-            site.lat,
-            site.lng,
-            AppMapPin(
-              color: site.recent ? c.pinRecent : c.pinStale,
-              label: site.recent
-                  ? 'Công trình đã có người chụp'
-                  : 'Công trình chụp lại được',
-            ),
-          ),
-      if (controller.showMine)
-        for (final site in data.mine)
-          pin(
-            site.lat,
-            site.lng,
-            AppMapPin(
-              color: c.pinMine,
-              label: 'Công trình của tôi: ${site.address}',
-              onTap: () => _onOpen(site),
-            ),
-          ),
-      if (me != null)
-        Marker(
-          point: LatLng(me.lat, me.lng),
-          child: Icon(
-            AppIcons.myLocation,
-            color: c.primary,
-            semanticLabel: 'Vị trí của tôi',
-          ),
-        ),
-    ];
   }
 }
