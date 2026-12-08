@@ -50,6 +50,7 @@ class AppTextField extends StatelessWidget {
     this.autofillHints,
     this.onChanged,
     this.onSubmitted,
+    this.prefix,
   });
 
   final String label;
@@ -66,6 +67,9 @@ class AppTextField extends StatelessWidget {
   final List<String>? autofillHints;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Chữ cố định đầu ô, ví dụ "+84 ".
+  final String? prefix;
 
   @override
   Widget build(BuildContext context) => AppFieldFrame(
@@ -89,7 +93,7 @@ class AppTextField extends StatelessWidget {
         ],
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        decoration: InputDecoration(hintText: placeholder),
+        decoration: InputDecoration(hintText: placeholder, prefixText: prefix),
       ),
     ),
   );

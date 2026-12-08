@@ -1,6 +1,8 @@
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/features/auth/widgets/sign_in_required_sheet.dart';
+import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,11 @@ import 'package:material_ui/material_ui.dart';
 Future<bool> guestSignIn(BuildContext context, AppDeps deps) async {
   final session = deps.session;
   if (!session.isGuest) return _isCtv(session);
+  final go = await showAppBottomSheet<bool>(
+    context,
+    builder: (_) => const SignInRequiredSheet(),
+  );
+  if (go != true || !context.mounted) return false;
   await Navigator.pushNamed(context, AppRoutes.login);
   if (!context.mounted || session.status != SessionStatus.signedIn) {
     return false;

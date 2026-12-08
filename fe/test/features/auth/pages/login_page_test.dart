@@ -7,7 +7,6 @@ import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,82 +59,58 @@ Future<void> _submit(WidgetTester tester, String phone) async {
 }
 
 void main() {
-  testWidgets('chưa chọn vai trò: chỉ có hai ô, chưa có ô SĐT', (tester) async {
-    await _open(tester, FakeAuthRepository());
-    expect(find.text('Bạn là'), findsOneWidget);
-    expect(find.text('Cộng tác viên'), findsOneWidget);
-    expect(find.text('Nhà thầu'), findsOneWidget);
-    expect(find.text('Chọn 1 trong 2 ô trên để tiếp tục.'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
-  });
-
-  testWidgets('chọn Nhà thầu: hiện gợi ý số Vua Thầu đã cấp', (tester) async {
-    await _open(tester, FakeAuthRepository());
-    await tester.tap(find.text('Nhà thầu'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Dùng số điện thoại Vua Thầu đã cấp'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Cộng tác viên'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Chưa có tài khoản thì app chuyển sang đăng ký'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('CTV chưa có tài khoản: sang trang đăng ký', (tester) async {
-    final pushed = await _open(
-      tester,
-      FakeAuthRepository(),
-      role: UserRole.ctv,
-    );
-    await _submit(tester, '0912345678');
-    expect(pushed, ['${AppRoutes.register} 0912345678']);
-  });
-
-  testWidgets(
-    'nhà thầu chưa có tài khoản: nút đăng ký trong app và link Lark',
-    (tester) async {
-      final opened = <String>[];
-      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(launcher, (call) async {
-        final args = call.arguments as Map<Object?, Object?>;
-        opened.add('${args['url']}');
-        return true;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
-      final pushed = await _open(
-        tester,
-        FakeAuthRepository(),
-        role: UserRole.nhathau,
-      );
-      await _submit(tester, '0912345678');
-      expect(find.text('Số này chưa có tài khoản nhà thầu.'), findsOneWidget);
-      expect(pushed, isEmpty);
-      const lark = 'Hoặc điền form đăng ký nhà thầu (Lark)';
-      await tester.ensureVisible(find.text(lark));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(lark));
-      await tester.pumpAndSettle();
-      expect(opened, ['https://form.example/nt']);
-      await tester.tap(find.text('Đăng ký nhà thầu trong app'));
-      await tester.pumpAndSettle();
-      expect(pushed, ['${AppRoutes.registerContractor} 0912345678']);
-      tester.state<NavigatorState>(find.byType(Navigator)).pop();
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '0912345679');
-      await tester.pumpAndSettle();
-      expect(find.text('Số này chưa có tài khoản nhà thầu.'), findsNothing);
-    },
-  );
-
-  testWidgets('nhà thầu đang chờ xác minh: không có nút đăng ký', (
+  testWidgets('chỉ có ô SĐT (+84), không chọn vai trò, không OTP', (
     tester,
   ) async {
-    await _open(
+    await _open(tester, FakeAuthRepository());
+    expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
+    expect(find.text('+84 '), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Cộng tác viên'), findsNothing);
+    expect(
+      find.text(
+        'Số điện thoại chỉ dùng để xác thực, không chia sẻ cho bên thứ ba',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('gõ số sau +84: gửi dạng 0xxx', (tester) async {
+    final repo = FakeAuthRepository(replies: {UserRole.ctv: signedInReply});
+    await _open(tester, repo);
+    await _submit(tester, '912 345 678');
+    expect(repo.calls, ['phone 0912345678 ctv']);
+  });
+
+  testWidgets('SĐT chưa có tài khoản: sang bước chọn vai trò', (tester) async {
+    final pushed = await _open(tester, FakeAuthRepository());
+    await _submit(tester, '0912345678');
+    expect(pushed, ['${AppRoutes.registerRole} 0912345678']);
+  });
+
+  testWidgets('số của nhà thầu: tự vào bằng Nhà thầu, không hỏi vai trò', (
+    tester,
+  ) async {
+    final repo = FakeAuthRepository(
+      errors: {
+        UserRole.ctv: const ApiException(
+          'Số 0900000001 là tài khoản Nhà thầu. Chọn "Nhà thầu" để đăng nhập.',
+          status: 409,
+        ),
+      },
+      replies: {UserRole.nhathau: signedInReply},
+    );
+    final pushed = await _open(tester, repo);
+    await _submit(tester, '0900000001');
+    expect(repo.calls, ['phone 0900000001 ctv', 'phone 0900000001 nhathau']);
+    expect(pushed, isEmpty);
+    expect(find.textContaining('là tài khoản Nhà thầu'), findsNothing);
+  });
+
+  testWidgets('nhà thầu đang chờ xác minh: báo chờ, không sang đăng ký', (
+    tester,
+  ) async {
+    final pushed = await _open(
       tester,
       FakeAuthRepository(
         replies: {
@@ -153,23 +128,15 @@ void main() {
       find.text('Vua Thầu đang xác minh hồ sơ nhà thầu của bạn.'),
       findsOneWidget,
     );
-    expect(find.textContaining('bạn nhập lại số này để vào'), findsOneWidget);
-    expect(find.text('Đăng ký nhà thầu trong app'), findsNothing);
-    expect(find.textContaining('(Lark)'), findsNothing);
+    expect(pushed, isEmpty);
   });
 
-  testWidgets('chưa cấu hình form Lark: vẫn có nút đăng ký trong app', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      FakeAuthRepository(),
-      role: UserRole.nhathau,
-      ntForm: '',
-    );
-    await _submit(tester, '0912345678');
-    expect(find.text('Đăng ký nhà thầu trong app'), findsOneWidget);
-    expect(find.textContaining('(Lark)'), findsNothing);
+  testWidgets('SĐT sai: báo dưới ô, không gọi máy chủ', (tester) async {
+    final repo = FakeAuthRepository();
+    await _open(tester, repo);
+    await _submit(tester, '123');
+    expect(find.textContaining('Số điện thoại chưa đúng'), findsOneWidget);
+    expect(repo.calls, isEmpty);
   });
 
   testWidgets('link web có vai trò và SĐT: tự đăng nhập', (tester) async {
@@ -195,33 +162,10 @@ void main() {
     expect(repo.calls, isEmpty);
   });
 
-  testWidgets('chọn nhầm vai trò: bấm chuyển là gửi lại với vai trò đúng', (
-    tester,
-  ) async {
-    final repo = FakeAuthRepository(
-      errors: {
-        UserRole.ctv: const ApiException(
-          'Số 0900000001 là tài khoản Nhà thầu. Chọn "Nhà thầu" để đăng nhập.',
-          status: 409,
-        ),
-      },
-    );
-    await _open(tester, repo, role: UserRole.ctv);
-    await _submit(tester, '0900000001');
-    expect(find.textContaining('là tài khoản Nhà thầu'), findsOneWidget);
-    await tester.ensureVisible(find.text('Chuyển sang Nhà thầu và đăng nhập'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Chuyển sang Nhà thầu và đăng nhập'));
-    await tester.pumpAndSettle();
-    expect(repo.calls, ['phone 0900000001 ctv', 'phone 0900000001 nhathau']);
-    expect(find.text('Số này chưa có tài khoản nhà thầu.'), findsOneWidget);
-    expect(find.text('Chuyển sang Nhà thầu và đăng nhập'), findsNothing);
-  });
-
   testWidgets('không tràn ở 360 khi cỡ chữ 1.3', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await _open(tester, FakeAuthRepository(), role: UserRole.nhathau);
+    await _open(tester, FakeAuthRepository());
     expect(tester.takeException(), isNull);
   });
 }

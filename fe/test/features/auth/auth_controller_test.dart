@@ -1,3 +1,4 @@
+import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/core/session/user_model.dart';
@@ -80,31 +81,38 @@ void main() {
     expect(s.auth.contractorNote, isNull);
   });
 
-  test('chọn nhầm vai trò (409): gợi ý chuyển sang Nhà thầu', () async {
-    final s = _setup(
-      FakeAuthRepository(errors: {UserRole.ctv: wrongRole('Nhà thầu')}),
-    );
-    final outcome = await s.auth.submitPhone('0900000001', UserRole.ctv);
-    expect(
-      outcome,
-      isA<PhoneWrongRole>().having(
-        (o) => o.suggested,
-        'suggested',
-        UserRole.nhathau,
-      ),
-    );
-    expect(s.auth.switchTo, UserRole.nhathau);
-    expect(s.auth.error, contains('"Nhà thầu"'));
-  });
+  test(
+    'chỉ nhập SĐT: số của nhà thầu (409) thì tự vào bằng Nhà thầu',
+    () async {
+      final s = _setup(
+        FakeAuthRepository(
+          errors: {UserRole.ctv: wrongRole('Nhà thầu')},
+          replies: {UserRole.nhathau: signedInReply},
+        ),
+        me: contractorMeJson,
+      );
+      final outcome = await s.auth.submitPhone('0900000001');
+      expect(outcome, isA<PhoneSignedIn>());
+      expect(s.repo.calls, [
+        'phone 0900000001 ctv',
+        'phone 0900000001 nhathau',
+      ]);
+      expect(s.store.role, 'nhathau');
+      expect(s.auth.error, isEmpty);
+    },
+  );
 
-  test('chọn nhầm vai trò Nhà thầu: gợi ý Cộng tác viên', () async {
+  test('lần trước là nhà thầu, số này của CTV: tự vào bằng CTV', () async {
     final s = _setup(
       FakeAuthRepository(
         errors: {UserRole.nhathau: wrongRole('Cộng tác viên')},
+        replies: {UserRole.ctv: signedInReply},
       ),
+      role: UserRole.nhathau,
     );
-    await s.auth.submitPhone('0900000001', UserRole.nhathau);
-    expect(s.auth.switchTo, UserRole.ctv);
+    final outcome = await s.auth.submitPhone('0900000001');
+    expect(outcome, isA<PhoneSignedIn>());
+    expect(s.repo.calls.last, 'phone 0900000001 ctv');
   });
 
   test('SĐT sai: báo dưới ô, không gọi máy chủ', () async {
@@ -117,14 +125,16 @@ void main() {
 
   test('đổi vai trò xoá câu báo cũ', () async {
     final s = _setup(
-      FakeAuthRepository(errors: {UserRole.ctv: wrongRole('Nhà thầu')}),
+      FakeAuthRepository(
+        errors: {UserRole.ctv: const ApiException('Lỗi', status: 400)},
+      ),
       role: UserRole.ctv,
     );
     expect(s.auth.role, UserRole.ctv);
     await s.auth.submitPhone('0900000001', UserRole.ctv);
+    expect(s.auth.error, 'Lỗi');
     s.auth.pickRole(UserRole.nhathau);
     expect(s.auth.role, UserRole.nhathau);
-    expect(s.auth.switchTo, isNull);
     expect(s.auth.error, isEmpty);
   });
 }

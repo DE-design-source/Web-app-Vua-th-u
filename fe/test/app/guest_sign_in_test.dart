@@ -79,14 +79,43 @@ class _FakeLogin extends StatelessWidget {
   );
 }
 
+/// Bấm Gửi: hiện tấm mời đăng nhập, rồi chọn [choice].
+Future<void> _sendAndPick(WidgetTester tester, String choice) async {
+  await tester.tap(find.text('Gửi'));
+  await tester.pumpAndSettle();
+  expect(
+    find.text('Bạn phải đăng nhập để thực hiện tính năng này'),
+    findsOneWidget,
+  );
+  expect(find.text('Đăng nhập giả'), findsNothing);
+  await tester.ensureVisible(find.text(choice));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(choice));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('chọn Để sau: false, không mở đăng nhập, ở lại màn chụp', (
+    tester,
+  ) async {
+    final (deps, results) = await _open(tester);
+    await _sendAndPick(tester, 'Để sau');
+    expect(results, [false]);
+    expect(find.text('Đăng nhập giả'), findsNothing);
+    expect(
+      find.text('Bạn phải đăng nhập để thực hiện tính năng này'),
+      findsNothing,
+    );
+    expect(find.text('Gửi'), findsOneWidget);
+    expect(deps.session.isGuest, isTrue);
+  });
+
   testWidgets('vẫn là khách sau khi đóng đăng nhập: false, ở lại màn chụp', (
     tester,
   ) async {
     final (deps, results) = await _open(tester);
     expect(deps.session.isGuest, isTrue);
-    await tester.tap(find.text('Gửi'));
-    await tester.pumpAndSettle();
+    await _sendAndPick(tester, 'Tạo tài khoản');
     expect(find.text('Đăng nhập giả'), findsOneWidget);
     await tester.tap(find.text('Đăng nhập giả'));
     await tester.pumpAndSettle();
@@ -98,8 +127,7 @@ void main() {
     tester,
   ) async {
     final (deps, results) = await _open(tester, signIn: meJson);
-    await tester.tap(find.text('Gửi'));
-    await tester.pumpAndSettle();
+    await _sendAndPick(tester, 'Đăng nhập');
     await tester.runAsync(() async {
       await tester.tap(find.text('Đăng nhập giả'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -114,8 +142,7 @@ void main() {
     tester,
   ) async {
     final (_, results) = await _open(tester, signIn: _contractorMe);
-    await tester.tap(find.text('Gửi'));
-    await tester.pumpAndSettle();
+    await _sendAndPick(tester, 'Đăng nhập');
     await tester.runAsync(() async {
       await tester.tap(find.text('Đăng nhập giả'));
       await Future<void>.delayed(const Duration(milliseconds: 50));

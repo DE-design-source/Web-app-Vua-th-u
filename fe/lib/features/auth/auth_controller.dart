@@ -44,9 +44,10 @@ class AuthController extends ChangeNotifier {
     _notify();
   }
 
-  Future<PhoneOutcome> submitPhone(String raw, UserRole role) async {
+  /// Chỉ nhập SĐT: thử vai trò [role] (mặc định CTV); máy chủ báo SĐT thuộc vai trò khác thì tự thử lại vai trò đó.
+  Future<PhoneOutcome> submitPhone(String raw, [UserRole? as]) async {
     if (busy) return const PhoneFailed();
-    this.role = role;
+    final first = as ?? role ?? UserRole.ctv;
     _clear();
     final invalid = validatePhone(raw);
     if (invalid != null) {
@@ -56,32 +57,38 @@ class AuthController extends ChangeNotifier {
     }
     busy = true;
     _notify();
-    PhoneOutcome outcome = const PhoneFailed();
-    try {
-      final result = await _repository.phone(normalizePhone(raw), as: role);
-      final session = result.session;
-      if (session != null) {
-        await _session.signIn(session.accessToken, result.phone);
-        outcome = const PhoneSignedIn();
-      } else {
-        final note = PhoneNotRegistered(
-          result.phone,
-          ntPending: result.ntPending,
-        );
-        if (role == UserRole.nhathau) contractorNote = note;
-        outcome = note;
-      }
-    } on ApiException catch (e) {
-      _fail(e);
-      final suggested = _suggested(e, role);
-      if (suggested != null) {
-        switchTo = suggested;
-        outcome = PhoneWrongRole(suggested);
-      }
+    var outcome = await _tryPhone(normalizePhone(raw), first);
+    if (outcome case PhoneWrongRole(:final suggested)) {
+      _clear();
+      outcome = await _tryPhone(normalizePhone(raw), suggested);
     }
     busy = false;
     _notify();
     return outcome;
+  }
+
+  Future<PhoneOutcome> _tryPhone(String phone, UserRole as) async {
+    role = as;
+    try {
+      final result = await _repository.phone(phone, as: as);
+      final session = result.session;
+      if (session != null) {
+        await _session.signIn(session.accessToken, result.phone);
+        return const PhoneSignedIn();
+      }
+      final note = PhoneNotRegistered(
+        result.phone,
+        ntPending: result.ntPending,
+      );
+      if (result.ntPending) contractorNote = note;
+      return note;
+    } on ApiException catch (e) {
+      _fail(e);
+      final suggested = _suggested(e, as);
+      if (suggested == null) return const PhoneFailed();
+      switchTo = suggested;
+      return PhoneWrongRole(suggested);
+    }
   }
 
   /// Máy chủ (409): 'Số ... là tài khoản Nhà thầu. Chọn "Nhà thầu" để đăng nhập.'

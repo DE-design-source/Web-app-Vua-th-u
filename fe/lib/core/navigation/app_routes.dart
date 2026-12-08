@@ -3,6 +3,7 @@ abstract final class AppRoutes {
   static const String home = '/';
   static const String login = '/login';
   static const String register = '/register';
+  static const String registerRole = '/register-role';
   static const String registerContractor = '/register-contractor';
   static const String capture = '/capture';
   static const String bank = '/account/bank';

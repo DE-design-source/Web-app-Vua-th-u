@@ -49,12 +49,14 @@ void main() {
   ) async {
     final repo = FakeAuthRepository();
     await _open(tester, repo);
-    expect(find.text('0912345678'), findsOneWidget);
+    expect(find.text('Hồ sơ nhà thầu'), findsOneWidget);
+    expect(find.text('Bước 2/2'), findsOneWidget);
+    expect(find.text('Số điện thoại'), findsNothing);
     final inputs = find.byType(TextField);
-    await tester.enterText(inputs.at(0), 'Nguyễn Văn A');
-    await tester.enterText(inputs.at(2), 'Công ty B');
+    await tester.enterText(inputs.at(0), 'Công ty B');
+    await tester.enterText(inputs.at(2), 'Nguyễn Văn A');
     await _tap(tester, find.text('Biệt thự'));
-    await _tap(tester, find.text('Gửi đăng ký nhà thầu'));
+    await _tap(tester, find.text('Hoàn tất'));
     expect(repo.contractorInput?.company, 'Công ty B');
     expect(repo.contractorInput?.categories, ['Biệt thự']);
     expect(find.text('Đã gửi đăng ký'), findsOneWidget);
@@ -66,8 +68,8 @@ void main() {
   testWidgets('thiếu tên công ty: báo dưới ô, không gửi', (tester) async {
     final repo = FakeAuthRepository();
     await _open(tester, repo);
-    await tester.enterText(find.byType(TextField).at(0), 'Nguyễn Văn A');
-    await _tap(tester, find.text('Gửi đăng ký nhà thầu'));
+    await tester.enterText(find.byType(TextField).at(2), 'Nguyễn Văn A');
+    await _tap(tester, find.text('Hoàn tất'));
     expect(find.text('Nhập tên công ty.'), findsOneWidget);
     expect(repo.contractorInput, isNull);
   });
@@ -97,7 +99,7 @@ void main() {
 
   testWidgets('đã nhập mà bấm quay lại: hỏi trước khi thoát', (tester) async {
     await _open(tester, FakeAuthRepository());
-    await tester.enterText(find.byType(TextField).at(2), 'Công ty B');
+    await tester.enterText(find.byType(TextField).at(0), 'Công ty B');
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     await navigator.maybePop();
     await tester.pumpAndSettle();

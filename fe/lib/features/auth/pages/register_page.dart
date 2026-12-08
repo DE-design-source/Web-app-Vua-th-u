@@ -1,24 +1,26 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
-import 'package:buildmap/shared/layout/app_login_frame.dart';
+import 'package:buildmap/shared/layout/app_step_frame.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Bước 2/2 tạo tài khoản Cộng tác viên: họ tên, khu vực. Ngân hàng thêm sau ở Tài khoản.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({
     super.key,
     required this.controller,
     required this.phone,
-    required this.banks,
   });
 
   final AuthController controller;
+
+  /// SĐT đã nhập ở màn đăng nhập; rỗng thì hiện ô nhập SĐT.
   final String phone;
-  final List<String> banks;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -30,13 +32,10 @@ class _RegisterPageState extends State<RegisterPage> {
   );
   final TextEditingController _name = TextEditingController();
   final TextEditingController _province = TextEditingController();
-  final TextEditingController _number = TextEditingController();
-  final TextEditingController _owner = TextEditingController();
-  String _bank = '';
 
   @override
   void dispose() {
-    for (final c in [_phone, _name, _province, _number, _owner]) {
+    for (final c in [_phone, _name, _province]) {
       c.dispose();
     }
     super.dispose();
@@ -49,9 +48,6 @@ class _RegisterPageState extends State<RegisterPage> {
         name: _name.text.trim(),
         phone: _phone.text.trim(),
         province: _province.text.trim(),
-        bankName: _bank,
-        bankNumber: _number.text.trim(),
-        bankOwner: _owner.text.trim(),
       ),
     );
     // Mở từ /login thì trang đăng nhập đã tự đóng cả trang này khi vào phiên.
@@ -60,75 +56,83 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
+  void _onLater() => Navigator.popUntil(context, (route) => route.isFirst);
+
   @override
-  Widget build(BuildContext context) => AppLoginFrame(
-    title: 'Tạo tài khoản',
-    subtitle: 'Cộng tác viên Vua Thầu Map',
-    child: ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        final fields = widget.controller.fields;
-        return Column(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final auth = widget.controller;
+      final fields = auth.fields;
+      return AppStepFrame(
+        step: 2,
+        total: 2,
+        badge: 'Cộng tác viên',
+        title: 'Vua Thầu cần vài thông tin',
+        bottom: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpace.s2,
+          children: [
+            AppButton(
+              label: 'Bắt đầu dùng',
+              loading: auth.busy,
+              onPressed: _onSubmit,
+            ),
+            Center(
+              child: AppLinkButton(
+                label: 'Để sau',
+                onPressed: auth.busy ? null : _onLater,
+              ),
+            ),
+          ],
+        ),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpace.s4,
           children: [
             AppTextField(
               label: 'Họ và tên',
               controller: _name,
+              placeholder: 'Nguyễn Văn A',
               error: fields['name'],
               maxLength: 100,
               autofillHints: const [AutofillHints.name],
             ),
+            if (widget.phone.isEmpty || fields['phone'] != null)
+              AppTextField(
+                label: 'Số điện thoại',
+                controller: _phone,
+                error: fields['phone'],
+                keyboardType: TextInputType.phone,
+              ),
             AppTextField(
-              label: 'Số điện thoại',
-              controller: _phone,
-              error: fields['phone'],
-              keyboardType: TextInputType.phone,
-            ),
-            AppTextField(
-              label: 'Tỉnh thành (không bắt buộc)',
+              label: 'Khu vực',
               controller: _province,
+              placeholder: 'TP. Hồ Chí Minh',
               error: fields['province'],
               maxLength: 100,
             ),
-            const AppText('Tài khoản nhận tiền', strong: true),
-            const AppText(
-              'Có thể bỏ trống và thêm sau. Đã lưu thì muốn đổi phải nhờ Vua Thầu.',
-              size: AppTextSize.small,
-              tone: AppTone.muted,
+            const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpace.s2,
+              children: [
+                Icon(AppIcons.lock, size: AppFont.md),
+                Expanded(
+                  child: AppText(
+                    'Số điện thoại của bạn không hiện công khai. Tài khoản '
+                    'nhận tiền thêm sau ở mục Tài khoản.',
+                    size: AppTextSize.small,
+                    tone: AppTone.muted,
+                  ),
+                ),
+              ],
             ),
-            AppSelectField(
-              label: 'Ngân hàng',
-              options: widget.banks,
-              value: _bank,
-              error: fields['bankName'],
-              onChanged: (v) => setState(() => _bank = v),
-            ),
-            AppTextField(
-              label: 'Số tài khoản',
-              controller: _number,
-              error: fields['bankNumber'],
-              keyboardType: TextInputType.number,
-              digitsOnly: true,
-              maxLength: 20,
-            ),
-            AppTextField(
-              label: 'Chủ tài khoản',
-              controller: _owner,
-              error: fields['bankOwner'],
-              upperCase: true,
-              maxLength: 80,
-            ),
-            if (widget.controller.error.isNotEmpty)
-              AppAlert(widget.controller.error, tone: AppStatusTone.bad),
-            AppButton(
-              label: 'Đăng ký',
-              loading: widget.controller.busy,
-              onPressed: _onSubmit,
-            ),
+            if (auth.error.isNotEmpty)
+              AppAlert(auth.error, tone: AppStatusTone.bad),
           ],
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }

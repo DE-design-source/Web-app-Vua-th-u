@@ -55,4 +55,7 @@ abstract final class AppIcons {
   static const IconData playFill = Icons.play_arrow;
   static const IconData download = Icons.download_outlined;
   static const IconData grid = Icons.grid_on_rounded;
+  static const IconData lock = Icons.lock_outline;
+  static const IconData company = Icons.apartment_outlined;
+  static const IconData partner = Icons.workspace_premium_outlined;
 }

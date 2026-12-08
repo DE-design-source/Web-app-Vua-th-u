@@ -4,7 +4,8 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
 import 'package:buildmap/features/auth/widgets/contractor_address_fields.dart';
-import 'package:buildmap/shared/layout/app_login_frame.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/shared/layout/app_step_frame.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -81,98 +82,145 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
     );
   }
 
+  void _onDone() => Navigator.popUntil(
+    context,
+    (route) => route.settings.name == AppRoutes.login || route.isFirst,
+  );
+
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
     canPop: false,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) unawaited(_onLeave());
     },
-    child: AppLoginFrame(
-      title: 'Đăng ký nhà thầu',
-      subtitle:
-          'Đăng dự án, chụp nhật ký thi công, gửi báo cáo cho chủ nhà. '
-          'Vua Thầu xác minh rồi cấp tài khoản.',
-      child: ListenableBuilder(
-        listenable: widget.controller,
-        builder: (context, _) {
-          final controller = widget.controller;
-          if (controller.sent.isNotEmpty) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpace.s4,
-              children: [
-                AppCallout(
+    child: ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final controller = widget.controller;
+        final sent = controller.sent.isNotEmpty;
+        return AppStepFrame(
+          step: 2,
+          total: 2,
+          badge: 'Doanh nghiệp',
+          title: sent ? 'Đã gửi hồ sơ nhà thầu' : 'Hồ sơ nhà thầu',
+          subtitle: sent
+              ? null
+              : 'Thông tin này hiện trên ảnh công trình và trang dự án',
+          bottom: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpace.s2,
+            children: [
+              if (sent)
+                AppButton(label: 'Về màn đăng nhập', onPressed: _onDone)
+              else ...[
+                AppButton(
+                  label: 'Hoàn tất',
+                  loading: controller.busy,
+                  onPressed: _onSubmit,
+                ),
+                const AppText(
+                  'Vua Thầu xác minh xong là tài khoản tự có, bạn nhập số '
+                  'điện thoại này để vào.',
+                  size: AppTextSize.small,
+                  tone: AppTone.muted,
+                  align: TextAlign.center,
+                ),
+              ],
+            ],
+          ),
+          child: sent
+              ? AppCallout(
                   icon: AppIcons.check,
                   title: 'Đã gửi đăng ký',
                   message: controller.sent,
+                )
+              : _ContractorForm(
+                  controller: controller,
+                  name: _name,
+                  phone: _phone,
+                  company: _company,
+                  street: _street,
+                  showPhone: widget.phone.isEmpty,
                 ),
-                AppButton(
-                  label: 'Về màn đăng nhập',
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            );
-          }
-          final fields = controller.fields;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpace.s4,
-            children: [
-              AppTextField(
-                label: 'Họ tên',
-                controller: _name,
-                placeholder: 'Nguyễn Văn A',
-                error: fields['name'],
-                maxLength: 100,
-                autofillHints: const [AutofillHints.name],
-              ),
-              AppTextField(
-                label: 'Số điện thoại',
-                controller: _phone,
-                placeholder: '0901234567',
-                error: fields['phone'],
-                hint: 'Xác minh xong, nhập số này là vào app.',
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumber],
-              ),
-              AppTextField(
-                label: 'Tên công ty',
-                controller: _company,
-                placeholder: 'Công ty TNHH Xây dựng ...',
-                error: fields['company'],
-                maxLength: 200,
-              ),
-              const AppText('Hạng mục thực hiện', strong: true),
-              Wrap(
-                spacing: AppSpace.s2,
-                runSpacing: AppSpace.s2,
-                children: [
-                  for (final c in contractorCategories)
-                    AppFilterChip(
-                      label: c,
-                      selected: controller.isPicked(c),
-                      onTap: () => controller.toggleCategory(c),
-                    ),
-                ],
-              ),
-              ContractorAddressFields(controller: controller),
-              AppTextField(
-                label: 'Số nhà, tên đường',
-                controller: _street,
-                placeholder: 'VD: 12 Nguyễn Huệ',
-                maxLength: 200,
-              ),
-              if (controller.error.isNotEmpty)
-                AppAlert(controller.error, tone: AppStatusTone.bad),
-              AppButton(
-                label: 'Gửi đăng ký nhà thầu',
-                loading: controller.busy,
-                onPressed: _onSubmit,
-              ),
-            ],
-          );
-        },
-      ),
+        );
+      },
     ),
   );
+}
+
+class _ContractorForm extends StatelessWidget {
+  const _ContractorForm({
+    required this.controller,
+    required this.name,
+    required this.phone,
+    required this.company,
+    required this.street,
+    required this.showPhone,
+  });
+
+  final RegisterContractorController controller;
+  final TextEditingController name;
+  final TextEditingController phone;
+  final TextEditingController company;
+  final TextEditingController street;
+  final bool showPhone;
+
+  @override
+  Widget build(BuildContext context) {
+    final fields = controller.fields;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpace.s4,
+      children: [
+        AppTextField(
+          label: 'Tên công ty',
+          controller: company,
+          placeholder: 'Công ty TNHH Xây dựng ...',
+          error: fields['company'],
+          maxLength: 200,
+        ),
+        const AppText('Lĩnh vực nhận thầu (chọn nhiều)', strong: true),
+        Wrap(
+          spacing: AppSpace.s2,
+          runSpacing: AppSpace.s2,
+          children: [
+            for (final c in contractorCategories)
+              AppFilterChip(
+                label: c,
+                selected: controller.isPicked(c),
+                onTap: () => controller.toggleCategory(c),
+              ),
+          ],
+        ),
+        const AppText('Khu vực hoạt động', strong: true),
+        ContractorAddressFields(controller: controller),
+        AppTextField(
+          label: 'Số nhà, tên đường',
+          controller: street,
+          placeholder: 'VD: 12 Nguyễn Huệ',
+          maxLength: 200,
+        ),
+        AppTextField(
+          label: 'Họ tên người liên hệ',
+          controller: name,
+          placeholder: 'Nguyễn Văn A',
+          error: fields['name'],
+          maxLength: 100,
+          autofillHints: const [AutofillHints.name],
+        ),
+        if (showPhone || fields['phone'] != null)
+          AppTextField(
+            label: 'Số điện thoại',
+            controller: phone,
+            placeholder: '0901234567',
+            error: fields['phone'],
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumber],
+          ),
+        if (controller.error.isNotEmpty)
+          AppAlert(controller.error, tone: AppStatusTone.bad),
+      ],
+    );
+  }
 }

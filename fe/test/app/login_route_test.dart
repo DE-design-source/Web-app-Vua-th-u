@@ -7,6 +7,7 @@ import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
 import 'package:buildmap/features/auth/pages/register_page.dart';
+import 'package:buildmap/features/auth/pages/role_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,10 +111,14 @@ void main() {
     final deps = await _open(tester, server);
     await tester.enterText(find.byType(TextField), '0912345678');
     await _tap(tester, 'Tiếp tục');
+    expect(find.byType(RolePage), findsOneWidget);
+    await _tap(tester, 'Cộng tác viên');
+    await _tap(tester, 'Tiếp tục');
     expect(find.byType(RegisterPage), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Trần B');
-    await _tap(tester, 'Đăng ký');
+    await _tap(tester, 'Bắt đầu dùng');
     expect(find.byType(RegisterPage), findsNothing);
+    expect(find.byType(RolePage), findsNothing);
     expect(find.byType(LoginPage), findsNothing);
     expect(find.text('Mở đã về'), findsOneWidget);
     expect(deps.session.status, SessionStatus.signedIn);

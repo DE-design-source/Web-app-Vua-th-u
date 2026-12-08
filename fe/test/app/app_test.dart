@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:buildmap/app/app.dart';
 import 'package:buildmap/app/app_deps.dart';
@@ -53,12 +54,11 @@ Future<void> _closeCapture(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Khách mở trang đăng nhập rồi chọn Cộng tác viên.
-Future<void> _pickCtv(WidgetTester tester) async {
+/// Khách mở trang đăng nhập (chỉ có ô SĐT, không chọn vai trò).
+Future<void> _openLogin(WidgetTester tester) async {
   unawaited(_navigator(tester).pushNamed(AppRoutes.login));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Cộng tác viên'));
-  await tester.pumpAndSettle();
+  expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
 }
 
 Future<void> _tapContinue(WidgetTester tester) async {
@@ -82,18 +82,29 @@ Future<Finder> _scrollTo(WidgetTester tester, String text) async {
 
 void main() {
   testWidgets('đăng nhập bằng SĐT đã có tài khoản', (tester) async {
-    final server = signedInServer()
-      ..on('POST /auth/phone', {
-        'registered': true,
-        'phone': '0900000001',
-        'access_token': 'tok',
-        'expires_in': 2592000,
-        'user': meJson['user'],
-      });
+    final bodies = <Object?>[];
+    final server = signedInServer();
+    server.routes['POST /auth/phone'] = (request) {
+      bodies.add(jsonDecode(request.body));
+      return (
+        200,
+        ok({
+          'registered': true,
+          'phone': '0900000001',
+          'access_token': 'tok',
+          'expires_in': 2592000,
+          'user': meJson['user'],
+        }),
+      );
+    };
     final store = await _open(tester, server);
-    await _pickCtv(tester);
-    await tester.enterText(find.byType(TextField), '0900000001');
+    await _openLogin(tester);
+    // Ô có sẵn "+84 ": gõ thiếu số 0 vẫn thành 0900000001.
+    await tester.enterText(find.byType(TextField), '900000001');
     await _tapContinue(tester);
+    expect(bodies, [
+      {'phone': '0900000001', 'as': 'ctv'},
+    ]);
     expect(find.text('Đăng nhập Vua Thầu Map'), findsNothing);
     expect(find.text('Chụp hình'), findsOneWidget);
     expect(await _scrollTo(tester, '12 Lê Lợi, Đà Nẵng'), findsOneWidget);
@@ -104,7 +115,7 @@ void main() {
   testWidgets('SĐT sai báo ngay dưới ô nhập', (tester) async {
     final server = signedInServer();
     await _open(tester, server);
-    await _pickCtv(tester);
+    await _openLogin(tester);
     await tester.enterText(find.byType(TextField), '123');
     await _tapContinue(tester);
     expect(find.textContaining('Số điện thoại chưa đúng'), findsOneWidget);
@@ -126,13 +137,19 @@ void main() {
         'user': meJson['user'],
       }, status: 201);
     final store = await _open(tester, server);
-    await _pickCtv(tester);
+    await _openLogin(tester);
     await tester.enterText(find.byType(TextField), '0912345678');
     await _tapContinue(tester);
-    expect(find.text('Tạo tài khoản'), findsOneWidget);
+    expect(find.text('Bước 1/2'), findsOneWidget);
+    expect(find.text('Bạn dùng Vua Thầu với vai trò nào?'), findsOneWidget);
+    await tester.tap(find.text('Cộng tác viên'));
+    await tester.pumpAndSettle();
+    await _tapContinue(tester);
+    expect(find.text('Vua Thầu cần vài thông tin'), findsOneWidget);
+    expect(find.text('Số điện thoại'), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'Trần B');
-    await tester.ensureVisible(find.text('Đăng ký'));
-    await tester.tap(find.text('Đăng ký'));
+    await tester.ensureVisible(find.text('Bắt đầu dùng'));
+    await tester.tap(find.text('Bắt đầu dùng'));
     await tester.pumpAndSettle();
     expect(store.token, 'new');
     expect(find.text('Chụp hình'), findsOneWidget);

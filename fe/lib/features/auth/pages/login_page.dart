@@ -1,21 +1,22 @@
 import 'dart:async';
 
 import 'package:buildmap/core/navigation/app_routes.dart';
-import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/validators.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/widgets/contractor_note.dart';
-import 'package:buildmap/features/auth/widgets/role_card.dart';
 import 'package:buildmap/shared/layout/app_login_frame.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Đăng nhập: chọn Cộng tác viên hay Nhà thầu, rồi nhập SĐT (không mật khẩu).
+/// Đăng nhập hoặc tạo tài khoản chỉ bằng SĐT (chưa có OTP): có tài khoản thì vào luôn,
+/// chưa có thì sang bước chọn vai trò.
 class LoginPage extends StatefulWidget {
   const LoginPage({
     super.key,
@@ -33,7 +34,7 @@ class LoginPage extends StatefulWidget {
   /// Link form đăng ký nhà thầu (`nt_form` của `/config`).
   final String ntForm;
 
-  /// Link web `?as=...&phone=...`: có vai trò và SĐT thì đăng nhập luôn.
+  /// Link web `?as=...&phone=...`: có SĐT thì đăng nhập luôn.
   final bool autoSubmit;
 
   @override
@@ -69,33 +70,19 @@ class _LoginPageState extends State<LoginPage> {
     widget.controller.clearNotes();
   }
 
-  Future<void> _onSubmit([UserRole? as]) async {
-    final role = as ?? widget.controller.role;
-    if (role == null) return;
+  Future<void> _onSubmit() async {
     FocusScope.of(context).unfocus();
-    final outcome = await widget.controller.submitPhone(_phone.text, role);
-    if (!mounted) return;
-    switch (outcome) {
-      case PhoneNotRegistered(:final phone) when role == UserRole.ctv:
-        await Navigator.pushNamed(
-          context,
-          AppRoutes.register,
-          arguments: phone,
-        );
-      case PhoneSignedIn() ||
-          PhoneNotRegistered() ||
-          PhoneWrongRole() ||
-          PhoneFailed():
-        return;
-    }
-  }
-
-  Future<void> _onRegisterInApp(String phone) async {
-    await Navigator.pushNamed(
-      context,
-      AppRoutes.registerContractor,
-      arguments: phone,
+    final outcome = await widget.controller.submitPhone(
+      withVietnamCode(_phone.text),
     );
+    if (!mounted) return;
+    if (outcome case PhoneNotRegistered(:final phone, ntPending: false)) {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.registerRole,
+        arguments: phone,
+      );
+    }
   }
 
   Future<void> _onLarkForm() async {
@@ -115,67 +102,69 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) => AppLoginFrame(
-    title: 'Đăng nhập Vua Thầu Map',
-    subtitle: 'Chọn bạn là Cộng tác viên hay Nhà thầu, rồi nhập số điện thoại.',
+    title: 'Đăng nhập hoặc tạo tài khoản',
+    subtitle:
+        'Nhập số điện thoại. Nếu chưa có tài khoản, hệ thống sẽ tạo mới '
+        'cho bạn.',
+    below: const Row(
+      spacing: AppSpace.s2,
+      children: [
+        Icon(AppIcons.lock, size: AppFont.md),
+        Expanded(
+          child: AppText(
+            'Số điện thoại chỉ dùng để xác thực, không chia sẻ cho bên thứ ba',
+            size: AppTextSize.small,
+            tone: AppTone.muted,
+          ),
+        ),
+      ],
+    ),
+    footer: const AppText(
+      'Tiếp tục nghĩa là bạn đồng ý với Điều khoản sử dụng và '
+      'Chính sách bảo mật',
+      size: AppTextSize.small,
+      tone: AppTone.muted,
+      align: TextAlign.center,
+    ),
     child: ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
         final auth = widget.controller;
-        final role = auth.role;
         final note = auth.contractorNote;
-        final switchTo = auth.switchTo;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpace.s4,
           children: [
             if (widget.notice.isNotEmpty) AppAlert(widget.notice),
-            const AppText('Bạn là', size: AppTextSize.large, strong: true),
-            RolePicker(
-              selected: role,
-              onPick: auth.busy ? null : auth.pickRole,
+            AppTextField(
+              label: 'Số điện thoại',
+              controller: _phone,
+              prefix: '+84 ',
+              placeholder: '912 345 678',
+              keyboardType: TextInputType.phone,
+              autofillHints: const [AutofillHints.telephoneNumber],
+              error: auth.fields['phone'],
+              onSubmitted: (_) => _onSubmit(),
             ),
-            if (role == null)
-              const AppText(
-                'Chọn 1 trong 2 ô trên để tiếp tục.',
-                tone: AppTone.muted,
-              )
-            else ...[
-              AppTextField(
-                label: 'Số điện thoại',
-                controller: _phone,
-                placeholder: '0901234567',
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                error: auth.fields['phone'],
-                hint: role == UserRole.nhathau
-                    ? 'Không cần mật khẩu. Dùng số điện thoại Vua Thầu đã cấp '
-                          'cho công ty bạn.'
-                    : 'Không cần mật khẩu. Chưa có tài khoản thì app chuyển '
-                          'sang đăng ký.',
-                onSubmitted: (_) => _onSubmit(),
-              ),
-              if (auth.error.isNotEmpty)
-                AppAlert(auth.error, tone: AppStatusTone.bad),
-              if (switchTo != null)
-                AppButton(
-                  label: switchTo == UserRole.nhathau
-                      ? 'Chuyển sang Nhà thầu và đăng nhập'
-                      : 'Chuyển sang Cộng tác viên và đăng nhập',
-                  variant: AppButtonVariant.secondary,
-                  onPressed: () => _onSubmit(switchTo),
+            if (auth.error.isNotEmpty)
+              AppAlert(auth.error, tone: AppStatusTone.bad),
+            if (note != null)
+              ContractorNote(
+                pending: note.ntPending,
+                onRegister: () => unawaited(
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.registerContractor,
+                    arguments: note.phone,
+                  ),
                 ),
-              if (note != null)
-                ContractorNote(
-                  pending: note.ntPending,
-                  onRegister: () => unawaited(_onRegisterInApp(note.phone)),
-                  onLarkForm: widget.ntForm.isEmpty ? null : _onLarkForm,
-                ),
-              AppButton(
-                label: 'Tiếp tục',
-                loading: auth.busy,
-                onPressed: _onSubmit,
+                onLarkForm: widget.ntForm.isEmpty ? null : _onLarkForm,
               ),
-            ],
+            AppButton(
+              label: 'Tiếp tục',
+              loading: auth.busy,
+              onPressed: _onSubmit,
+            ),
           ],
         );
       },

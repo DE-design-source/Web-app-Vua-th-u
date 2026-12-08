@@ -13,6 +13,7 @@ import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/auth/login_link_model.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
 import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
+import 'package:buildmap/features/auth/pages/role_page.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,6 +91,25 @@ Map<String, Object?> _signedIn() => {
   'user': contractorMeJson['user'],
 };
 
+/// SĐT nhà thầu: gửi vai trò khác thì máy chủ báo 409 gợi ý "Nhà thầu"; trả về các body đã gửi.
+List<Object?> _wrongRoleServer(FakeServer server) {
+  final bodies = <Object?>[];
+  server.routes['POST /auth/phone'] = (request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    bodies.add(body);
+    return body['as'] == 'nhathau'
+        ? (200, ok(_signedIn()))
+        : (
+            409,
+            error(
+              'Số 0900000001 là tài khoản Nhà thầu. '
+              'Chọn "Nhà thầu" để đăng nhập.',
+            ),
+          );
+  };
+  return bodies;
+}
+
 void _expectContractorShell() {
   expect(find.byType(ContractorShell), findsOneWidget);
   expect(find.byType(HomeShell), findsNothing);
@@ -147,10 +167,8 @@ void main() {
     await _pumpFrames(tester);
     expect(find.byType(LoginPage), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(
-      find.textContaining('Dùng số điện thoại Vua Thầu đã cấp'),
-      findsOneWidget,
-    );
+    expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
+    expect(find.text('Bạn là'), findsNothing);
     // Vào bằng link: không tự mở máy ảnh dưới trang đăng nhập.
     expect(find.byType(CapturePage, skipOffstage: false), findsNothing);
     expect(deps.guestAutoCapture, isFalse);
@@ -162,21 +180,19 @@ void main() {
     expect(find.byKey(const ValueKey('guest')), findsOneWidget);
   });
 
-  testWidgets('nhà thầu đăng nhập: vào khung nhà thầu 4 tab', (tester) async {
-    Object? body;
+  testWidgets('nhà thầu đăng nhập lần đầu: tự thử lại vai trò nhà thầu, vào '
+      'khung nhà thầu 4 tab', (tester) async {
     final server = _contractorServer();
-    server.routes['POST /auth/phone'] = (request) {
-      body = jsonDecode(request.body);
-      return (200, ok(_signedIn()));
-    };
+    final bodies = _wrongRoleServer(server);
     final store = await _open(tester, server);
     await _openLogin(tester);
-    await tester.tap(find.text('Nhà thầu'));
-    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '0900000001');
     await _tapContinue(tester);
     await tester.pumpAndSettle();
-    expect(body, {'phone': '0900000001', 'as': 'nhathau'});
+    expect(bodies, [
+      {'phone': '0900000001', 'as': 'ctv'},
+      {'phone': '0900000001', 'as': 'nhathau'},
+    ]);
     expect(find.byType(LoginPage), findsNothing);
     _expectContractorShell();
     expect(store.token, 'tok');
@@ -191,41 +207,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('nhớ vai trò lần trước: mở sẵn ô SĐT nhà thầu', (tester) async {
-    await _open(tester, _contractorServer(), role: 'nhathau');
-    await _openLogin(tester);
-    expect(find.byType(TextField), findsOneWidget);
-    expect(
-      find.textContaining('Dùng số điện thoại Vua Thầu đã cấp'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('chọn nhầm Cộng tác viên: bấm chuyển là vào khung nhà thầu', (
+  testWidgets('nhớ vai trò lần trước: gửi luôn vai trò nhà thầu, 1 lần', (
     tester,
   ) async {
     final server = _contractorServer();
-    server.routes['POST /auth/phone'] = (request) {
-      final as = (jsonDecode(request.body) as Map)['as'];
-      return as == 'nhathau'
-          ? (200, ok(_signedIn()))
-          : (
-              409,
-              error(
-                'Số 0900000001 là tài khoản Nhà thầu. '
-                'Chọn "Nhà thầu" để đăng nhập.',
-              ),
-            );
-    };
+    final bodies = _wrongRoleServer(server);
+    await _open(tester, server, role: 'nhathau');
+    await _openLogin(tester);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Bạn là'), findsNothing);
+    // Ô có sẵn "+84 ": gõ thiếu số 0 vẫn thành 0900000001.
+    await tester.enterText(find.byType(TextField), '900000001');
+    await _tapContinue(tester);
+    await tester.pumpAndSettle();
+    expect(bodies, [
+      {'phone': '0900000001', 'as': 'nhathau'},
+    ]);
+    _expectContractorShell();
+  });
+
+  testWidgets('nhớ nhầm Cộng tác viên: tự chuyển nhà thầu, không cần bấm', (
+    tester,
+  ) async {
+    final server = _contractorServer();
+    final bodies = _wrongRoleServer(server);
     final store = await _open(tester, server, role: 'ctv');
     await _openLogin(tester);
     await tester.enterText(find.byType(TextField), '0900000001');
     await _tapContinue(tester);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Chuyển sang Nhà thầu và đăng nhập'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Chuyển sang Nhà thầu và đăng nhập'));
-    await tester.pumpAndSettle();
+    expect(bodies, hasLength(2));
+    expect(find.textContaining('Chuyển sang Nhà thầu'), findsNothing);
+    expect(find.byType(LoginPage), findsNothing);
     _expectContractorShell();
     expect(store.role, 'nhathau');
   });
@@ -299,11 +312,25 @@ void main() {
     await tester.enterText(find.byType(TextField), '0912345678');
     await _tapContinue(tester);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Đăng ký nhà thầu trong app'));
+    expect(find.byType(RolePage), findsOneWidget);
+    expect(find.text('Bước 1/2'), findsOneWidget);
+    // Chưa chọn vai trò: Tiếp tục bị khoá.
+    await _tapContinue(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Đăng ký nhà thầu trong app'));
+    expect(find.byType(RolePage), findsOneWidget);
+    await tester.tap(find.text('Doanh nghiệp'));
+    await tester.pumpAndSettle();
+    await _tapContinue(tester);
     await tester.pumpAndSettle();
     expect(find.byType(RegisterContractorPage), findsOneWidget);
-    expect(find.text('0912345678'), findsOneWidget);
+    expect(find.text('Hồ sơ nhà thầu'), findsOneWidget);
+    // SĐT đã nhập ở trang đăng nhập được mang sang, không hỏi lại.
+    expect(
+      tester
+          .widget<RegisterContractorPage>(find.byType(RegisterContractorPage))
+          .phone,
+      '0912345678',
+    );
+    expect(find.text('Số điện thoại'), findsNothing);
   });
 }

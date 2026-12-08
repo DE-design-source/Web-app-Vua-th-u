@@ -67,9 +67,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.text('Bạn là'), findsOneWidget);
-    expect(find.text('Cộng tác viên'), findsOneWidget);
-    expect(find.text('Nhà thầu'), findsOneWidget);
+    expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Bạn là'), findsNothing);
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
@@ -97,6 +97,6 @@ void main() {
     await tester.tap(find.byTooltip('Đăng nhập'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.text('Bạn là'), findsOneWidget);
+    expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
   });
 }

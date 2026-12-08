@@ -5,7 +5,7 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Hai ô "Bạn là": Cộng tác viên, Nhà thầu.
+/// Chọn vai trò khi tạo tài khoản: Doanh nghiệp (nhà thầu), Cộng tác viên.
 class RolePicker extends StatelessWidget {
   const RolePicker({super.key, required this.selected, required this.onPick});
 
@@ -13,27 +13,24 @@ class RolePicker extends StatelessWidget {
   final ValueChanged<UserRole>? onPick;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: AppSpace.s3,
-    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Expanded(
-        child: RoleCard(
-          icon: AppIcons.camera,
-          title: 'Cộng tác viên',
-          subtitle: 'Chụp công trình, nhận tiền',
-          selected: selected == UserRole.ctv,
-          onTap: _tap(UserRole.ctv),
-        ),
+      RoleCard(
+        icon: AppIcons.company,
+        title: 'Doanh nghiệp',
+        subtitle: 'Nhà thầu xây dựng, xưởng, nhà cung cấp',
+        selected: selected == UserRole.nhathau,
+        onTap: _tap(UserRole.nhathau),
       ),
-      Expanded(
-        child: RoleCard(
-          icon: AppIcons.stage,
-          title: 'Nhà thầu',
-          subtitle: 'Nhật ký thi công, hồ sơ năng lực',
-          selected: selected == UserRole.nhathau,
-          onTap: _tap(UserRole.nhathau),
-        ),
+      RoleCard(
+        icon: AppIcons.partner,
+        title: 'Cộng tác viên',
+        subtitle: 'Chụp công trình, hợp tác cùng Vua Thầu và nhận tiền',
+        selected: selected == UserRole.ctv,
+        onTap: _tap(UserRole.ctv),
+        warm: true,
       ),
     ],
   );
@@ -44,6 +41,7 @@ class RolePicker extends StatelessWidget {
   }
 }
 
+/// Một ô vai trò: icon, tên, mô tả, nút tròn bên phải.
 class RoleCard extends StatelessWidget {
   const RoleCard({
     super.key,
@@ -52,6 +50,7 @@ class RoleCard extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onTap,
+    this.warm = false,
   });
 
   final IconData icon;
@@ -59,6 +58,7 @@ class RoleCard extends StatelessWidget {
   final String subtitle;
   final bool selected;
   final VoidCallback? onTap;
+  final bool warm;
 
   @override
   Widget build(BuildContext context) {
@@ -71,23 +71,29 @@ class RoleCard extends StatelessWidget {
       child: AppCard(
         selected: selected,
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpace.s1,
+        child: Row(
+          spacing: AppSpace.s3,
           children: [
-            Row(
-              children: [
-                AppIconBox(icon, highlighted: selected),
-                const Spacer(),
-                Icon(
-                  selected ? AppIcons.current : AppIcons.pending,
-                  color: selected ? c.onAccent : c.textSubtle,
-                  size: AppSize.icon,
-                ),
-              ],
+            AppIconBox(icon, highlighted: selected, warm: warm && !selected),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpace.s1,
+                children: [
+                  AppText(title, size: AppTextSize.large, strong: true),
+                  AppText(
+                    subtitle,
+                    size: AppTextSize.small,
+                    tone: AppTone.muted,
+                  ),
+                ],
+              ),
             ),
-            AppText(title, size: AppTextSize.large, strong: true),
-            AppText(subtitle, size: AppTextSize.small, tone: AppTone.muted),
+            Icon(
+              selected ? AppIcons.current : AppIcons.pending,
+              color: selected ? c.primary : c.textSubtle,
+              size: AppSize.icon,
+            ),
           ],
         ),
       ),
