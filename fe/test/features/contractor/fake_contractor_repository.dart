@@ -198,8 +198,9 @@ class FakeContractorRepository implements ContractorRepository {
     String filter = 'all',
     double? lat,
     double? lng,
+    bool public = false,
   }) async {
-    await _call('explore $filter $query'.trim());
+    await _call('explore${public ? ' public' : ''} $filter $query'.trim());
     return exploreData;
   }
 

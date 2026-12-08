@@ -19,9 +19,16 @@ class _CoordsRepository extends FakeContractorRepository {
     String filter = 'all',
     double? lat,
     double? lng,
+    bool public = false,
   }) {
     coords.add((lat, lng));
-    return super.explore(query: query, filter: filter, lat: lat, lng: lng);
+    return super.explore(
+      query: query,
+      filter: filter,
+      lat: lat,
+      lng: lng,
+      public: public,
+    );
   }
 }
 

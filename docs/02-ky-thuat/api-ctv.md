@@ -71,6 +71,7 @@ Không có endpoint nào app cần mà backend thiếu: chưa phải thêm gì v
 | PUT | `/nt/branding` | Nhà thầu | `{brand, size, badge}`: chữ, cỡ logo, nhãn xác minh trên ảnh |
 | POST / DELETE / GET | `/nt/logo` | Nhà thầu | multipart `file`; GET trả ảnh logo |
 | GET | `/nt/explore?q=&filter=&lat=&lng=` | Nhà thầu | `{items}`: nhật ký mới của các nhà thầu |
+| GET | `/public/nt/explore?q=&filter=&lat=&lng=` | Không cần | Như `/nt/explore` cho khách chưa đăng nhập; `mine` luôn `false` |
 | POST | `/nt/projects` | Nhà thầu | Tạo dự án |
 | GET / PUT / DELETE | `/nt/projects/{id}` | Nhà thầu | Chi tiết, sửa, xoá dự án |
 | POST | `/nt/projects/{id}/photos` | Nhà thầu | multipart `files`: ảnh dự án |

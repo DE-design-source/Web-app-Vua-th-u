@@ -5,6 +5,7 @@ import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/app/guest_tabs.dart';
+import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
 import 'package:buildmap/features/dossier/pages/dossier_list_page.dart';
 import 'package:buildmap/features/feedback/widgets/feedback_sheet.dart';
@@ -165,7 +166,17 @@ class _HomeShellState extends State<HomeShell> {
         centerIcon: AppIcons.camera,
         onCenter: () => unawaited(_onCapture()),
         tabs: me == null
-            ? guestTabs(onLogin: _onLogin, map: map)
+            ? guestTabs(
+                onLogin: _onLogin,
+                explore: _opened.contains(guestExploreTab)
+                    ? ContractorExplorePage(
+                        repo: widget.deps.contractor,
+                        location: widget.deps.location,
+                        guest: true,
+                      )
+                    : const SizedBox.shrink(),
+                map: map,
+              )
             : [
                 AppTab(
                   label: 'Hồ sơ',

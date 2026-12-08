@@ -14,11 +14,15 @@ class ContractorExploreController extends ChangeNotifier {
     this._location, {
     this.debounce = const Duration(milliseconds: 400),
     this.showMap = false,
+    this.guest = false,
   });
 
   final ContractorRepository _repo;
   final LocationService _location;
   final Duration debounce;
+
+  /// Khách chưa đăng nhập: tin công khai, không có bản đồ dự án của tôi.
+  final bool guest;
   Timer? _timer;
   bool _disposed = false;
   int _request = 0;
@@ -67,6 +71,7 @@ class ContractorExploreController extends ChangeNotifier {
         filter: filter,
         lat: pos?.lat,
         lng: pos?.lng,
+        public: guest,
       );
       if (request != _request) return;
       items = result;

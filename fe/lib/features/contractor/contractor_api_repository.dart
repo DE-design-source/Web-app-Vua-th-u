@@ -143,10 +143,11 @@ class ApiContractorRepository implements ContractorRepository {
     String filter = 'all',
     double? lat,
     double? lng,
+    bool public = false,
   }) async {
     final q = query.trim();
     final result = await _api.get(
-      '/nt/explore',
+      public ? '/public/nt/explore' : '/nt/explore',
       query: {
         if (q.isNotEmpty) 'q': q,
         if (filter != 'all') 'filter': filter,

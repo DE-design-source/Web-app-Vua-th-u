@@ -23,6 +23,7 @@ class ContractorExplorePage extends StatefulWidget {
     this.refresh,
     this.tileUrl = Env.mapTileUrl,
     this.initialMap = false,
+    this.guest = false,
   });
 
   final ContractorRepository repo;
@@ -38,6 +39,9 @@ class ContractorExplorePage extends StatefulWidget {
   /// Mở sẵn "Bản đồ" (tab Bản đồ) thay cho "Tin mới".
   final bool initialMap;
 
+  /// Khách chưa đăng nhập: tin công khai, không có "Xem bản đồ" dự án của tôi.
+  final bool guest;
+
   @override
   State<ContractorExplorePage> createState() => _ContractorExplorePageState();
 }
@@ -48,6 +52,7 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
         widget.repo,
         widget.location,
         showMap: widget.initialMap,
+        guest: widget.guest,
       );
   final TextEditingController _query = TextEditingController();
 
@@ -116,6 +121,7 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
               query: _query,
               repo: widget.repo,
               onOpen: _onOpen,
+              showMapLink: !widget.guest,
             ),
             if (controller.showMap || controller.mapLoaded)
               ExploreMap(

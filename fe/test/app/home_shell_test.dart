@@ -11,6 +11,7 @@ import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/contractor/contractor_json.dart';
 import '../support/fakes.dart';
 
 FakeServer _guestServer() => FakeServer()
@@ -132,6 +133,32 @@ void main() {
       expect(server.calls, isNot(contains('GET /feedback/ask')));
     },
   );
+
+  testWidgets('khách: Khám phá xem tin công khai, không mời đăng nhập', (
+    tester,
+  ) async {
+    final server = _guestServer()
+      ..on('GET /public/nt/explore', {
+        'items': [
+          {...ntExploreJson(), 'photos': <Object?>[]},
+        ],
+      });
+    await _openGuest(tester, server);
+    _back(tester);
+    await tester.pumpAndSettle();
+    expect(server.calls, isNot(contains('GET /public/nt/explore')));
+    await tester.tap(find.text('Khám phá'));
+    await tester.pumpAndSettle();
+    expect(server.calls, contains('GET /public/nt/explore'));
+    expect(server.calls, isNot(contains('GET /nt/explore')));
+    expect(find.text('Hùng Phát'), findsOneWidget);
+    expect(find.text('Xem bản đồ'), findsNothing);
+    expect(
+      find.text('Đăng nhập để xem công trình của các nhà thầu'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('khách: bấm Chụp ảnh mở lại màn chụp, không mở hồ sơ', (
     tester,

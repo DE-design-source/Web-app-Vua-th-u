@@ -46,11 +46,14 @@ abstract interface class ContractorRepository {
   Future<NtSaved<NtProfile>> uploadLogo(UploadFile file);
   Future<NtSaved<NtProfile>> deleteLogo();
   Future<Uint8List> logoBytes();
+
+  /// [public]: khách chưa đăng nhập (`/public/nt/explore`).
   Future<List<NtExploreItem>> explore({
     String query = '',
     String filter = 'all',
     double? lat,
     double? lng,
+    bool public = false,
   });
   Future<List<NtDivision>> divisions();
   Future<String> geocode(double lat, double lng);

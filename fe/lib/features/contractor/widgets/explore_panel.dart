@@ -17,12 +17,16 @@ class ExplorePanel extends StatelessWidget {
     required this.query,
     required this.repo,
     required this.onOpen,
+    this.showMapLink = true,
   });
 
   final ContractorExploreController controller;
   final TextEditingController query;
   final ContractorRepository repo;
   final ExploreOpen onOpen;
+
+  /// "Xem bản đồ" dự án của tôi; khách không có.
+  final bool showMapLink;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -66,10 +70,11 @@ class ExplorePanel extends StatelessWidget {
         child: Row(
           children: [
             const Expanded(child: AppSectionHeader('Đang hoạt động gần bạn')),
-            AppLinkButton(
-              label: 'Xem bản đồ',
-              onPressed: () => controller.setMap(true),
-            ),
+            if (showMapLink)
+              AppLinkButton(
+                label: 'Xem bản đồ',
+                onPressed: () => controller.setMap(true),
+              ),
           ],
         ),
       ),
