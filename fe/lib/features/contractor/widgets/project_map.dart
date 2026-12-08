@@ -1,3 +1,4 @@
+import 'package:buildmap/core/config/env.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -89,7 +90,7 @@ class _ProjectMapState extends State<ProjectMap> {
         const Positioned(
           right: 0,
           bottom: 0,
-          child: AppMapAttribution('© OpenStreetMap'),
+          child: AppMapAttribution(Env.mapAttribution),
         ),
       ],
     );

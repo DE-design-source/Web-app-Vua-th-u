@@ -103,7 +103,7 @@ void main() {
     expect(find.text('Bản đồ công trình'), findsOneWidget);
     expect(find.text('Của bạn và nơi đã có người chụp'), findsOneWidget);
     expect(find.text('Tìm địa chỉ công trình của bạn...'), findsOneWidget);
-    expect(find.text('© OpenStreetMap'), findsOneWidget);
+    expect(find.text('© VIETMAP · © OpenStreetMap'), findsOneWidget);
     expect(_count(tester, 'Tất cả'), 5);
     expect(_count(tester, 'Của bạn'), 2);
     expect(_count(tester, 'Chưa quá 30 ngày'), 2);

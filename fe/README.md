@@ -18,7 +18,7 @@ Bản web: thêm nguồn (`http://localhost:5173`) vào `CORS_ORIGINS` của BE.
 | `--dart-define` | Việc |
 | --- | --- |
 | `API_BASE_URL` | Địa chỉ BE, mặc định `http://localhost:8080`. Bản phát hành phải là HTTPS |
-| `MAP_TILE_URL` | Máy chủ ô bản đồ, mặc định OpenStreetMap (chỉ hợp để thử, phát hành nên dùng máy chủ riêng) |
+| `MAP_TILE_URL` | Máy chủ ô bản đồ, mặc định Vietmap qua máy chủ API (`/tiles/vn/...`, khóa nằm ở máy chủ; Vietmap lỗi thì máy chủ trả ô OpenStreetMap) |
 
 ## Kiểm tra
 

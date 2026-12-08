@@ -183,7 +183,7 @@ class _ContractorPinPageState extends State<ContractorPinPage> {
             const Positioned(
               right: 0,
               bottom: 0,
-              child: AppMapAttribution('© OpenStreetMap'),
+              child: AppMapAttribution(Env.mapAttribution),
             ),
           ],
         ),
