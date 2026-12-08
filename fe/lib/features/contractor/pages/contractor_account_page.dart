@@ -15,13 +15,14 @@ import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Cài đặt của nhà thầu: hồ sơ công ty, logo trên ảnh, hồ sơ năng lực, lưu ảnh vào máy, lưới camera, đăng xuất.
+/// Cài đặt của nhà thầu: hồ sơ công ty, logo trên ảnh, lưới camera, lưu ảnh vào máy, hồ sơ năng lực, đăng xuất.
 class ContractorAccountPage extends StatefulWidget {
   const ContractorAccountPage({
     super.key,
@@ -112,8 +113,8 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
 
   @override
   Widget build(BuildContext context) => AppPage(
-    title: 'Cài đặt',
-    subtitle: 'Nhà thầu',
+    title: 'Cài đặt hồ sơ',
+    band: true,
     body: ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
@@ -132,10 +133,10 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
             children: [
               AccountHeaderCard(
                 name: controller.displayName,
-                phone: home.phone,
+                onTap: () => _onOpen(AppRoutes.ntProfile),
               ),
               const SizedBox(height: AppSpace.s5),
-              const AppSectionHeader('Ảnh & thương hiệu', small: true),
+              const AppSectionHeader('ẢNH & THƯƠNG HIỆU', small: true),
               const SizedBox(height: AppSpace.s2),
               AppCard(
                 child: Column(
@@ -148,60 +149,50 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
                           : 'Thay bằng logo công ty bạn',
                       onTap: () => _onOpen(AppRoutes.ntLogo),
                     ),
-                    AppListTile(
-                      leading: AccountIcons.share,
-                      title: 'Chia sẻ hồ sơ năng lực',
-                      subtitle: 'Gửi link các dự án của bạn cho khách',
-                      onTap: controller.isSharing ? null : _onSharePortfolio,
+                    AccountSwitchTile(
+                      leading: AccountIcons.grid,
+                      title: 'Lưới căn khung',
+                      value: controller.cameraGrid,
+                      onChanged: controller.setCameraGrid,
                     ),
                     if (!kIsWeb)
                       AccountSwitchTile(
                         leading: AccountIcons.download,
                         title: 'Lưu ảnh vào máy',
-                        subtitle:
-                            'Lưu ảnh nhật ký vào thư viện ảnh (album Vua Thầu)',
                         value: controller.saveToDevice,
                         onChanged: controller.setSaveToDevice,
                       ),
-                    AccountSwitchTile(
-                      leading: AccountIcons.grid,
-                      title: 'Lưới căn khung',
-                      subtitle:
-                          'Hiện lưới chia ba trên camera để chụp thẳng, cân',
-                      value: controller.cameraGrid,
-                      onChanged: controller.setCameraGrid,
+                    AppListTile(
+                      leading: AccountIcons.share,
+                      title: 'Chia sẻ hồ sơ năng lực',
+                      onTap: controller.isSharing ? null : _onSharePortfolio,
                     ),
-                    if (widget.onFeedback case final onFeedback?)
-                      AppListTile(
-                        leading: AccountIcons.support,
-                        title: 'Hỗ trợ & góp ý',
-                        subtitle: 'Chấm điểm app, gửi góp ý cho Vua Thầu',
-                        onTap: onFeedback,
-                      ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpace.s4),
-              AppCard(
-                child: AppListTile(
-                  leading: AccountIcons.company,
-                  title: 'Hồ sơ công ty',
-                  subtitle: profile.company.isEmpty
-                      ? 'Tên công ty, khu vực, số năm, nhận làm'
-                      : profile.company,
-                  onTap: () => _onOpen(AppRoutes.ntProfile),
+              if (widget.onFeedback case final onFeedback?) ...[
+                const SizedBox(height: AppSpace.s5),
+                const AppSectionHeader('KHÁC', small: true),
+                const SizedBox(height: AppSpace.s2),
+                AppCard(
+                  child: AppListTile(
+                    leading: AccountIcons.support,
+                    title: 'Hỗ trợ & góp ý',
+                    onTap: onFeedback,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: AppSpace.s6),
               AppButton(
                 label: 'Đăng xuất',
-                variant: AppButtonVariant.secondary,
+                icon: AppIcons.logout,
+                variant: AppButtonVariant.danger,
                 onPressed: _onLogout,
               ),
               const SizedBox(height: AppSpace.s2),
               AppButton(
                 label: 'Xoá tài khoản',
-                variant: AppButtonVariant.danger,
+                variant: AppButtonVariant.ghost,
                 loading: controller.isDeleting,
                 onPressed: controller.isDeleting ? null : _onDelete,
               ),

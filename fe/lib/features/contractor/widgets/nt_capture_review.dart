@@ -10,7 +10,7 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Màn "Xác nhận nhật ký": ảnh, video vừa chụp, công trình, hạng mục, ghi chú; Chụp tiếp hoặc Tải lên.
+/// Màn "Xác nhận nhật ký": ảnh, video vừa chụp (ô "Chụp thêm"), công trình, hạng mục, ghi chú; Tải lên.
 class NtCaptureReview extends StatelessWidget {
   const NtCaptureReview({
     super.key,
@@ -41,7 +41,7 @@ class NtCaptureReview extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.s4),
         children: [
-          NtCaptureMedia(controller: controller),
+          NtCaptureMedia(controller: controller, onMore: busy ? null : onBack),
           NtCaptureConfirm(
             controller: controller,
             note: note,
@@ -58,25 +58,11 @@ class NtCaptureReview extends StatelessWidget {
           if (busy) const AppText('Đang tải nhật ký…', tone: AppTone.muted),
           if (controller.error.isNotEmpty)
             AppAlert(controller.error, tone: AppStatusTone.bad),
-          Row(
-            spacing: AppSpace.s2,
-            children: [
-              AppButton(
-                label: 'Chụp tiếp',
-                icon: AppIcons.camera,
-                variant: AppButtonVariant.secondary,
-                expand: false,
-                onPressed: busy ? null : onBack,
-              ),
-              Expanded(
-                child: AppButton(
-                  label: media.isEmpty ? 'Tải lên' : 'Tải lên $media',
-                  icon: AppIcons.upload,
-                  loading: busy,
-                  onPressed: controller.hasMedia ? onUpload : null,
-                ),
-              ),
-            ],
+          AppButton(
+            label: media.isEmpty ? 'Tải lên' : 'Tải lên $media',
+            icon: AppIcons.upload,
+            loading: busy,
+            onPressed: controller.hasMedia ? onUpload : null,
           ),
         ],
       ),

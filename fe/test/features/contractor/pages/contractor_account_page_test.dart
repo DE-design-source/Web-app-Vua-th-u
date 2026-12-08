@@ -49,20 +49,23 @@ void main() {
     final h = _Harness();
     await h.open(tester);
 
-    expect(find.text('Cài đặt'), findsOneWidget);
+    expect(find.text('Cài đặt hồ sơ'), findsOneWidget);
     expect(find.text('Công ty TNHH Xây dựng Hùng Phát'), findsWidgets);
     expect(find.text('HP'), findsOneWidget);
+    expect(find.text('Nhà thầu · Xem hồ sơ cá nhân'), findsOneWidget);
+    expect(find.text('ẢNH & THƯƠNG HIỆU'), findsOneWidget);
     expect(find.text('Logo trên ảnh'), findsOneWidget);
     expect(find.text('Thay bằng logo công ty bạn'), findsOneWidget);
     expect(find.text('Chia sẻ hồ sơ năng lực'), findsOneWidget);
     expect(find.text('Lưới căn khung'), findsOneWidget);
     expect(find.text('Lưu ảnh vào máy'), findsOneWidget);
     expect(
-      find.text('Lưu ảnh nhật ký vào thư viện ảnh (album Vua Thầu)'),
-      findsOneWidget,
+      tester.getTopLeft(find.text('Lưới căn khung')).dy,
+      lessThan(tester.getTopLeft(find.text('Lưu ảnh vào máy')).dy),
     );
+    expect(find.text('KHÁC'), findsOneWidget);
     expect(find.text('Hỗ trợ & góp ý'), findsOneWidget);
-    expect(find.text('Hồ sơ công ty'), findsOneWidget);
+    expect(find.text('Hồ sơ công ty'), findsNothing);
     expect(find.text('Đăng xuất'), findsOneWidget);
     expect(find.text('Xoá tài khoản'), findsOneWidget);
     expect(find.textContaining('Vua Thầu Map · phiên bản'), findsOneWidget);
@@ -76,9 +79,10 @@ void main() {
     await h.open(tester, withFeedback: false);
 
     expect(find.text('Hỗ trợ & góp ý'), findsNothing);
+    expect(find.text('KHÁC'), findsNothing);
   });
 
-  testWidgets('mở Logo trên ảnh và Hồ sơ công ty, quay lại thì tải lại', (
+  testWidgets('mở Logo trên ảnh và hồ sơ cá nhân, quay lại thì tải lại', (
     tester,
   ) async {
     final h = _Harness();
@@ -89,7 +93,7 @@ void main() {
     expect(h.pushed, ['/nt/logo']);
     await popStub(tester);
 
-    await tester.tap(find.text('Hồ sơ công ty'));
+    await tester.tap(find.text('Nhà thầu · Xem hồ sơ cá nhân'));
     await tester.pumpAndSettle();
     expect(h.pushed.last, '/nt/profile');
     await popStub(tester);

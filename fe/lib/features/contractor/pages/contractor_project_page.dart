@@ -2,19 +2,23 @@ import 'dart:async';
 
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_project_controller.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/log_item.dart';
 import 'package:buildmap/features/contractor/widgets/log_viewer.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/project_detail_bar.dart';
 import 'package:buildmap/features/contractor/widgets/project_detail_body.dart';
 import 'package:buildmap/features/contractor/widgets/project_icons.dart';
 import 'package:buildmap/features/contractor/widgets/project_menu.dart';
+import 'package:buildmap/shared/layout/app_cover_page.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
-import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_photo.dart';
+import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -151,8 +155,9 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
     if (!opened && mounted) showAppSnackBar(context, 'Không mở được video.');
   }
 
-  void _onOpen(List<NtMedia> media, int start, DateTime? takenAt) {
+  void _onOpen(List<NtMedia> media, int start, NtLog? log) {
     final name = _controller.detail?.project.name ?? '';
+    final takenAt = log?.takenAt;
     unawaited(
       showLogViewer(
         context,
@@ -163,6 +168,14 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
           name,
           if (takenAt != null) logDay(takenAt),
         ].where((x) => x.isNotEmpty).join(' · '),
+        info: switch (log) {
+          final l? => LogViewerInfo(
+            gps: l.hasGps,
+            when: ntReviewClock(l.takenAt),
+            place: l.address,
+          ),
+          null => null,
+        },
       ),
     );
   }
@@ -172,40 +185,49 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
     listenable: _controller,
     builder: (context, _) {
       final detail = _controller.detail;
-      final project = detail?.project;
-      return AppPage(
-        title: project?.name ?? 'Dự án',
-        subtitle: project == null || project.address.isEmpty
-            ? null
-            : project.address,
+      if (detail == null) {
+        return AppPage(
+          title: 'Dự án',
+          body: _controller.loading
+              ? const AppLoading()
+              : AppEmptyState.error(
+                  _controller.loadError,
+                  onRetry: _controller.load,
+                ),
+        );
+      }
+      final project = detail.project;
+      return AppCoverPage(
+        title: project.name,
+        subtitle: project.address.isEmpty ? null : project.address,
+        cover: AppPhoto(
+          source: _controller.cover(project),
+          label: 'Ảnh bìa ${project.name}',
+        ),
+        badge: AppPill(
+          statusLabel(project.status),
+          tone: project.isDone ? AppStatusTone.ok : AppStatusTone.done,
+          solid: true,
+        ),
         actions: [
-          if (project != null) ...[
-            AppIconButton(
-              icon: ProjectIcons.share,
-              label: 'Chia sẻ dự án ${project.name}',
-              onPressed: _onShare,
-            ),
-            AppIconButton(
-              icon: ProjectIcons.more,
-              label: 'Thêm tùy chọn dự án ${project.name}',
-              onPressed: _controller.busy ? null : _onMore,
-            ),
-          ],
+          AppCoverButton(
+            icon: ProjectIcons.share,
+            label: 'Chia sẻ dự án ${project.name}',
+            onPressed: _onShare,
+          ),
+          AppCoverButton(
+            icon: ProjectIcons.more,
+            label: 'Thêm tùy chọn dự án ${project.name}',
+            onPressed: _controller.busy ? null : _onMore,
+          ),
         ],
-        bottom: project == null
-            ? null
-            : ProjectDetailBar(
-                done: project.isDone,
-                onShare: _onShare,
-                onCapture: _onCapture,
-              ),
+        bottom: ProjectDetailBar(
+          done: project.isDone,
+          onShare: _onShare,
+          onCapture: _onCapture,
+        ),
         body: _controller.loading
             ? const AppLoading()
-            : detail == null
-            ? AppEmptyState.error(
-                _controller.loadError,
-                onRetry: _controller.load,
-              )
             : RefreshIndicator(
                 onRefresh: _controller.load,
                 color: AppColors.of(context).primary,

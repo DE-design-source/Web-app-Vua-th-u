@@ -88,8 +88,8 @@ test('ranh giới kiến trúc', () => {
 });
 test('sinh token', () => {
   const out = renderTokens(loadTokens());
-  assert.match(out, /brand: Color\(0xFF002463\)/);
-  assert.match(out, /overlay: Color\(0x73000000\)/);
+  assert.match(out, /brand: Color\(0xFF102C5E\)/);
+  assert.match(out, /overlay: Color\(0x730B2340\)/);
   assert.throws(() => renderTokens({ ...loadTokens(), color: { a: { light: 'red' } } }));
 });
 test('đọc dependency trong pubspec', () => {

@@ -64,7 +64,7 @@ void main() {
   ) async {
     await _open(tester, FakeAuthRepository());
     expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
-    expect(find.text('+84 '), findsOneWidget);
+    expect(find.text('+84'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Cộng tác viên'), findsNothing);
     expect(

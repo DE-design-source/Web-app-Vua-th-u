@@ -8,29 +8,28 @@ import 'package:buildmap/features/contractor/widgets/explore_photos.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Một tin thi công: công ty, bao lâu trước, khoảng cách, dự án, ảnh, Xem hồ sơ / Gọi / Zalo.
+/// Một tin thi công: công ty, loại · vai trò · bao lâu trước · khoảng cách, ghi chú, ảnh, Xem hồ sơ / Liên hệ.
 class ExploreCard extends StatelessWidget {
   const ExploreCard({
     super.key,
     required this.item,
-    required this.photoUrls,
+    required this.photoUrl,
     required this.now,
     required this.onPortfolio,
-    required this.onCall,
-    required this.onZalo,
+    required this.onContact,
   });
 
   final NtExploreItem item;
-  final List<String> photoUrls;
+
+  /// Link ảnh đầu tiên; rỗng khi tin không có ảnh.
+  final String photoUrl;
   final DateTime now;
   final VoidCallback onPortfolio;
-  final VoidCallback onCall;
-  final VoidCallback onZalo;
+  final VoidCallback onContact;
 
   @override
   Widget build(BuildContext context) {
@@ -43,100 +42,109 @@ class ExploreCard extends StatelessWidget {
       if (km != null) formatDistance(km * 1000),
     ].join(' · ');
     final canContact = item.phone.isNotEmpty && !item.mine;
+    const inset = EdgeInsets.symmetric(horizontal: AppSpace.s3);
     return AppCard(
+      padded: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpace.s3,
         children: [
-          Row(
-            spacing: AppSpace.s3,
-            children: [
-              AccountInitials(initials(item.company)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      spacing: AppSpace.s1,
-                      children: [
-                        Flexible(
-                          child: AppText(
-                            item.company,
-                            strong: true,
-                            maxLines: 1,
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.s3),
+            child: Row(
+              spacing: AppSpace.s3,
+              children: [
+                AccountInitials(initials(item.company)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        spacing: AppSpace.s1,
+                        children: [
+                          Flexible(
+                            child: AppText(
+                              item.company,
+                              bold: true,
+                              maxLines: 1,
+                            ),
                           ),
-                        ),
-                        if (item.verified)
-                          Icon(
-                            AccountIcons.verified,
-                            size: AppFont.lg,
-                            color: c.primary,
-                            semanticLabel: 'Đã xác minh',
-                          ),
-                      ],
-                    ),
-                    AppText(
-                      meta,
-                      size: AppTextSize.caption,
-                      tone: AppTone.muted,
-                      maxLines: 1,
-                    ),
-                  ],
-                ),
-              ),
-              if (item.mine) const AppPill('Của bạn', tone: AppStatusTone.warn),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpace.s1,
-            children: [
-              AppText(item.project, strong: true),
-              if (item.address.isNotEmpty)
-                Row(
-                  spacing: AppSpace.s1,
-                  children: [
-                    Icon(AppIcons.place, size: AppFont.md, color: c.textMuted),
-                    Expanded(
-                      child: AppText(
-                        item.address,
-                        size: AppTextSize.small,
+                          if (item.verified)
+                            Icon(
+                              AccountIcons.verified,
+                              size: AppFont.md,
+                              color: c.primary,
+                              semanticLabel: 'Đã xác minh',
+                            ),
+                        ],
+                      ),
+                      AppText(
+                        meta,
+                        size: AppTextSize.caption,
                         tone: AppTone.muted,
                         maxLines: 1,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              if (item.note.isNotEmpty) AppText(item.note, maxLines: 3),
-            ],
+                if (item.mine)
+                  const AppPill('Của bạn', tone: AppStatusTone.warn),
+              ],
+            ),
           ),
-          ExplorePhotos(urls: photoUrls, total: item.photoCount),
-          Row(
-            spacing: AppSpace.s2,
-            children: [
-              Expanded(
-                child: AppButton(
-                  label: 'Xem hồ sơ',
-                  icon: AccountIcons.portfolio,
-                  variant: AppButtonVariant.brand,
-                  onPressed: item.portfolio.isEmpty ? null : onPortfolio,
-                ),
+          Padding(
+            padding: inset,
+            child: AppText(item.project, strong: true, maxLines: 1),
+          ),
+          if (item.address.isNotEmpty)
+            Padding(
+              padding: inset,
+              child: AppText(
+                item.address,
+                size: AppTextSize.small,
+                tone: AppTone.muted,
+                maxLines: 1,
               ),
-              if (canContact) ...[
-                AppIconButton(
-                  icon: AccountIcons.call,
-                  label: 'Gọi ${item.company}',
-                  color: c.primary,
-                  onPressed: onCall,
+            ),
+          if (item.note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s3,
+                AppSpace.s1,
+                AppSpace.s3,
+                0,
+              ),
+              child: AppText(item.note, maxLines: 3),
+            ),
+          const SizedBox(height: AppSpace.s3),
+          ExplorePhotos(
+            url: photoUrl,
+            total: item.photoCount,
+            hasGps: item.lat != null && item.lng != null,
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.s2),
+            child: Row(
+              spacing: AppSpace.s2,
+              children: [
+                Expanded(
+                  child: AppButton(
+                    label: 'Xem hồ sơ',
+                    variant: AppButtonVariant.ghost,
+                    onPressed: item.portfolio.isEmpty ? null : onPortfolio,
+                  ),
                 ),
-                AppIconButton(
-                  icon: AccountIcons.chat,
-                  label: 'Nhắn Zalo ${item.company}',
-                  color: c.primary,
-                  onPressed: onZalo,
+                Expanded(
+                  child: canContact
+                      ? AppButton(
+                          label: 'Liên hệ',
+                          icon: AccountIcons.call,
+                          variant: AppButtonVariant.accent,
+                          onPressed: onContact,
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ],
-            ],
+            ),
           ),
         ],
       ),

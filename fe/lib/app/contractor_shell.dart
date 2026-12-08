@@ -11,7 +11,8 @@ import 'package:buildmap/shared/layout/app_shell.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Bốn tab của nhà thầu (Trang chủ, Dự án, Khám phá, Tài khoản), nút chụp hình ở giữa.
+/// Bốn tab của nhà thầu (Trang chủ, Dự án, Khám phá, Bản đồ), nút chụp hình ở giữa;
+/// Tài khoản & cài đặt mở từ nút tròn ở đầu Trang chủ.
 /// Lần đầu vào app (mỗi lần mở app) tự mở máy ảnh để tạo thói quen chụp nhật ký mỗi ngày.
 /// Một tab có thay đổi (tạo, nhận dự án, chụp nhật ký...) thì mọi tab tải lại, giữ bộ lọc.
 class ContractorShell extends StatefulWidget {
@@ -79,6 +80,23 @@ class _ContractorShellState extends State<ContractorShell> {
   void _onFeedback() =>
       unawaited(openFeedbackSheet(context, widget.deps.feedback));
 
+  void _onAccount() {
+    final deps = widget.deps;
+    unawaited(
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ContractorAccountPage(
+            repo: deps.contractor,
+            session: deps.session,
+            settings: deps.contractorSettings,
+            onFeedback: _onFeedback,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _lazy(int index, Widget Function() page) =>
       _opened.contains(index) ? page() : const SizedBox.shrink();
 
@@ -88,7 +106,7 @@ class _ContractorShellState extends State<ContractorShell> {
     return AppShell(
       index: _index,
       onChanged: _onTab,
-      centerLabel: 'Chụp hình',
+      centerLabel: 'Chụp ảnh',
       centerIcon: AppIcons.camera,
       onCenter: () => unawaited(_onCapture()),
       tabs: [
@@ -102,6 +120,7 @@ class _ContractorShellState extends State<ContractorShell> {
             onOpenProjects: () => _onTab(1),
             refresh: _refresh,
             onChanged: _onChanged,
+            onOpenAccount: _onAccount,
           ),
         ),
         AppTab(
@@ -119,8 +138,8 @@ class _ContractorShellState extends State<ContractorShell> {
         ),
         AppTab(
           label: 'Khám phá',
-          icon: AppIcons.map,
-          activeIcon: AppIcons.mapActive,
+          icon: AppIcons.explore,
+          activeIcon: AppIcons.exploreActive,
           page: _lazy(
             2,
             () => ContractorExplorePage(
@@ -131,16 +150,16 @@ class _ContractorShellState extends State<ContractorShell> {
           ),
         ),
         AppTab(
-          label: 'Tài khoản',
-          icon: AppIcons.account,
-          activeIcon: AppIcons.accountActive,
+          label: 'Bản đồ',
+          icon: AppIcons.map,
+          activeIcon: AppIcons.mapActive,
           page: _lazy(
             3,
-            () => ContractorAccountPage(
+            () => ContractorExplorePage(
               repo: deps.contractor,
-              session: deps.session,
-              settings: deps.contractorSettings,
-              onFeedback: _onFeedback,
+              location: deps.location,
+              refresh: _refresh,
+              initialMap: true,
             ),
           ),
         ),

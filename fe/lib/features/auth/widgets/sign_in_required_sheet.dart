@@ -23,7 +23,16 @@ class SignInRequiredSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s3,
       children: [
-        const Center(child: AppIconBox(AppIcons.camera, highlighted: true)),
+        const Padding(
+          padding: EdgeInsets.only(top: AppSpace.s4, bottom: AppSpace.s1),
+          child: Center(
+            child: AppIconBox(
+              AppIcons.camera,
+              highlighted: true,
+              badge: AppIcons.lock,
+            ),
+          ),
+        ),
         const AppText(
           'Bạn phải đăng nhập để thực hiện tính năng này',
           size: AppTextSize.title,
@@ -31,7 +40,7 @@ class SignInRequiredSheet extends StatelessWidget {
           align: TextAlign.center,
         ),
         const AppText(
-          'Chỉ mất 30 giây với số điện thoại. Ảnh và hồ sơ của bạn sẽ được '
+          'Chỉ mất 30 giây với số điện thoại. Ảnh và dự án của bạn sẽ được '
           'lưu lại an toàn.',
           tone: AppTone.muted,
           align: TextAlign.center,
@@ -46,7 +55,13 @@ class SignInRequiredSheet extends StatelessWidget {
                   spacing: AppSpace.s2,
                   children: [
                     Icon(AppIcons.done, size: AppSize.icon, color: c.success),
-                    Expanded(child: AppText(perk, size: AppTextSize.small)),
+                    Expanded(
+                      child: AppText(
+                        perk,
+                        size: AppTextSize.small,
+                        strong: true,
+                      ),
+                    ),
                   ],
                 ),
             ],
@@ -61,11 +76,10 @@ class SignInRequiredSheet extends StatelessWidget {
           variant: AppButtonVariant.secondary,
           onPressed: () => Navigator.pop(context, true),
         ),
-        Center(
-          child: AppLinkButton(
-            label: 'Để sau',
-            onPressed: () => Navigator.pop(context, false),
-          ),
+        AppButton(
+          label: 'Để sau',
+          variant: AppButtonVariant.ghost,
+          onPressed: () => Navigator.pop(context, false),
         ),
       ],
     );

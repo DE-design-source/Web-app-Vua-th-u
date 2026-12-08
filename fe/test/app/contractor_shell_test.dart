@@ -21,6 +21,9 @@ FakeServer contractorServer() => FakeServer()
   ..on('GET /nt/explore', {
     'items': [ntExploreJson()],
   })
+  ..on('GET /nt/projects', {
+    'rows': [ntProjectJson()],
+  })
   ..on('GET /feedback/ask', {'ask': false, 'photos': 0});
 
 /// Mở app với phiên nhà thầu đã lưu; [autoCapture] bật tự mở máy ảnh lần đầu.
@@ -91,10 +94,10 @@ void main() {
     expect(find.byType(ContractorHomePage), findsOneWidget);
   });
 
-  testWidgets('Chụp hình xong: tải lại Trang chủ', (tester) async {
+  testWidgets('Chụp ảnh xong: tải lại Trang chủ', (tester) async {
     final server = contractorServer();
     await openContractorApp(tester, server);
-    await tester.tap(find.text('Chụp hình'));
+    await tester.tap(find.text('Chụp ảnh'));
     await _pumpCamera(tester);
     expect(find.byType(ContractorCapturePage), findsOneWidget);
     final before = _count(server, 'GET /nt/home');
@@ -103,9 +106,7 @@ void main() {
     expect(_count(server, 'GET /nt/home'), greaterThan(before));
   });
 
-  testWidgets('bấm Chụp hình hai lần liền: chỉ mở một màn chụp', (
-    tester,
-  ) async {
+  testWidgets('bấm Chụp ảnh hai lần liền: chỉ mở một màn chụp', (tester) async {
     await openContractorApp(tester, contractorServer());
     final shell = tester.widget<AppShell>(find.byType(AppShell));
     shell.onCenter();
@@ -136,7 +137,7 @@ void main() {
   testWidgets('đóng máy ảnh khi chưa gửi: không tải lại', (tester) async {
     final server = contractorServer();
     await openContractorApp(tester, server);
-    await tester.tap(find.text('Chụp hình'));
+    await tester.tap(find.text('Chụp ảnh'));
     await _pumpCamera(tester);
     final before = _count(server, 'GET /nt/home');
     _closeCamera(tester);
@@ -156,10 +157,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ContractorExplorePage), findsOneWidget);
     expect(server.calls, contains('GET /nt/explore'));
-    await tester.tap(_tab('Tài khoản'));
+    await tester.tap(_tab('Bản đồ'));
+    await tester.pumpAndSettle();
+    final map = tester.widget<ContractorExplorePage>(
+      find.byType(ContractorExplorePage),
+    );
+    expect(map.initialMap, isTrue);
+    expect(find.text('Dự án của bạn trên bản đồ'), findsOneWidget);
+    expect(server.calls, contains('GET /nt/projects'));
+    expect(find.byType(ContractorAccountPage), findsNothing);
+  });
+
+  testWidgets('nút Tài khoản & cài đặt ở Trang chủ mở trang Cài đặt', (
+    tester,
+  ) async {
+    await openContractorApp(tester, contractorServer());
+    await tester.tap(find.byTooltip('Tài khoản & cài đặt'));
     await tester.pumpAndSettle();
     expect(find.byType(ContractorAccountPage), findsOneWidget);
-    expect(find.text('Cài đặt'), findsWidgets);
+    expect(find.text('Cài đặt hồ sơ'), findsWidgets);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ContractorAccountPage), findsNothing);
+    expect(find.byType(ContractorHomePage), findsOneWidget);
   });
 
   testWidgets('bấm lại tab đang mở: tải lại', (tester) async {
@@ -219,7 +239,7 @@ void main() {
     testWidgets('các tab không tràn ở 360, cỡ chữ $scale', (tester) async {
       await openContractorApp(tester, contractorServer(), textScale: scale);
       expect(tester.takeException(), isNull);
-      for (final tab in ['Dự án', 'Khám phá', 'Tài khoản', 'Trang chủ']) {
+      for (final tab in ['Dự án', 'Khám phá', 'Bản đồ', 'Trang chủ']) {
         await tester.tap(_tab(tab));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: tab);

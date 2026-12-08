@@ -18,6 +18,7 @@ Future<List<Uri>> _open(
   bool settle = true,
   List<String>? pushed,
   Listenable? refresh,
+  bool initialMap = false,
 }) async {
   final opened = <Uri>[];
   await pumpHomePage(
@@ -27,6 +28,7 @@ Future<List<Uri>> _open(
       location: const FakeLocationService(),
       tileUrl: '',
       refresh: refresh,
+      initialMap: initialMap,
       open: (uri) async {
         opened.add(uri);
         return true;
@@ -46,27 +48,40 @@ void main() {
     await _open(tester, repo);
 
     expect(find.text('Khám phá'), findsOneWidget);
-    for (final label in ['Tất cả', 'Gần tôi', 'Đã xác minh']) {
+    expect(find.text('Hoạt động gần bạn'), findsOneWidget);
+    expect(find.text('Tìm thợ hồ, điện nước, sơn…'), findsOneWidget);
+    for (final label in ['Tất cả', 'Tổ đội', 'Thầu phụ']) {
       expect(find.text(label), findsOneWidget);
     }
+    expect(find.text('Đang hoạt động gần bạn'), findsOneWidget);
+    expect(find.text('Xem bản đồ'), findsOneWidget);
     expect(find.text('Hùng Phát'), findsOneWidget);
     expect(find.textContaining('Tổng thầu · '), findsOneWidget);
     expect(find.textContaining('2,4 km'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
     expect(find.text('Đổ bê tông sàn tầng 2'), findsOneWidget);
     expect(find.text('+2'), findsOneWidget);
+    expect(find.text('Nhật ký có GPS'), findsOneWidget);
     expect(find.text('Xem hồ sơ'), findsOneWidget);
-    expect(find.byTooltip('Gọi Hùng Phát'), findsOneWidget);
+    expect(find.text('Liên hệ'), findsOneWidget);
   });
 
-  testWidgets('Xem hồ sơ, Gọi, Zalo mở link ngoài', (tester) async {
+  testWidgets('Xem hồ sơ; Liên hệ chọn Gọi hoặc Zalo mở link ngoài', (
+    tester,
+  ) async {
     final repo = FakeContractorRepository();
     final opened = await _open(tester, repo);
 
     await tester.tap(find.text('Xem hồ sơ'));
-    await tester.tap(find.byTooltip('Gọi Hùng Phát'));
-    await tester.tap(find.byTooltip('Nhắn Zalo Hùng Phát'));
-    await tester.pump();
+    await tester.tap(find.text('Liên hệ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Liên hệ Hùng Phát'), findsOneWidget);
+    await tester.tap(find.text('Gọi điện'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liên hệ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nhắn Zalo'));
+    await tester.pumpAndSettle();
 
     expect(opened.map((u) => u.toString()), [
       'http://test/nt/9-abc',
@@ -75,13 +90,13 @@ void main() {
     ]);
   });
 
-  testWidgets('tin của mình có nhãn, không có Gọi', (tester) async {
+  testWidgets('tin của mình có nhãn, không có Liên hệ', (tester) async {
     final repo = FakeContractorRepository()
       ..exploreData = [NtExploreItem.fromJson(ntExploreJson(mine: true))];
     await _open(tester, repo);
 
     expect(find.text('Của bạn'), findsOneWidget);
-    expect(find.byTooltip('Gọi Hùng Phát'), findsNothing);
+    expect(find.text('Liên hệ'), findsNothing);
   });
 
   testWidgets('đổi bộ lọc tải lại, rỗng thì báo không phù hợp', (tester) async {
@@ -89,10 +104,10 @@ void main() {
     await _open(tester, repo);
     repo.exploreData = [];
 
-    await tester.tap(find.text('Gần tôi'));
+    await tester.tap(find.text('Tổ đội'));
     await tester.pumpAndSettle();
 
-    expect(repo.calls.last, 'explore near');
+    expect(repo.calls.last, 'explore to_doi');
     expect(find.text('Chưa có hoạt động thi công phù hợp'), findsOneWidget);
   });
 
@@ -143,7 +158,7 @@ void main() {
     await _open(tester, repo);
     repo.nextError = const ApiException('Mất mạng');
 
-    await tester.tap(find.text('Gần tôi'));
+    await tester.tap(find.text('Tổ đội'));
     await tester.pumpAndSettle();
 
     expect(find.text('Mất mạng'), findsOneWidget);
@@ -156,9 +171,7 @@ void main() {
     final repo = FakeContractorRepository();
     final pushed = <String>[];
     await _open(tester, repo, pushed: pushed);
-    expect(find.text('Tin mới'), findsOneWidget);
-
-    await tester.tap(find.text('Bản đồ'));
+    await tester.tap(find.text('Xem bản đồ'));
     await tester.pumpAndSettle();
 
     expect(repo.calls, contains('projects'));
@@ -170,7 +183,7 @@ void main() {
     expect(pushed, ['/nt/projects/5']);
 
     await popStub(tester);
-    await tester.tap(find.text('Tin mới'));
+    await tester.tap(find.text('Xem tin mới'));
     await tester.pumpAndSettle();
     expect(find.text('Hùng Phát'), findsOneWidget);
   });
@@ -180,7 +193,7 @@ void main() {
     await _open(tester, repo);
     repo.nextError = const ApiException('Mất mạng');
 
-    await tester.tap(find.text('Bản đồ'));
+    await tester.tap(find.text('Xem bản đồ'));
     await tester.pumpAndSettle();
     expect(find.text('Mất mạng'), findsOneWidget);
 
@@ -194,7 +207,7 @@ void main() {
     final refresh = ValueNotifier<int>(0);
     addTearDown(refresh.dispose);
     await _open(tester, repo, refresh: refresh);
-    await tester.tap(find.text('Bản đồ'));
+    await tester.tap(find.text('Xem bản đồ'));
     await tester.pumpAndSettle();
     repo.calls.clear();
 
@@ -202,5 +215,58 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.calls, unorderedEquals(['explore all', 'projects']));
+  });
+
+  testWidgets('chip < 10 km lọc gần tôi', (tester) async {
+    final repo = FakeContractorRepository();
+    await _open(tester, repo);
+
+    await tester.dragUntilVisible(
+      find.text('< 10 km'),
+      find.byWidgetPredicate(
+        (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+      ),
+      const Offset(-200, 0),
+    );
+    await tester.ensureVisible(find.text('< 10 km'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('< 10 km'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls.last, 'explore near');
+  });
+
+  testWidgets('bấm Tìm thì tải ngay theo từ khoá', (tester) async {
+    final repo = FakeContractorRepository();
+    await _open(tester, repo);
+
+    await tester.enterText(find.byType(TextField), 'sơn');
+    await tester.tap(find.byTooltip('Tìm'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls.last, 'explore all sơn');
+  });
+
+  testWidgets('tin không có GPS thì không có nhãn GPS', (tester) async {
+    final json = ntExploreJson()
+      ..remove('lat')
+      ..remove('lng');
+    final repo = FakeContractorRepository()
+      ..exploreData = [NtExploreItem.fromJson(json)];
+    await _open(tester, repo);
+
+    expect(find.text('Hùng Phát'), findsOneWidget);
+    expect(find.text('Nhật ký có GPS'), findsNothing);
+  });
+
+  testWidgets('mở sẵn bản đồ, Xem tin mới quay về danh sách', (tester) async {
+    final repo = FakeContractorRepository();
+    await _open(tester, repo, initialMap: true);
+
+    expect(find.bySemanticsLabel('Mở dự án Nhà phố Hải Châu'), findsOneWidget);
+    await tester.tap(find.text('Xem tin mới'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hùng Phát'), findsOneWidget);
   });
 }

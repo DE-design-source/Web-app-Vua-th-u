@@ -22,6 +22,7 @@ class ContractorExplorePage extends StatefulWidget {
     this.open = openExternalUrl,
     this.refresh,
     this.tileUrl = Env.mapTileUrl,
+    this.initialMap = false,
   });
 
   final ContractorRepository repo;
@@ -34,20 +35,29 @@ class ContractorExplorePage extends StatefulWidget {
   /// Rỗng thì không tải ô bản đồ (dùng trong test).
   final String tileUrl;
 
+  /// Mở sẵn "Bản đồ" (tab Bản đồ) thay cho "Tin mới".
+  final bool initialMap;
+
   @override
   State<ContractorExplorePage> createState() => _ContractorExplorePageState();
 }
 
 class _ContractorExplorePageState extends State<ContractorExplorePage> {
   late final ContractorExploreController _controller =
-      ContractorExploreController(widget.repo, widget.location);
+      ContractorExploreController(
+        widget.repo,
+        widget.location,
+        showMap: widget.initialMap,
+      );
   final TextEditingController _query = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     widget.refresh?.addListener(_onRefresh);
+    _query.addListener(_onQuery);
     unawaited(_controller.load());
+    if (widget.initialMap) unawaited(_controller.loadMap());
   }
 
   @override
@@ -68,6 +78,10 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
 
   void _onRefresh() => unawaited(_controller.refresh());
 
+  void _onQuery() {
+    if (_query.text != _controller.query) _controller.search(_query.text);
+  }
+
   void _onOpenProject(NtProject project) => unawaited(_openProject(project.id));
 
   Future<void> _openProject(int id) async {
@@ -84,40 +98,33 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
 
   @override
   Widget build(BuildContext context) => AppPage(
-    title: 'Khám phá',
-    subtitle: 'Nhà thầu đang thi công gần đây',
+    title: widget.initialMap ? 'Bản đồ' : 'Khám phá',
+    subtitle: widget.initialMap
+        ? 'Dự án của bạn trên bản đồ'
+        : 'Hoạt động gần bạn',
     showLogo: true,
+    band: true,
     body: ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
         final controller = _controller;
-        return Column(
+        return IndexedStack(
+          index: controller.showMap ? 1 : 0,
           children: [
-            ExploreModeBar(
-              showMap: controller.showMap,
-              onChanged: controller.setMap,
+            ExplorePanel(
+              controller: controller,
+              query: _query,
+              repo: widget.repo,
+              onOpen: _onOpen,
             ),
-            Expanded(
-              child: IndexedStack(
-                index: controller.showMap ? 1 : 0,
-                children: [
-                  ExplorePanel(
-                    controller: controller,
-                    query: _query,
-                    repo: widget.repo,
-                    onOpen: _onOpen,
-                  ),
-                  if (controller.showMap || controller.mapLoaded)
-                    ExploreMap(
-                      controller: controller,
-                      tileUrl: widget.tileUrl,
-                      onOpen: _onOpenProject,
-                    )
-                  else
-                    const SizedBox.shrink(),
-                ],
-              ),
-            ),
+            if (controller.showMap || controller.mapLoaded)
+              ExploreMap(
+                controller: controller,
+                tileUrl: widget.tileUrl,
+                onOpen: _onOpenProject,
+              )
+            else
+              const SizedBox.shrink(),
           ],
         );
       },

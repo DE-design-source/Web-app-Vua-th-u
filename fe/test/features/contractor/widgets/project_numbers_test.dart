@@ -63,6 +63,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('12.500 ảnh · 1.100 ngày'), findsOneWidget);
+    expect(find.text('12.500 ảnh'), findsOneWidget);
+    expect(find.text('Phường Hải Châu · 1.100 ngày'), findsOneWidget);
   });
 }

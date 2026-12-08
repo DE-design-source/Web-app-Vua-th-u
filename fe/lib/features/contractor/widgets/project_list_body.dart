@@ -22,12 +22,16 @@ class ProjectListBody extends StatelessWidget {
     required this.onOpen,
     required this.onCreate,
     required this.onShoot,
+    this.onShare,
   });
 
   final ContractorProjectsController controller;
   final ValueChanged<NtProject> onOpen;
   final VoidCallback onCreate;
   final ValueChanged<NtSite> onShoot;
+
+  /// Nút "Chia sẻ" của thẻ công ty; null thì khoá.
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +52,8 @@ class ProjectListBody extends StatelessWidget {
           regions: controller.regions,
           projects: controller.totalProjects,
           logs: controller.totalLogs,
+          verified: controller.home?.profile.verified ?? false,
+          onShare: onShare,
         ),
         const SizedBox(height: AppSpace.s4),
         Wrap(

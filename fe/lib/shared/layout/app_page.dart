@@ -13,12 +13,13 @@ class AppPage extends StatelessWidget {
     this.actions = const [],
     this.floating,
     this.bottom,
+    this.band = false,
   });
 
   final String title;
   final String? subtitle;
 
-  /// Trang gốc của tab: logo nhỏ phía trên tiêu đề, không có nút quay lại.
+  /// Trang gốc của tab: icon app vuông bên trái tiêu đề, không có nút quay lại.
   final bool showLogo;
   final Widget body;
   final List<Widget> actions;
@@ -27,28 +28,42 @@ class AppPage extends StatelessWidget {
   /// Thanh nút cố định dưới trang.
   final Widget? bottom;
 
+  /// Dải xanh nối dài đầu trang để thẻ đầu tiên của nội dung đè lên.
+  final bool band;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final back =
+        !showLogo && (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppSize.header + AppSpace.s3,
         automaticallyImplyLeading: !showLogo,
-        titleSpacing: showLogo ? AppSpace.s4 : 0,
-        flexibleSpace: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [c.brandStrong, c.brand, c.brandSoft],
-            ),
-          ),
-        ),
+        titleSpacing: back ? 0 : AppSpace.s4,
+        flexibleSpace: _Gradient(colors: c),
         title: _Title(title: title, subtitle: subtitle, showLogo: showLogo),
         actions: [
           ...actions,
           const SizedBox(width: AppSpace.s2),
         ],
       ),
-      body: SafeArea(child: body),
+      body: SafeArea(
+        child: band
+            ? Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: AppSpace.s12,
+                    child: _Gradient(colors: c),
+                  ),
+                  Positioned.fill(child: body),
+                ],
+              )
+            : body,
+      ),
       floatingActionButton: floating,
       bottomNavigationBar: bottom == null
           ? null
@@ -68,6 +83,23 @@ class AppPage extends StatelessWidget {
   }
 }
 
+class _Gradient extends StatelessWidget {
+  const _Gradient({required this.colors});
+
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [colors.brandStrong, colors.brand, colors.brandSoft],
+        ),
+      ),
+    );
+  }
+}
+
 class _Title extends StatelessWidget {
   const _Title({
     required this.title,
@@ -82,19 +114,13 @@ class _Title extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sub = subtitle;
-    return Column(
+    final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showLogo)
-          Image.asset(
-            'assets/images/logo_vuathau.png',
-            height: AppFont.lg,
-            semanticLabel: 'Vua Thầu',
-          ),
         AppText(
           title,
-          size: showLogo ? AppTextSize.title : AppTextSize.large,
+          size: AppTextSize.large,
           tone: AppTone.onBrand,
           bold: true,
           maxLines: 1,
@@ -106,6 +132,22 @@ class _Title extends StatelessWidget {
             tone: AppTone.onBrandMuted,
             maxLines: 1,
           ),
+      ],
+    );
+    if (!showLogo) return text;
+    return Row(
+      spacing: AppSpace.s3,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: Image.asset(
+            'assets/images/app_icon.png',
+            width: AppSize.iconLg,
+            height: AppSize.iconLg,
+            semanticLabel: 'Vua Thầu Map',
+          ),
+        ),
+        Flexible(child: text),
       ],
     );
   }

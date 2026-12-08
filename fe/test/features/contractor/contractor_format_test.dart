@@ -28,24 +28,21 @@ void main() {
   test('nhắc cập nhật nhật ký theo ngày Việt Nam', () {
     expect(
       freshness(_project(status: 'hoan_thanh'), _now).label,
-      'Đã hoàn thành',
+      'Đã bàn giao',
     );
     expect(freshness(_project(lastLog: null), _now), isA<NtFreshNoLog>());
     expect(freshness(_project(lastLog: null), _now).label, 'Chưa có nhật ký');
     expect(
       freshness(_project(lastLog: '2026-12-05T06:00:00+07:00'), _now).label,
-      'Đã cập nhật hôm nay',
+      'Cập nhật hôm nay',
     );
-    expect(
-      freshness(_project(), _now).label,
-      'Chưa cập nhật hôm nay · lần cuối hôm qua',
-    );
+    expect(freshness(_project(), _now).label, 'Cập nhật hôm qua');
     final stale = freshness(
       _project(lastLog: '2026-12-01T20:00:00+07:00'),
       _now,
     );
     expect(stale, isA<NtFreshStale>());
-    expect(stale.label, 'Chưa cập nhật hôm nay · lần cuối 4 ngày trước');
+    expect(stale.label, 'Cập nhật 4 ngày trước');
   });
 
   test('nhãn tình trạng', () {

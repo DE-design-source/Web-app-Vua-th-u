@@ -3,7 +3,9 @@ import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_project_page.dart';
 import 'package:buildmap/features/contractor/widgets/log_item.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../contractor_json.dart';
 import '../fake_contractor_repository.dart';
@@ -90,7 +92,20 @@ void main() {
     expect(find.text('Nhật ký trước đây'), findsOneWidget);
     expect(find.text('01/12'), findsOneWidget);
     expect(find.text('Đổ móng'), findsOneWidget);
+    expect(find.byIcon(AppIcons.next), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ảnh bìa tràn viền: tình trạng, tên, địa chỉ, nút trên ảnh', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    expect(find.byTooltip('Quay lại'), findsOneWidget);
+    expect(find.text('Đang thi công'), findsOneWidget);
+    expect(find.text('12 Lê Lợi, Phường Hải Châu, Đà Nẵng'), findsWidgets);
+    expect(find.byTooltip('Chia sẻ dự án Nhà phố Hải Châu'), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
   });
 
   testWidgets('Chia sẻ mở báo cáo nhật ký mới nhất', (tester) async {
@@ -215,13 +230,20 @@ void main() {
     );
   });
 
-  testWidgets('bấm ảnh mở xem ảnh lớn có tên dự án và ngày', (tester) async {
+  testWidgets('bấm ảnh mở xem ảnh lớn: số ảnh, tên dự án, thông tin nhật ký', (
+    tester,
+  ) async {
     await _open(tester);
 
     await tester.tap(find.text('Xem 1 ảnh').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('1 / 1 · Nhà phố Hải Châu · 04/12'), findsOneWidget);
+    expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.text('Nhà phố Hải Châu · 04/12'), findsOneWidget);
+    expect(find.textContaining('04/12/2026 ·'), findsOneWidget);
+    expect(find.byTooltip('Đóng'), findsOneWidget);
+    expect(find.byTooltip('Ảnh trước'), findsNothing);
+    expect(find.byTooltip('Ảnh tiếp theo'), findsNothing);
   });
 
   testWidgets('Xem video mở link đã ký bằng ứng dụng ngoài', (tester) async {

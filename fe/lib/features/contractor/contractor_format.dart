@@ -29,7 +29,7 @@ final class NtFreshDone extends NtFreshness {
   const NtFreshDone();
 
   @override
-  String get label => 'Đã hoàn thành';
+  String get label => 'Đã bàn giao';
 }
 
 /// Chưa có nhật ký nào (cảnh báo).
@@ -45,7 +45,7 @@ final class NtFreshToday extends NtFreshness {
   const NtFreshToday();
 
   @override
-  String get label => 'Đã cập nhật hôm nay';
+  String get label => 'Cập nhật hôm nay';
 }
 
 /// Lần cuối cách đây [days] ngày (cảnh báo).
@@ -55,9 +55,7 @@ final class NtFreshStale extends NtFreshness {
   final int days;
 
   @override
-  String get label =>
-      'Chưa cập nhật hôm nay · lần cuối '
-      '${days == 1 ? 'hôm qua' : '$days ngày trước'}';
+  String get label => 'Cập nhật ${days == 1 ? 'hôm qua' : '$days ngày trước'}';
 }
 
 NtFreshness freshness(NtProject project, DateTime now) {
@@ -84,11 +82,12 @@ const List<(NtStatus?, String)> ntStatusFilters = [
 /// Bộ lọc màn Khám phá: (giá trị gửi máy chủ, nhãn).
 const List<(String, String)> ntExploreFilters = [
   ('all', 'Tất cả'),
-  ('near', 'Gần tôi'),
-  ('verified', 'Đã xác minh'),
-  ('tong_thau', 'Tổng thầu'),
-  ('thau_phu', 'Thầu phụ'),
   ('to_doi', 'Tổ đội'),
+  ('thau_phu', 'Thầu phụ'),
+  ('tong_thau', 'Tổng thầu'),
+  ('verified', 'Đã xác minh'),
+  // Máy chủ lọc "near" trong bán kính 10 km (exploreNearKm).
+  ('near', '< 10 km'),
 ];
 
 /// Loại công trình ở form Đăng dự án.

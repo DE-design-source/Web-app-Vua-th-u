@@ -35,7 +35,7 @@ class _RolePageState extends State<RolePage> {
     step: 1,
     total: 2,
     title: 'Bạn dùng Vua Thầu với vai trò nào?',
-    subtitle: 'Chọn đúng để app hiện đúng tính năng cho bạn.',
+    subtitle: 'Chọn đúng để app hiện đúng tính năng.',
     bottom: AppButton(
       label: 'Tiếp tục',
       onPressed: _role == null ? null : _onNext,

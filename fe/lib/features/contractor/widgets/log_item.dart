@@ -6,6 +6,7 @@ import 'package:buildmap/features/contractor/widgets/log_videos.dart';
 import 'package:buildmap/features/contractor/widgets/project_icons.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
@@ -82,6 +83,11 @@ class LogItem extends StatelessWidget {
                   icon: ProjectIcons.more,
                   label: 'Tùy chọn nhật ký $day',
                   onPressed: onMenu,
+                ),
+                Icon(
+                  AppIcons.next,
+                  size: AppSize.icon,
+                  color: AppColors.of(context).textSubtle,
                 ),
               ],
             ),

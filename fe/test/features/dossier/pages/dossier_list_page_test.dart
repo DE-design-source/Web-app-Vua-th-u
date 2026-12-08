@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
@@ -46,7 +47,11 @@ Map<String, Object?> _summary({
   'money': {...moneyJson, 'approved': approved},
 };
 
-Future<DossierListController> _open(WidgetTester tester, _Repo repo) async {
+Future<DossierListController> _open(
+  WidgetTester tester,
+  _Repo repo, {
+  VoidCallback? onCapture,
+}) async {
   tester.view.physicalSize = const Size(360, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -55,12 +60,15 @@ Future<DossierListController> _open(WidgetTester tester, _Repo repo) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
+      onGenerateRoute: (s) =>
+          MaterialPageRoute<void>(builder: (_) => Text(s.name ?? '')),
       home: DossierListPage(
         controller: controller,
         repository: repo,
         config: AppConfigModel.fromJson(configJson),
         userName: 'Nguyễn Văn A',
         onChanged: () {},
+        onCapture: onCapture,
       ),
     ),
   );
@@ -86,8 +94,15 @@ void main() {
     tester,
   ) async {
     final repo = _Repo(items: []);
-    final controller = await _open(tester, repo);
-    expect(find.text('Chưa có hồ sơ nào'), findsOneWidget);
+    var captures = 0;
+    final controller = await _open(tester, repo, onCapture: () => captures++);
+    expect(find.text('Nộp hồ sơ đầu tiên'), findsOneWidget);
+    expect(
+      find.text('Chụp công trình đang xây (ít nhất 5 ảnh) rồi tải lên.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Chụp ảnh công trình'));
+    expect(captures, 1);
     unawaited(controller.selectTab('todo'));
     await tester.pumpAndSettle();
     expect(find.text('Không có hồ sơ ở mục này'), findsOneWidget);
@@ -107,6 +122,28 @@ void main() {
     expect(find.widgetWithText(AppFilterChip, 'Tất cả'), findsOneWidget);
     expect(find.widgetWithText(AppFilterChip, 'Cần xử lý'), findsOneWidget);
     expect(find.text('Từ chối'), findsNothing);
+  });
+
+  testWidgets('Đang duyệt, Đã duyệt luôn hiện; thẻ tiền mở Lịch sử', (
+    tester,
+  ) async {
+    final repo = _Repo(
+      summaryData: _summary(
+        tabs: [
+          {'key': '', 'label': 'Tất cả', 'count': 1},
+          {'key': 'dang_duyet', 'label': 'Đang duyệt', 'count': 0},
+          {'key': 'da_duyet', 'label': 'Đã duyệt', 'count': 0},
+        ],
+      ),
+    );
+    await _open(tester, repo);
+    expect(find.widgetWithText(AppFilterChip, 'Đang duyệt'), findsOneWidget);
+    expect(find.widgetWithText(AppFilterChip, 'Đã duyệt'), findsOneWidget);
+    expect(find.text('ĐÃ NHẬN'), findsOneWidget);
+    expect(find.byTooltip('Ví'), findsOneWidget);
+    await tester.tap(find.text('Lịch sử →'));
+    await tester.pumpAndSettle();
+    expect(find.text(AppRoutes.income), findsOneWidget);
   });
 
   testWidgets('đủ hồ sơ đã duyệt, không có việc cần làm', (tester) async {

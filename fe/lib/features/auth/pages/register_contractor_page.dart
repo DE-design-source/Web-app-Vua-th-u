@@ -187,7 +187,12 @@ class _ContractorForm extends StatelessWidget {
           error: fields['company'],
           maxLength: 200,
         ),
-        const AppText('Lĩnh vực nhận thầu (chọn nhiều)', strong: true),
+        const Row(
+          children: [
+            Expanded(child: AppText('Lĩnh vực nhận thầu', strong: true)),
+            AppText('Chọn nhiều', size: AppTextSize.small, tone: AppTone.muted),
+          ],
+        ),
         Wrap(
           spacing: AppSpace.s2,
           runSpacing: AppSpace.s2,

@@ -98,14 +98,14 @@ class AppFilterChip extends StatelessWidget {
       child: Material(
         color: selected ? c.text : c.surface,
         shape: StadiumBorder(
-          side: BorderSide(color: selected ? c.text : c.borderStrong),
+          side: BorderSide(color: selected ? c.text : c.border),
         ),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: AppSize.controlSm),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpace.s2,

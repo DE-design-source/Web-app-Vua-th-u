@@ -1,10 +1,12 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
+import 'package:buildmap/features/contractor/contractor_report_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_report_page.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../contractor_json.dart';
 import '../fake_contractor_repository.dart';
 import '../fake_contractor_settings_store.dart';
 import 'home_harness.dart';
@@ -133,7 +135,23 @@ void main() {
     expect(find.text('Không tìm thấy nhật ký'), findsOneWidget);
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('Gửi cho'), findsOneWidget);
+    expect(find.text('GỬI CHO'), findsOneWidget);
     expect(find.byType(ContractorReportPage), findsOneWidget);
+  });
+
+  testWidgets('nhiều ảnh: 4 ảnh nhỏ, ảnh thứ 4 phủ +N', (tester) async {
+    final h = _Harness();
+    h.repo.reportData = NtPublicReport.fromJson({
+      ...ntPublicReportJson(),
+      'photos': [
+        for (var i = 1; i <= 7; i++) '/api/v1/public/bc/70-abc/photos/$i',
+      ],
+    });
+    await h.open(tester);
+
+    expect(find.text('7 ảnh · 1 video'), findsOneWidget);
+    expect(find.text('+2'), findsOneWidget);
+    expect(find.text('LỜI NHẮN'), findsOneWidget);
+    expect(find.text('XEM TRƯỚC BÁO CÁO'), findsOneWidget);
   });
 }

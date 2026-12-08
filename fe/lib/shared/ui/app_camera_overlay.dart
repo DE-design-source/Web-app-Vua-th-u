@@ -3,7 +3,8 @@ import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-TextStyle _onMedia(
+/// Kiểu chữ trắng có bóng, đọc được trên ảnh và khung ngắm.
+TextStyle appOnMediaStyle(
   BuildContext context, {
   double size = AppFont.md,
   FontWeight weight = AppFont.regular,
@@ -63,7 +64,7 @@ class AppCameraModeSwitch extends StatelessWidget {
                     children: [
                       Text(
                         mode,
-                        style: _onMedia(
+                        style: appOnMediaStyle(
                           context,
                           size: AppFont.lg,
                           weight: AppFont.bold,
@@ -88,37 +89,6 @@ class AppCameraModeSwitch extends StatelessWidget {
   }
 }
 
-/// Lớp chữ góc dưới trái khung ngắm: vạch dọc vàng và các dòng thời gian, vị trí.
-class AppCameraStamp extends StatelessWidget {
-  const AppCameraStamp({super.key, required this.lines});
-
-  final List<String> lines;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: Border(
-        left: BorderSide(
-          color: AppColors.of(context).accent,
-          width: AppSpace.s1 - 1,
-        ),
-      ),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.only(left: AppSpace.s3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpace.s2,
-        children: [
-          for (final line in lines)
-            Text(line, style: _onMedia(context, size: AppFont.lg)),
-        ],
-      ),
-    ),
-  );
-}
-
 /// Logo Vua Thầu kèm chữ nhỏ "100% Chân thực" ở góc khung ngắm.
 class AppCameraBrandMark extends StatelessWidget {
   const AppCameraBrandMark({super.key});
@@ -133,7 +103,10 @@ class AppCameraBrandMark extends StatelessWidget {
       spacing: AppSpace.s1,
       children: [
         Image.asset('assets/images/logo_vuathau.png', height: AppSize.icon),
-        Text('100% Chân thực', style: _onMedia(context, size: AppFont.xs)),
+        Text(
+          '100% Chân thực',
+          style: appOnMediaStyle(context, size: AppFont.xs),
+        ),
       ],
     ),
   );
@@ -175,7 +148,7 @@ class AppCameraVideoTile extends StatelessWidget {
               spacing: AppSpace.s1,
               children: [
                 Icon(AppCameraIcons.video, color: c.onBrand),
-                Text(label, style: _onMedia(context, size: AppFont.xs)),
+                Text(label, style: appOnMediaStyle(context, size: AppFont.xs)),
               ],
             ),
           ),
@@ -220,12 +193,19 @@ class AppCameraNotice extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: _onMedia(context, size: AppFont.lg, weight: AppFont.bold),
+            style: appOnMediaStyle(
+              context,
+              size: AppFont.lg,
+              weight: AppFont.bold,
+            ),
           ),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: _onMedia(context, color: AppColors.of(context).onBrandMuted),
+            style: appOnMediaStyle(
+              context,
+              color: AppColors.of(context).onBrandMuted,
+            ),
           ),
           AppButton(
             label: actionLabel,

@@ -46,9 +46,12 @@ class CaptureController extends ChangeNotifier {
   bool get videosFull => videos.length >= maxVideos;
   bool get hasMedia => shots.isNotEmpty || videos.isNotEmpty;
 
-  /// "3/5 ảnh", thêm số video khi có.
+  /// Đã đủ số ảnh tối thiểu để gửi.
+  bool get enough => shots.length >= minPhotos;
+
+  /// "3/5 ảnh", đủ thì "6/5 ảnh ✓"; thêm số video khi có.
   String get countLabel {
-    final photos = '${shots.length}/$minPhotos ảnh';
+    final photos = '${shots.length}/$minPhotos ảnh${enough ? ' ✓' : ''}';
     return videos.isEmpty ? photos : '$photos · ${videos.length} video';
   }
 

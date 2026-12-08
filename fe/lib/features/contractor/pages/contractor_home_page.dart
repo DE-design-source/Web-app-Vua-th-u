@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_home_controller.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/pages/contractor_report_pick_page.dart';
 import 'package:buildmap/features/contractor/widgets/home_body.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
+import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Trang chủ nhà thầu: chụp nhật ký hôm nay, thẻ công ty, công trình của bạn.
@@ -19,6 +22,7 @@ class ContractorHomePage extends StatefulWidget {
     required this.onOpenProjects,
     this.refresh,
     this.onChanged,
+    this.onOpenAccount,
     this.clock = DateTime.now,
   });
 
@@ -36,6 +40,9 @@ class ContractorHomePage extends StatefulWidget {
   /// Báo khung đã có thay đổi (nhận công trình, đăng dự án, sửa trong chi tiết)
   /// để mọi tab tải lại qua [refresh]; không có thì chỉ trang này tải lại.
   final VoidCallback? onChanged;
+
+  /// Nút tròn "Tài khoản & cài đặt" ở đầu trang; không có thì ẩn.
+  final VoidCallback? onOpenAccount;
   final DateTime Function() clock;
 
   @override
@@ -121,10 +128,21 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
   @override
   Widget build(BuildContext context) {
     final now = widget.clock();
+    final onOpenAccount = widget.onOpenAccount;
     return AppPage(
       title: homeGreeting(now),
       subtitle: homeToday(now),
       showLogo: true,
+      band: true,
+      actions: [
+        if (onOpenAccount != null)
+          AppIconButton(
+            icon: AppIcons.account,
+            label: 'Tài khoản & cài đặt',
+            color: AppColors.of(context).onBrand,
+            onPressed: onOpenAccount,
+          ),
+      ],
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) => HomeBody(

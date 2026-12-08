@@ -86,7 +86,7 @@ void main() {
     expect(find.text('Chọn ảnh từ máy'), findsOneWidget);
     expect(find.byTooltip('Chọn ảnh từ máy'), findsOneWidget);
     expect(find.text('0/5 ảnh'), findsOneWidget);
-    expect(find.text('Đã có vị trí ±6 m'), findsOneWidget);
+    expect(find.text('GPS ±6m'), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Xong')),
       isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
@@ -112,7 +112,7 @@ void main() {
     expect(calls, 1);
     expect(find.text('Chưa dùng được máy ảnh'), findsOneWidget);
     expect(find.text('Mở máy ảnh'), findsOneWidget);
-    expect(find.text('Đã có vị trí ±6 m'), findsOneWidget);
+    expect(find.text('GPS ±6m'), findsOneWidget);
     expect(find.byTooltip('Chọn ảnh từ máy'), findsOneWidget);
     await tester.tap(find.text('Mở máy ảnh'));
     await _settle(tester);
@@ -153,7 +153,7 @@ void main() {
     controller.addPicked(_shots(2));
     await _settle(tester);
     expect(find.text('2/5 ảnh'), findsOneWidget);
-    await tester.tap(find.text('Xong'));
+    await tester.tap(find.textContaining('Xong ·'));
     await _settle(tester);
     expect(repository.calls, ['create 2']);
     expect(results, [12]);
@@ -176,7 +176,7 @@ void main() {
     );
     controller.addPicked(_shots(2));
     await _settle(tester);
-    await tester.tap(find.text('Xong'));
+    await tester.tap(find.textContaining('Xong ·'));
     await _settle(tester);
     expect(asked, 1);
     expect(repository.calls, isEmpty);
@@ -195,7 +195,7 @@ void main() {
     );
     controller.addPicked(_shots(2));
     await _settle(tester);
-    await tester.tap(find.text('Xong'));
+    await tester.tap(find.textContaining('Xong ·'));
     await _settle(tester);
     expect(repository.calls, ['create 2']);
     expect(results, [12]);
@@ -223,13 +223,29 @@ void main() {
       maxVideos: 5,
     );
     final lines = captureStampLines(controller, DateTime(2026, 12, 2, 11, 53));
-    expect(lines, ['Thứ Tư, 02 Tháng 12,2026 11:53', 'Chưa có vị trí']);
+    expect(lines, ['Thứ Tư, 02 Tháng 12, 2026 11:53', 'Chưa có vị trí']);
+  });
+
+  test('dòng in lên ảnh: giờ, địa chỉ rồi mới tới toạ độ', () {
+    final controller = CaptureController(
+      repository: FakeDossierRepository(),
+      location: const FakeLocationService(),
+      maxPhotos: 20,
+      minPhotos: 5,
+      maxVideos: 5,
+    )..address = '12 Lê Lợi, Đà Nẵng';
+    final lines = captureStampLines(controller, DateTime(2026, 12, 2, 11, 53));
+    expect(lines, [
+      'Thứ Tư, 02 Tháng 12, 2026 11:53',
+      '12 Lê Lợi, Đà Nẵng',
+      'Chưa có vị trí',
+    ]);
   });
 
   test('chữ trên khung ngắm', () {
     expect(
       captureClockText(DateTime(2026, 12, 2, 11, 53)),
-      'Thứ Tư, 02 Tháng 12,2026 11:53',
+      'Thứ Tư, 02 Tháng 12, 2026 11:53',
     );
     expect(
       captureCoordText(

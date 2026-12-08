@@ -23,7 +23,8 @@ class AppFieldFrame extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: AppSpace.s1,
     children: [
-      AppText(label, size: AppTextSize.small, strong: true),
+      if (label.isNotEmpty)
+        AppText(label, size: AppTextSize.small, strong: true),
       child,
       if (error != null)
         AppText(error!, size: AppTextSize.caption, tone: AppTone.danger)
@@ -77,7 +78,7 @@ class AppTextField extends StatelessWidget {
     error: error,
     hint: hint,
     child: Semantics(
-      label: label,
+      label: label.isEmpty ? placeholder : label,
       child: TextField(
         controller: controller,
         enabled: enabled,
@@ -93,10 +94,42 @@ class AppTextField extends StatelessWidget {
         ],
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        decoration: InputDecoration(hintText: placeholder, prefixText: prefix),
+        decoration: InputDecoration(
+          hintText: placeholder,
+          prefixIcon: switch (prefix) {
+            final p? => _Prefix(p.trim()),
+            null => null,
+          },
+        ),
       ),
     ),
   );
+}
+
+/// Chữ cố định đầu ô (như "+84") kèm vạch ngăn, luôn hiện kể cả khi ô trống.
+class _Prefix extends StatelessWidget {
+  const _Prefix(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpace.s4,
+        end: AppSpace.s3,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpace.s3,
+        children: [
+          AppText(text, tone: AppTone.muted, strong: true),
+          Container(width: 1, height: AppSpace.s5, color: c.border),
+        ],
+      ),
+    );
+  }
 }
 
 /// Danh sách lựa chọn một: mỗi lựa chọn một ô có nút tròn, ô đang chọn viền xanh.

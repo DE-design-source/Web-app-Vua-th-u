@@ -10,21 +10,21 @@ Danh mục chuẩn của `fe/lib/shared`. Dùng đúng tên dưới đây, khôn
 | Tiền CTV | `AppMoneyCard`, `AppCellGrid`, `AppCell` | `ui/app_money_card.dart` |
 | Tiến độ | `AppSegmentBar` | `ui/app_progress.dart` |
 | Khu vực | `AppSectionHeader`, `AppExpandTile`, `AppCallout` | `ui/app_section.dart` |
-| Nhãn, ảnh đại diện | `AppPill` (có `onPhoto`), `AppAvatar` | `ui/app_pill.dart` |
-| Hộp thoại | `showAppConfirmDialog`, `showAppBottomSheet` | `ui/app_dialog.dart` |
+| Nhãn, ảnh đại diện | `AppPill` (có `onPhoto`, `solid`), `AppAvatar` | `ui/app_pill.dart` |
+| Hộp thoại | `showAppConfirmDialog`, `showAppDialog` (hộp giữa màn, nút X), `showAppBottomSheet` | `ui/app_dialog.dart` |
 | Thẻ, ô icon | `AppCard`, `AppIconBox` (có `highlighted`, `warm`) | `ui/app_card.dart` |
-| Thẻ ảnh bìa | `AppCoverCard` (ảnh 16:10, nhãn ở góc) | `ui/app_home_cover_card.dart` |
+| Thẻ ảnh bìa | `AppCoverCard` (ảnh 16:10 hoặc `aspectRatio`, nhãn ở góc, `bottomRight`, `framed`) | `ui/app_home_cover_card.dart` |
 | Ảnh, video hồ sơ | `AppPhotoMosaic`, `AppNumberedPhotoTile`, `AppVideoTile`, `AppCornerAction` | `ui/app_detail_photo.dart`, `ui/app_detail_media.dart` |
 | Các bước | `AppStageTrack` (mốc thi công), `AppStepList`, `AppStepItem`, `AppStepDot` (tiến trình duyệt) | `ui/app_detail_steps.dart` |
 | Bản đồ | `AppMapSearchBar`, `AppMapRoundButton`, `AppMapAttribution` | `ui/app_map_controls.dart` |
 | Chữ | `AppText`, `AppTone`, `toneColor` | `ui/app_text.dart` |
-| Phản hồi | `AppBadge`, `AppAlert`, `AppLoading`, `AppEmptyState` (có `.error`), `showAppSnackBar` | `ui/app_feedback.dart` |
+| Phản hồi | `AppBadge`, `AppAlert`, `AppLoading`, `AppEmptyState` (có `.error`, `boxed`, `actionIcon`), `showAppSnackBar` | `ui/app_feedback.dart` |
 | Ảnh | `AppPhoto`, `AppPhotoTile`, `AppPhotoSource` | `ui/app_photo.dart` |
 | In chữ xác thực vào ảnh chụp | `stampAppPhoto`, `newAppStampCode`, `AppStampBrand` (tên / logo nhà thầu in trên ảnh) | `ui/app_photo_stamp.dart`, `ui/app_photo_brand_stamp.dart` |
-| Máy ảnh | `AppCameraGrid` (lưới chia ba trên khung ngắm) và các phần `AppCamera*` | `ui/app_camera_grid.dart`, `ui/app_camera_*.dart` |
+| Máy ảnh | `AppCameraGrid` (lưới chia ba trên khung ngắm), `AppCameraStamp` + `AppCameraBrandName` (dòng giờ, vị trí trên khung ngắm) và các phần `AppCamera*` | `ui/app_camera_grid.dart`, `ui/app_camera_*.dart` |
 | Thương hiệu | `AppLogo`, `AppBrandBackground` | `ui/app_brand.dart` |
 | Icon | `AppIcons` | `ui/app_icons.dart` |
-| Khung trang | `AppPage`, `AppShell` (2 hoặc 4 tab + nút tròn giữa), `AppLoginFrame`, `AppViewerFrame` + `showAppViewer` (xem ảnh toàn màn hình) | `layout/` |
+| Khung trang | `AppPage` (có `band`: thẻ đầu đè lên dải xanh), `AppCoverPage` + `AppCoverButton` (đầu trang là ảnh bìa tràn viền), `AppShell` (2 hoặc 4 tab + nút tròn giữa), `AppLoginFrame`, `AppViewerFrame` + `showAppViewer` (xem ảnh toàn màn hình) | `layout/` |
 
 - Feature chỉ dùng component trong danh mục và widget bố cục của Flutter (`Row`, `Column`, `Padding`, `Expanded`...); không tự tạo button, bảng, dialog, form.
 - Thiếu component: thêm vào `fe/lib/shared/ui` và bổ sung vào bảng này sau khi người dùng duyệt.

@@ -58,10 +58,20 @@ class AppCameraRoundButton extends StatelessWidget {
 
 /// Viên chữ nền tối mờ có chấm màu, như "• Đang lấy vị trí", "0/5 ảnh".
 class AppCameraPill extends StatelessWidget {
-  const AppCameraPill(this.label, {super.key, this.dot, this.onTap, this.hint});
+  const AppCameraPill(
+    this.label, {
+    super.key,
+    this.dot,
+    this.onTap,
+    this.hint,
+    this.background,
+  });
 
   final String label;
   final Color? dot;
+
+  /// Nền riêng (ví dụ xanh lá khi đã đủ ảnh); không có thì nền mờ tối.
+  final Color? background;
   final VoidCallback? onTap;
 
   /// Việc xảy ra khi chạm, ví dụ "Lấy lại vị trí".
@@ -77,7 +87,7 @@ class AppCameraPill extends StatelessWidget {
       hint: hint,
       excludeSemantics: true,
       child: Material(
-        color: c.overlay,
+        color: background ?? c.overlay,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

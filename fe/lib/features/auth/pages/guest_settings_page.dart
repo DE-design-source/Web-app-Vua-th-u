@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:buildmap/core/config/env.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/auth/guest_settings_controller.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
@@ -58,39 +59,32 @@ class _GuestSettingsPageState extends State<GuestSettingsPage> {
               onRegister: widget.onRegister,
             ),
             const SizedBox(height: AppSpace.s5),
-            const AppSectionHeader('Máy ảnh', small: true),
+            const AppSectionHeader('ẢNH & THƯƠNG HIỆU', small: true),
             const SizedBox(height: AppSpace.s2),
             AppCard(
-              padded: false,
               child: Column(
                 children: [
+                  _SwitchTile(
+                    leading: AppIcons.grid,
+                    title: 'Lưới căn khung',
+                    value: controller.cameraGrid,
+                    onChanged: controller.setCameraGrid,
+                  ),
                   if (controller.canSaveToDevice)
                     _SwitchTile(
                       leading: AppIcons.download,
                       title: 'Lưu ảnh vào máy',
-                      subtitle:
-                          'Ảnh có ngày giờ, vị trí lưu vào thư viện ảnh '
-                          '(album Vua Thầu) ngay khi chụp',
                       value: controller.saveToDevice,
                       onChanged: controller.setSaveToDevice,
                     ),
-                  _SwitchTile(
-                    leading: AppIcons.grid,
-                    title: 'Lưới căn khung',
-                    subtitle:
-                        'Hiện lưới chia ba trên camera để chụp thẳng, cân',
-                    value: controller.cameraGrid,
-                    onChanged: controller.setCameraGrid,
-                  ),
                 ],
               ),
             ),
             const SizedBox(height: AppSpace.s4),
             const AppText(
-              'Không cần đăng nhập vẫn chụp ảnh có ngày giờ, vị trí '
-              'và lưu về máy được.',
-              size: AppTextSize.small,
-              tone: AppTone.muted,
+              'Vua Thầu Map · phiên bản ${Env.appVersion}',
+              size: AppTextSize.caption,
+              tone: AppTone.subtle,
               align: TextAlign.center,
             ),
           ],
@@ -125,8 +119,8 @@ class _GuestBanner extends StatelessWidget {
                 children: [
                   AppText('Bạn chưa đăng nhập', bold: true),
                   AppText(
-                    'Đăng nhập để gửi hồ sơ, lưu trữ công trình '
-                    'và nhận tiền từ Vua Thầu Map.',
+                    'Đăng nhập để nhận được các tính năng vượt trội '
+                    'từ Vua Thầu Map',
                     size: AppTextSize.small,
                     tone: AppTone.muted,
                   ),
@@ -159,19 +153,17 @@ class _GuestBanner extends StatelessWidget {
   );
 }
 
-/// Dòng bật / tắt: icon, tiêu đề, chú thích, công tắc bên phải.
+/// Dòng bật / tắt: icon, tiêu đề, công tắc bên phải.
 class _SwitchTile extends StatelessWidget {
   const _SwitchTile({
     required this.leading,
     required this.title,
-    required this.subtitle,
     required this.value,
     required this.onChanged,
   });
 
   final IconData leading;
   final String title;
-  final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -181,7 +173,6 @@ class _SwitchTile extends StatelessWidget {
     return MergeSemantics(
       child: AppListTile(
         title: title,
-        subtitle: subtitle,
         leading: leading,
         onTap: () => onChanged(!value),
         trailing: Switch(

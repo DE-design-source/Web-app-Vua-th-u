@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_explore_controller.dart';
+import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/account_icons.dart';
 import 'package:buildmap/features/contractor/widgets/explore_card.dart';
+import 'package:buildmap/features/contractor/widgets/explore_contact_sheet.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +27,18 @@ class ExploreFeed extends StatelessWidget {
   final ContractorRepository repo;
   final ExploreOpen onOpen;
 
+  Future<void> _contact(BuildContext context, NtExploreItem item) async {
+    final choice = await showExploreContact(context, item);
+    switch (choice) {
+      case ExploreContact.call:
+        onOpen(Uri(scheme: 'tel', path: item.phone), 'Không gọi được.');
+      case ExploreContact.zalo:
+        onOpen(zaloUri(item.phone), 'Không mở được Zalo.');
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = controller.items;
@@ -38,7 +54,12 @@ class ExploreFeed extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: controller.load,
       child: ListView.builder(
-        padding: const EdgeInsets.all(AppSpace.s4),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s4,
+          AppSpace.s1,
+          AppSpace.s4,
+          AppSpace.s4,
+        ),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         itemCount: items.isEmpty ? 1 : items.length + 1,
         itemBuilder: (context, index) {
@@ -54,24 +75,18 @@ class ExploreFeed extends StatelessWidget {
                   );
           }
           final item = items[index - 1];
+          final photo = item.photos.isEmpty ? '' : item.photos.first;
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpace.s3),
             child: ExploreCard(
               item: item,
               now: now,
-              photoUrls: [
-                for (final p in item.photos.take(4))
-                  repo.webUrl('$p?size=small'),
-              ],
+              photoUrl: photo.isEmpty ? '' : repo.webUrl('$photo?size=small'),
               onPortfolio: () => onOpen(
                 Uri.parse(repo.webUrl(item.portfolio)),
                 'Không mở được hồ sơ năng lực.',
               ),
-              onCall: () => onOpen(
-                Uri(scheme: 'tel', path: item.phone),
-                'Không gọi được.',
-              ),
-              onZalo: () => onOpen(zaloUri(item.phone), 'Không mở được Zalo.'),
+              onContact: () => unawaited(_contact(context, item)),
             ),
           );
         },

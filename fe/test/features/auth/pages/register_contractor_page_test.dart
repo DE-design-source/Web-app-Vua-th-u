@@ -72,6 +72,10 @@ void main() {
     final store = await _open(tester, repo);
     expect(find.text('Hồ sơ nhà thầu'), findsOneWidget);
     expect(find.text('Bước 2/2'), findsOneWidget);
+    expect(find.text('Lĩnh vực nhận thầu'), findsOneWidget);
+    expect(find.text('Chọn nhiều'), findsOneWidget);
+    expect(find.text('Khu vực hoạt động'), findsOneWidget);
+    expect(find.text('Địa chỉ'), findsNothing);
     expect(find.text('Số điện thoại'), findsNothing);
     expect(find.textContaining('xác minh'), findsNothing);
     await _fill(tester);

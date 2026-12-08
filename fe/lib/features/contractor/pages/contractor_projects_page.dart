@@ -126,6 +126,7 @@ class _ContractorProjectsPageState extends State<ContractorProjectsPage> {
         title: 'Dự án',
         subtitle: 'Hồ sơ năng lực của bạn',
         showLogo: true,
+        band: !controller.showMap,
         actions: [
           AppIconButton(
             icon: controller.showMap ? ProjectIcons.list : AppIcons.map,
@@ -165,6 +166,7 @@ class _ContractorProjectsPageState extends State<ContractorProjectsPage> {
                   onOpen: _onOpen,
                   onCreate: _onCreate,
                   onShoot: _onShoot,
+                  onShare: controller.busy ? null : _onShare,
                 ),
               ),
       );

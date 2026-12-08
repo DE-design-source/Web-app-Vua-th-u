@@ -26,15 +26,14 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final radius = BorderRadius.circular(AppRadius.lg);
-    return Material(
+    final card = Material(
       color: selected ? c.accentTint : c.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(
-          color: selected ? c.accent : c.border,
-          width: selected ? 2 : 1,
-        ),
+        side: selected
+            ? BorderSide(color: c.accent, width: 2)
+            : BorderSide.none,
       ),
       child: InkWell(
         onTap: onTap,
@@ -64,6 +63,13 @@ class AppCard extends StatelessWidget {
         ),
       ),
     );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: const [AppShadow.sm],
+      ),
+      child: card,
+    );
   }
 }
 
@@ -74,6 +80,7 @@ class AppIconBox extends StatelessWidget {
     super.key,
     this.highlighted = false,
     this.warm = false,
+    this.badge,
   });
 
   final IconData icon;
@@ -84,9 +91,37 @@ class AppIconBox extends StatelessWidget {
   /// Nền vàng nhạt, icon màu cảnh báo.
   final bool warm;
 
+  /// Icon nhỏ trong chấm tròn xanh đậm ở góc dưới phải, như ổ khóa.
+  final IconData? badge;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final box = _box(c);
+    final b = badge;
+    if (b == null) return box;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        box,
+        PositionedDirectional(
+          end: -AppSpace.s2,
+          bottom: -AppSpace.s2,
+          child: Container(
+            padding: const EdgeInsets.all(AppSpace.s1),
+            decoration: BoxDecoration(
+              color: c.brand,
+              shape: BoxShape.circle,
+              border: Border.all(color: c.surface, width: 2),
+            ),
+            child: Icon(b, size: AppFont.md, color: c.onBrand),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _box(AppColors c) {
     return Container(
       width: AppSize.iconLg,
       height: AppSize.iconLg,

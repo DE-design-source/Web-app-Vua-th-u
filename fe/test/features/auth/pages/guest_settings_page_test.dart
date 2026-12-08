@@ -41,6 +41,18 @@ void main() {
     );
     expect(find.text('Cài đặt hồ sơ'), findsOneWidget);
     expect(find.text('Bạn chưa đăng nhập'), findsOneWidget);
+    expect(
+      find.text(
+        'Đăng nhập để nhận được các tính năng vượt trội từ Vua Thầu Map',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('ẢNH & THƯƠNG HIỆU'), findsOneWidget);
+    expect(find.textContaining('Vua Thầu Map · phiên bản'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Lưới căn khung')).dy,
+      lessThan(tester.getTopLeft(find.text('Lưu ảnh vào máy')).dy),
+    );
 
     await tester.tap(find.text('Đăng nhập'));
     await tester.tap(find.text('Đăng ký'));

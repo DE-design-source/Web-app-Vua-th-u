@@ -1,6 +1,7 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_projects_page.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -204,6 +205,29 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('thẻ công ty: xác minh, số liệu, nút Chia sẻ mở chia sẻ', (
+    tester,
+  ) async {
+    final platform = mockProjectPlatform(tester);
+    await _open(tester);
+
+    expect(find.byIcon(AppIcons.check), findsOneWidget);
+    expect(find.text('Nhà thầu xây dựng · Đà Nẵng'), findsOneWidget);
+    expect(find.text('Nhật ký'), findsOneWidget);
+    await tester.tap(find.text('Chia sẻ'));
+    await tester.pumpAndSettle();
+
+    expect(platform.launched, ['https://zalo.me/']);
+  });
+
+  testWidgets('thẻ dự án: số ảnh trên ảnh, khu vực và số ngày', (tester) async {
+    await _open(tester);
+
+    expect(find.text('18 ảnh'), findsOneWidget);
+    expect(find.textContaining('Phường Hải Châu · '), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 
   testWidgets('chia sẻ lỗi hiện câu báo', (tester) async {

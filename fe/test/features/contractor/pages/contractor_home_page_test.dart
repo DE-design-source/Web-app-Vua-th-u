@@ -62,10 +62,10 @@ void main() {
     expect(find.text('Công trình của bạn'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
     expect(find.text('Đang thi công · Ngày 16'), findsOneWidget);
-    expect(
-      find.text('Chưa cập nhật hôm nay · lần cuối hôm qua'),
-      findsOneWidget,
-    );
+    expect(find.text('Cập nhật hôm qua'), findsOneWidget);
+    expect(find.text('Dự án'), findsOneWidget);
+    expect(find.text('Nhật ký'), findsNothing);
+    expect(find.byTooltip('Tài khoản & cài đặt'), findsNothing);
     expect(find.text('Công trình Vua Thầu ghi nhận'), findsOneWidget);
     expect(
       find.text('45 Nguyễn Văn Linh, Phường Thanh Khê, Đà Nẵng'),
@@ -142,6 +142,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Công trình đã có nhà thầu khác.'), findsOneWidget);
     expect(pushed, isEmpty);
+  });
+
+  testWidgets('có nút Tài khoản & cài đặt khi khung truyền vào', (
+    tester,
+  ) async {
+    var accounts = 0;
+    await pumpHomePage(
+      tester,
+      ContractorHomePage(
+        repo: repo,
+        onCapture: () {},
+        onOpenProjects: () {},
+        onOpenAccount: () => accounts++,
+        clock: homeNow,
+      ),
+      pushed: pushed,
+    );
+    await tester.tap(find.byTooltip('Tài khoản & cài đặt'));
+    expect(accounts, 1);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Báo cáo KH mở trang chọn dự án', (tester) async {

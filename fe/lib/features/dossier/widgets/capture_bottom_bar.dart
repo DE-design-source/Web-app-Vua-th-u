@@ -76,6 +76,8 @@ class CaptureBottomBar extends StatelessWidget {
                   child: AppCameraDoneButton(
                     label: controller.uploading
                         ? 'Đang tải ${controller.uploaded}'
+                        : controller.hasMedia
+                        ? 'Xong · ${shots.length + controller.videos.length}'
                         : 'Xong',
                     busy: controller.uploading,
                     onPressed: controller.hasMedia && idle && !camera.recording

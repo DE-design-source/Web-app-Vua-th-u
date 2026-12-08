@@ -1,8 +1,24 @@
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/layout/app_viewer_frame.dart';
+import 'package:buildmap/shared/ui/app_camera_controls.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
+import 'package:buildmap/shared/ui/app_pill.dart';
+import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Thông tin dưới ảnh: có GPS hay không, giờ chụp, địa chỉ.
+class LogViewerInfo {
+  const LogViewerInfo({required this.gps, required this.when, this.place = ''});
+
+  final bool gps;
+
+  /// "Chủ Nhật, 22/11/2026 · 08:19"
+  final String when;
+  final String place;
+}
 
 /// Mở xem ảnh lớn, vuốt qua lại; [subtitle] như "Nhà phố Hải Châu · 04/12".
 Future<void> showLogViewer(
@@ -11,6 +27,7 @@ Future<void> showLogViewer(
   required List<AppPhotoSource> thumbs,
   required int start,
   required String subtitle,
+  LogViewerInfo? info,
 }) => showAppViewer(
   context,
   (_) => LogViewer(
@@ -18,10 +35,11 @@ Future<void> showLogViewer(
     thumbs: thumbs,
     start: start,
     subtitle: subtitle,
+    info: info,
   ),
 );
 
-/// Ảnh lớn ở giữa, đầu trang "2 / 9 · tên dự án", dải ảnh nhỏ ở cuối để nhảy nhanh.
+/// Đầu trang "2 / 9" và tên dự án; ảnh lớn có nút trước / sau; thông tin nhật ký; dải ảnh nhỏ để nhảy nhanh.
 class LogViewer extends StatefulWidget {
   const LogViewer({
     super.key,
@@ -29,12 +47,14 @@ class LogViewer extends StatefulWidget {
     required this.thumbs,
     required this.start,
     required this.subtitle,
+    this.info,
   });
 
   final List<AppPhotoSource> photos;
   final List<AppPhotoSource> thumbs;
   final int start;
   final String subtitle;
+  final LogViewerInfo? info;
 
   @override
   State<LogViewer> createState() => _LogViewerState();
@@ -56,30 +76,61 @@ class _LogViewerState extends State<LogViewer> {
   @override
   Widget build(BuildContext context) {
     final photos = widget.photos;
-    final title = [
-      '${_index + 1} / ${photos.length}',
-      if (widget.subtitle.isNotEmpty) widget.subtitle,
-    ].join(' · ');
+    final info = widget.info;
     return Theme(
       data: AppTheme.dark,
       child: AppViewerFrame(
-        title: title,
+        title: '${_index + 1} / ${photos.length}',
+        subtitle: widget.subtitle,
         child: Column(
           children: [
             Expanded(
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: photos.length,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (context, i) => InteractiveViewer(
-                  child: AppPhoto(
-                    source: photos[i],
-                    fit: BoxFit.contain,
-                    label: 'Ảnh ${i + 1}',
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: PageView.builder(
+                      controller: _pages,
+                      itemCount: photos.length,
+                      onPageChanged: (i) => setState(() => _index = i),
+                      itemBuilder: (context, i) => InteractiveViewer(
+                        child: AppPhoto(
+                          source: photos[i],
+                          fit: BoxFit.contain,
+                          label: 'Ảnh ${i + 1}',
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  if (_index > 0)
+                    Positioned(
+                      left: AppSpace.s2,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: AppCameraRoundButton(
+                          icon: AppIcons.previous,
+                          label: 'Ảnh trước',
+                          onPressed: () => _onJump(_index - 1),
+                        ),
+                      ),
+                    ),
+                  if (_index < photos.length - 1)
+                    Positioned(
+                      right: AppSpace.s2,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: AppCameraRoundButton(
+                          icon: AppIcons.next,
+                          label: 'Ảnh tiếp theo',
+                          onPressed: () => _onJump(_index + 1),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
+            if (info != null) _Info(info: info),
             if (photos.length > 1)
               SizedBox(
                 height: AppSize.header + AppSpace.s4,
@@ -102,6 +153,39 @@ class _LogViewerState extends State<LogViewer> {
       ),
     );
   }
+}
+
+class _Info extends StatelessWidget {
+  const _Info({required this.info});
+
+  final LogViewerInfo info;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.s4,
+      AppSpace.s3,
+      AppSpace.s4,
+      AppSpace.s2,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpace.s1,
+      children: [
+        Row(
+          spacing: AppSpace.s2,
+          children: [
+            if (info.gps) const AppPill('Có GPS', tone: AppStatusTone.ok),
+            Expanded(
+              child: AppText(info.when, size: AppTextSize.small, strong: true),
+            ),
+          ],
+        ),
+        if (info.place.isNotEmpty)
+          AppText(info.place, size: AppTextSize.caption, tone: AppTone.muted),
+      ],
+    ),
+  );
 }
 
 class _Thumb extends StatelessWidget {

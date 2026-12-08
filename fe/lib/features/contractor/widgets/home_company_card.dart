@@ -89,7 +89,6 @@ class HomeCompanyCard extends StatelessWidget {
           ),
         AppStatBar([
           AppStat('Dự án', formatNumber(stats.projects + stats.sites)),
-          AppStat('Nhật ký', formatNumber(stats.logs)),
           AppStat('Lượt xem', formatNumber(stats.views)),
         ]),
         Row(

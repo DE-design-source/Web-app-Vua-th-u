@@ -116,7 +116,7 @@ void _shoot(ContractorCaptureController c, [int n = 1]) {
 }
 
 Future<void> _review(WidgetTester tester) async {
-  await tester.tap(find.text('Xong'));
+  await tester.tap(find.textContaining('Xong'));
   await tester.pumpAndSettle();
 }
 
@@ -329,7 +329,7 @@ void main() {
     );
   });
 
-  testWidgets('Chụp tiếp quay lại máy ảnh; thoát khi còn ảnh phải hỏi lại', (
+  testWidgets('Chụp thêm quay lại máy ảnh; thoát khi còn ảnh phải hỏi lại', (
     tester,
   ) async {
     final results = <Object?>[];
@@ -341,7 +341,9 @@ void main() {
     _shoot(c);
     await tester.pump();
     await _review(tester);
-    await tester.tap(find.text('Chụp tiếp'));
+    expect(find.text('ẢNH ĐÃ CHỤP · 1'), findsOneWidget);
+    expect(find.text('Chụp tiếp'), findsNothing);
+    await tester.tap(find.text('Chụp thêm'));
     await tester.pumpAndSettle();
     expect(find.text('1 ảnh'), findsOneWidget);
     await tester.tap(find.byTooltip('Đóng máy ảnh'));

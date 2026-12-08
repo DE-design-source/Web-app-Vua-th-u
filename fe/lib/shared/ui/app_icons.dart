@@ -5,6 +5,8 @@ abstract final class AppIcons {
   static const IconData dossierActive = Icons.home_work;
   static const IconData map = Icons.map_outlined;
   static const IconData mapActive = Icons.map;
+  static const IconData explore = Icons.explore_outlined;
+  static const IconData exploreActive = Icons.explore;
   static const IconData income = Icons.account_balance_wallet_outlined;
   static const IconData incomeActive = Icons.account_balance_wallet;
   static const IconData account = Icons.person_outline;
@@ -30,6 +32,7 @@ abstract final class AppIcons {
   static const IconData delete = Icons.delete_outline;
   static const IconData close = Icons.close;
   static const IconData next = Icons.chevron_right;
+  static const IconData previous = Icons.chevron_left;
   static const IconData logout = Icons.logout;
   static const IconData star = Icons.star;
   static const IconData starEmpty = Icons.star_border;

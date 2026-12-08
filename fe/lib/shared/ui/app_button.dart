@@ -47,25 +47,16 @@ class AppButton extends StatelessWidget {
       ),
     };
     final busy = loading;
-    final gradient = variant == AppButtonVariant.primary
-        ? LinearGradient(colors: [c.primary, c.primaryStrong])
-        : null;
     return Opacity(
       opacity: onPressed == null && !busy ? 0.5 : 1,
-      child: Container(
+      child: SizedBox(
         width: expand ? double.infinity : null,
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
         child: FilledButton(
           onPressed: busy ? null : onPressed,
           style: FilledButton.styleFrom(
-            backgroundColor: gradient == null ? background : Colors.transparent,
+            backgroundColor: background,
             foregroundColor: foreground,
-            disabledBackgroundColor: gradient == null
-                ? background
-                : Colors.transparent,
+            disabledBackgroundColor: background,
             disabledForegroundColor: foreground,
             minimumSize: const Size(AppSize.control, AppSize.control),
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),

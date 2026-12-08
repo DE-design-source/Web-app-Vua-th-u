@@ -1,5 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,3 +58,48 @@ Future<T?> showAppBottomSheet<T>(
     child: SingleChildScrollView(child: builder(context)),
   ),
 );
+
+/// Hộp thoại giữa màn hình với nội dung tự chọn, nền phủ tối, nút đóng góc trên phải.
+Future<T?> showAppDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  final c = AppColors.of(context);
+  return showDialog<T>(
+    context: context,
+    barrierColor: c.overlay,
+    builder: (context) => Stack(
+      children: [
+        Dialog(
+          backgroundColor: c.surface,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.s6,
+            vertical: AppSpace.s12,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpace.s5),
+            child: builder(context),
+          ),
+        ),
+        PositionedDirectional(
+          top: 0,
+          end: 0,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s2),
+              child: AppIconButton(
+                icon: AppIcons.close,
+                label: 'Đóng',
+                color: c.onBrand,
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}

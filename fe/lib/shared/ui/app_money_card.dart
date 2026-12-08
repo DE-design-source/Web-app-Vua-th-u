@@ -1,5 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
+import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_progress.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ class AppMoneyCard extends StatelessWidget {
     required this.payMin,
     required this.note,
     this.onTap,
+    this.onHistory,
     this.footer,
   });
 
@@ -25,6 +27,9 @@ class AppMoneyCard extends StatelessWidget {
   final int payMin;
   final String note;
   final VoidCallback? onTap;
+
+  /// Có thì hiện link "Lịch sử →" cạnh chữ "ĐÃ NHẬN".
+  final VoidCallback? onHistory;
 
   /// Phần thêm dưới cùng, ví dụ tài khoản nhận tiền.
   final Widget? footer;
@@ -44,59 +49,66 @@ class AppMoneyCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s5),
+          padding: const EdgeInsets.all(AppSpace.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpace.s4,
+            spacing: AppSpace.s3,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                spacing: AppSpace.s2,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        formatMoney(paid),
-                        style: TextStyle(
-                          fontSize: AppFont.xxl,
-                          fontWeight: AppFont.bold,
-                          color: c.text,
-                          decoration: TextDecoration.underline,
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: AppText(
+                          'ĐÃ NHẬN',
+                          size: AppTextSize.caption,
+                          tone: AppTone.muted,
+                          strong: true,
                         ),
+                      ),
+                      if (onHistory case final h?)
+                        AppLinkButton(label: 'Lịch sử →', onPressed: h),
+                    ],
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      formatMoney(paid),
+                      style: TextStyle(
+                        fontSize: AppFont.xxl,
+                        fontWeight: AppFont.bold,
+                        color: c.text,
                       ),
                     ),
                   ),
-                  const AppText(
-                    'đã nhận',
-                    size: AppTextSize.large,
-                    tone: AppTone.muted,
+                ],
+              ),
+              Row(
+                spacing: AppSpace.s2,
+                children: [
+                  Expanded(
+                    child: _MoneyTile('Chờ thanh toán', formatMoney(owed)),
+                  ),
+                  Expanded(
+                    child: _MoneyTile('Đang chờ duyệt', formatMoney(reviewing)),
                   ),
                 ],
               ),
-              AppCellGrid(
-                cells: [
-                  AppCell('Chờ thanh toán', formatMoney(owed)),
-                  AppCell('Đang chờ duyệt', formatMoney(reviewing)),
-                ],
-              ),
-              Divider(height: 1, color: c.border),
               Row(
                 children: [
                   const Expanded(
                     child: AppText(
                       'Lần thanh toán tới',
-                      size: AppTextSize.caption,
-                      tone: AppTone.muted,
+                      size: AppTextSize.small,
                       strong: true,
                     ),
                   ),
                   AppText(
                     '${approved.clamp(0, payMin)}/$payMin hồ sơ',
                     size: AppTextSize.small,
-                    tone: AppTone.muted,
+                    tone: AppTone.primary,
                     strong: true,
                   ),
                 ],
@@ -110,6 +122,32 @@ class AppMoneyCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MoneyTile extends StatelessWidget {
+  const _MoneyTile(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.s3,
+      vertical: AppSpace.s2,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.of(context).surfaceAlt,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppText(label, size: AppTextSize.caption, tone: AppTone.muted),
+        AppText(value, size: AppTextSize.large, bold: true),
+      ],
+    ),
+  );
 }
 
 class AppCell {

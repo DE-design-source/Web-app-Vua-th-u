@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 Future<bool> guestSignIn(BuildContext context, AppDeps deps) async {
   final session = deps.session;
   if (!session.isGuest) return _isCtv(session);
-  final go = await showAppBottomSheet<bool>(
+  final go = await showAppDialog<bool>(
     context,
     builder: (_) => const SignInRequiredSheet(),
   );

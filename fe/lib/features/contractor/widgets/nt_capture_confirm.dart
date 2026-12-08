@@ -39,9 +39,9 @@ class NtCaptureConfirm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Caption('CÔNG TRÌNH'),
+        const NtCaption('CÔNG TRÌNH'),
         _ProjectCard(controller: controller, onPick: idle ? onPick : null),
-        const _Caption('HẠNG MỤC HÔM NAY'),
+        const NtCaption('HẠNG MỤC HÔM NAY'),
         Wrap(
           spacing: AppSpace.s2,
           runSpacing: AppSpace.s2,
@@ -70,7 +70,7 @@ class NtCaptureConfirm extends StatelessWidget {
           child: AppTextField(
             label: 'Ghi chú (không bắt buộc)',
             controller: note,
-            placeholder: 'Vd: Lắp cốp pha cột tầng 2',
+            placeholder: 'VD: Lắp cốp pha cột tầng 2, đủ 12 cột',
             maxLines: 3,
             maxLength: 300,
             enabled: idle,
@@ -81,8 +81,9 @@ class NtCaptureConfirm extends StatelessWidget {
   }
 }
 
-class _Caption extends StatelessWidget {
-  const _Caption(this.text);
+/// Tiêu đề mục nhỏ viết hoa, như "CÔNG TRÌNH".
+class NtCaption extends StatelessWidget {
+  const NtCaption(this.text, {super.key});
 
   final String text;
 

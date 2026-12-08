@@ -80,7 +80,9 @@ class NtCaptureBottomBar extends StatelessWidget {
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: AppCameraDoneButton(
-                    label: 'Xong',
+                    label: controller.hasMedia
+                        ? 'Xong · ${shots.length + controller.videos.length}'
+                        : 'Xong',
                     busy: false,
                     onPressed: done,
                   ),

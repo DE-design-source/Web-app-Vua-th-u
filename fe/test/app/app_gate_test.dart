@@ -113,7 +113,7 @@ List<Object?> _wrongRoleServer(FakeServer server) {
 void _expectContractorShell() {
   expect(find.byType(ContractorShell), findsOneWidget);
   expect(find.byType(HomeShell), findsNothing);
-  for (final label in ['Dự án', 'Chụp hình', 'Khám phá', 'Tài khoản']) {
+  for (final label in ['Dự án', 'Chụp ảnh', 'Khám phá', 'Bản đồ']) {
     expect(find.text(label), findsWidgets);
   }
 }

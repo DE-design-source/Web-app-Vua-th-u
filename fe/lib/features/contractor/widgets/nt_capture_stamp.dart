@@ -4,8 +4,7 @@ import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
-import 'package:buildmap/shared/ui/app_camera_controls.dart';
-import 'package:buildmap/shared/ui/app_camera_overlay.dart';
+import 'package:buildmap/shared/ui/app_camera_stamp.dart';
 import 'package:material_ui/material_ui.dart';
 
 const List<String> _week = [
@@ -90,18 +89,17 @@ class _NtCaptureStampState extends State<NtCaptureStamp> {
         horizontal: AppSpace.s4,
         vertical: AppSpace.s3,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpace.s2,
-        children: [
-          if (controller.logo != null || brand.isNotEmpty)
-            AppCameraPill(
-              controller.logo != null ? 'Logo công ty' : brand,
-              dot: AppColors.of(context).accent,
-            ),
-          AppCameraStamp(lines: ntStampLines(controller, _now)),
-        ],
+      child: AppCameraStamp(
+        lines: ntStampLines(controller, _now),
+        brand: switch (controller.logo) {
+          final logo? => Image.memory(
+            logo,
+            height: AppSize.iconLg,
+            semanticLabel: 'Logo công ty',
+          ),
+          null when brand.isNotEmpty => AppCameraBrandName(brand),
+          null => null,
+        },
       ),
     );
   }

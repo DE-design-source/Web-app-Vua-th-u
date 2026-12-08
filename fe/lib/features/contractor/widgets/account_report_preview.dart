@@ -39,6 +39,7 @@ class AccountReportPreview extends StatelessWidget {
     final day = formatDate(r.takenAt);
     final company = r.company.isNotEmpty ? r.company.toUpperCase() : 'NHÀ THẦU';
     final thumbs = photoUrls.skip(1).take(4).toList();
+    final hidden = photoUrls.length - 1 - thumbs.length;
     return AppCard(
       padded: false,
       child: Column(
@@ -113,14 +114,28 @@ class AccountReportPreview extends StatelessWidget {
                   Row(
                     spacing: AppSpace.s1,
                     children: [
-                      for (final u in thumbs)
+                      for (final (i, u) in thumbs.indexed)
                         Expanded(
                           child: AspectRatio(
                             aspectRatio: 1,
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(AppRadius.sm),
-                              child: AppPhoto(
-                                source: AppPhotoSource(u, const {}),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  AppPhoto(source: AppPhotoSource(u, const {})),
+                                  if (i == 3 && hidden > 0)
+                                    ColoredBox(
+                                      color: c.overlay,
+                                      child: Center(
+                                        child: AppText(
+                                          '+$hidden',
+                                          tone: AppTone.onBrand,
+                                          bold: true,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),

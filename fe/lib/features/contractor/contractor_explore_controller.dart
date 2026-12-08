@@ -13,6 +13,7 @@ class ContractorExploreController extends ChangeNotifier {
     this._repo,
     this._location, {
     this.debounce = const Duration(milliseconds: 400),
+    this.showMap = false,
   });
 
   final ContractorRepository _repo;
@@ -32,7 +33,7 @@ class ContractorExploreController extends ChangeNotifier {
   DevicePosition? position;
 
   /// Đang xem "Bản đồ" thay cho "Tin mới".
-  bool showMap = false;
+  bool showMap;
   List<NtProject> projects = const [];
   bool mapLoading = false;
   bool mapLoaded = false;

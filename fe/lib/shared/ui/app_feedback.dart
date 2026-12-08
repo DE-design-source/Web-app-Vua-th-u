@@ -1,5 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
+import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -121,6 +122,8 @@ class AppEmptyState extends StatelessWidget {
     this.icon = AppIcons.empty,
     this.actionLabel,
     this.onAction,
+    this.boxed = false,
+    this.actionIcon,
   });
 
   const AppEmptyState.error(
@@ -142,36 +145,58 @@ class AppEmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Thẻ viền mời bắt đầu: icon trong ô màu, nút chính có icon [actionIcon].
+  final bool boxed;
+  final IconData? actionIcon;
+
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpace.s8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpace.s2,
-        children: [
-          Icon(
-            icon,
-            size: AppSize.iconLg,
-            color: AppColors.of(context).textSubtle,
-          ),
-          AppText(title, size: AppTextSize.large, strong: true),
-          if (message.isNotEmpty)
-            AppText(message, tone: AppTone.muted, align: TextAlign.center),
-          if (actionLabel != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s2),
-              child: AppButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                variant: AppButtonVariant.secondary,
-                expand: false,
-              ),
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpace.s2,
+      children: [
+        if (boxed)
+          AppIconBox(icon)
+        else
+          Icon(icon, size: AppSize.iconLg, color: c.textSubtle),
+        AppText(title, size: AppTextSize.large, strong: true),
+        if (message.isNotEmpty)
+          AppText(message, tone: AppTone.muted, align: TextAlign.center),
+        if (actionLabel case final label?)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s2),
+            child: AppButton(
+              label: label,
+              icon: actionIcon,
+              onPressed: onAction,
+              variant: boxed
+                  ? AppButtonVariant.primary
+                  : AppButtonVariant.secondary,
+              expand: false,
             ),
-        ],
+          ),
+      ],
+    );
+    if (!boxed) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s8),
+          child: content,
+        ),
+      );
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.s5),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.borderStrong),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
-    ),
-  );
+      child: content,
+    );
+  }
 }
 
 void showAppSnackBar(BuildContext context, String message) {

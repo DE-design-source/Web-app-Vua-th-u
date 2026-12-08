@@ -5,10 +5,9 @@ import 'package:buildmap/features/auth/register_contractor_controller.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
-import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Địa chỉ nhà thầu: tỉnh / thành rồi phường / xã (không bắt buộc).
+/// Khu vực hoạt động: tỉnh / thành rồi phường / xã (không bắt buộc).
 class ContractorAddressFields extends StatelessWidget {
   const ContractorAddressFields({super.key, required this.controller});
 
@@ -21,7 +20,6 @@ class ContractorAddressFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s4,
       children: [
-        const AppText('Địa chỉ', strong: true),
         if (controller.divisionError.isNotEmpty) ...[
           AppAlert(controller.divisionError, tone: AppStatusTone.bad),
           AppLinkButton(

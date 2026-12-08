@@ -26,7 +26,7 @@ class ProjectGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     return Column(
-      spacing: AppSpace.s4,
+      spacing: AppSpace.s3,
       children: [
         for (var i = 0; i < projects.length; i += 2)
           Row(
@@ -51,7 +51,7 @@ class ProjectGrid extends StatelessWidget {
   }
 }
 
-/// Thẻ dự án: ảnh bìa, tình trạng, tên, địa chỉ, số ảnh, số ngày.
+/// Thẻ dự án: ảnh bìa 4:3, tình trạng, số ảnh, tên, khu vực, số ngày, thanh tiến độ.
 class ProjectCard extends StatelessWidget {
   const ProjectCard({
     super.key,
@@ -66,36 +66,60 @@ class ProjectCard extends StatelessWidget {
   final int days;
   final VoidCallback onTap;
 
+  String get _area {
+    if (project.ward.isNotEmpty) return project.ward;
+    if (project.province.isNotEmpty) return project.province;
+    return project.address.split(',').first.trim();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final street = project.address.split(',').first.trim();
+    final c = AppColors.of(context);
+    final done = project.isDone;
+    final finished = project.finishedOn;
+    final when = done && finished != null
+        ? '${toVietnam(finished).year}'
+        : '${formatNumber(days)} ngày';
+    final progress = done ? 100 : project.progress.clamp(0, 100);
     return Semantics(
       label: 'Mở dự án ${project.name}',
       button: true,
       child: AppCoverCard(
+        framed: true,
+        aspectRatio: 4 / 3,
         cover: AppPhoto(source: cover, label: 'Ảnh bìa ${project.name}'),
         onTap: onTap,
         topLeft: AppPill(
           statusLabel(project.status),
-          tone: project.isDone ? AppStatusTone.ok : AppStatusTone.draft,
-          onPhoto: true,
+          tone: done ? AppStatusTone.ok : AppStatusTone.done,
+          solid: true,
+        ),
+        bottomRight: AppPill(
+          '${formatNumber(project.photos)} ảnh',
+          solid: true,
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpace.s1,
           children: [
             AppText(project.name, bold: true, maxLines: 1),
-            if (street.isNotEmpty)
-              AppText(
-                street,
-                size: AppTextSize.caption,
-                tone: AppTone.muted,
-                maxLines: 1,
-              ),
             AppText(
-              '${formatNumber(project.photos)} ảnh · ${formatNumber(days)} ngày',
+              [if (_area.isNotEmpty) _area, when].join(' · '),
               size: AppTextSize.caption,
               tone: AppTone.muted,
               maxLines: 1,
+            ),
+            const SizedBox(height: AppSpace.s1),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              child: LinearProgressIndicator(
+                value: progress / 100,
+                minHeight: AppSpace.s1,
+                color: done ? c.success : c.primary,
+                backgroundColor: c.border,
+                semanticsLabel: 'Tiến độ ${project.name}',
+                semanticsValue: '$progress%',
+              ),
             ),
           ],
         ),

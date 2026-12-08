@@ -95,7 +95,13 @@ class CaptureTopBar extends StatelessWidget {
                       : _LocationPill(controller: controller),
                 ),
               ),
-              Flexible(flex: 2, child: AppCameraPill(controller.countLabel)),
+              Flexible(
+                flex: 2,
+                child: AppCameraPill(
+                  controller.countLabel,
+                  background: controller.enough ? c.success : null,
+                ),
+              ),
             ],
           ),
           if (_blocked)
@@ -126,7 +132,7 @@ class _LocationPill extends StatelessWidget {
       return AppCameraPill('Đang lấy vị trí', dot: c.accent);
     }
     final label = position != null
-        ? 'Đã có vị trí ±${position.accuracy.round()} m'
+        ? 'GPS ±${position.accuracy.round()}m'
         : switch (result.problem) {
             LocationProblem.off => 'Vị trí đang tắt',
             LocationProblem.unavailable => 'Chưa lấy được vị trí',

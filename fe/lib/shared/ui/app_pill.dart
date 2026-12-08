@@ -10,6 +10,7 @@ class AppPill extends StatelessWidget {
     this.tone = AppStatusTone.draft,
     this.onPhoto = false,
     this.icon,
+    this.solid = false,
   });
 
   final String label;
@@ -21,10 +22,23 @@ class AppPill extends StatelessWidget {
   /// Icon thay cho chấm.
   final IconData? icon;
 
+  /// Nền đặc màu của [tone], chữ trắng, không chấm; [AppStatusTone.draft] là nền tối mờ.
+  final bool solid;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final (foreground, background) = tone.colors(context);
+    final (tint, light) = tone.colors(context);
+    final foreground = solid ? c.onPrimary : tint;
+    final background = solid
+        ? switch (tone) {
+            AppStatusTone.draft => c.overlay,
+            AppStatusTone.done => c.primary,
+            AppStatusTone.ok => c.success,
+            AppStatusTone.bad => c.danger,
+            AppStatusTone.warn || AppStatusTone.wait => c.warning,
+          }
+        : light;
     final i = icon;
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -43,7 +57,7 @@ class AppPill extends StatelessWidget {
         children: [
           if (i != null)
             Icon(i, size: AppFont.sm, color: foreground)
-          else
+          else if (!solid)
             Container(
               width: AppSpace.s2 - 2,
               height: AppSpace.s2 - 2,
@@ -60,7 +74,9 @@ class AppPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: AppFont.sm,
                 fontWeight: AppFont.semibold,
-                color: tone == AppStatusTone.draft ? c.text : foreground,
+                color: tone == AppStatusTone.draft && !solid
+                    ? c.text
+                    : foreground,
               ),
             ),
           ),

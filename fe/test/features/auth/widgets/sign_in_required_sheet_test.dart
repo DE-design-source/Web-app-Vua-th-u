@@ -15,7 +15,7 @@ Future<List<bool?>> _open(WidgetTester tester) async {
         builder: (context) => Center(
           child: TextButton(
             onPressed: () => unawaited(
-              showAppBottomSheet<bool>(
+              showAppDialog<bool>(
                 context,
                 builder: (_) => const SignInRequiredSheet(),
               ).then(results.add),
@@ -39,6 +39,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Tạo tài khoản'), findsOneWidget);
+    expect(
+      find.textContaining('Ảnh và dự án của bạn sẽ được lưu lại an toàn.'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Đóng'), findsOneWidget);
     await tester.tap(find.text('Đăng nhập'));
     await tester.pumpAndSettle();
     expect(results, [true]);
@@ -50,5 +55,13 @@ void main() {
     await tester.tap(find.text('Để sau'));
     await tester.pumpAndSettle();
     expect(results, [false]);
+  });
+
+  testWidgets('nút Đóng: đóng hộp thoại, trả null', (tester) async {
+    final results = await _open(tester);
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    expect(results, [null]);
+    expect(find.text('Tạo tài khoản'), findsNothing);
   });
 }

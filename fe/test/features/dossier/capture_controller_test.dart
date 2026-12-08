@@ -60,6 +60,14 @@ void main() {
     controller.addVideo(_video('a.mp4'));
     expect(controller.countLabel, '2/5 ảnh · 1 video');
     expect(controller.hasMedia, isTrue);
+    expect(controller.enough, isFalse);
+  });
+
+  test('đủ số ảnh tối thiểu: thêm dấu ✓', () {
+    final controller = _capture(FakeDossierRepository());
+    controller.addPicked(_shots(5));
+    expect(controller.enough, isTrue);
+    expect(controller.countLabel, '5/5 ảnh ✓');
   });
 
   test('chặn ảnh chụp gần giống ảnh trước, nhận ảnh khác hẳn', () {

@@ -52,22 +52,32 @@ class AppLoginFrame extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppBrandBackground(
-              child: SafeArea(
-                bottom: false,
-                child: Stack(
-                  children: [
-                    Align(
-                      alignment: Alignment.topCenter,
-                      heightFactor: 1,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: _maxWidth),
-                        child: SizedBox(width: double.infinity, child: header),
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(AppRadius.xl),
+              ),
+              child: AppBrandBackground(
+                child: SafeArea(
+                  bottom: false,
+                  child: Stack(
+                    children: [
+                      Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: 1,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: _maxWidth,
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: header,
+                          ),
+                        ),
                       ),
-                    ),
-                    if (canPop)
-                      BackButton(color: AppColors.of(context).onBrand),
-                  ],
+                      if (canPop)
+                        BackButton(color: AppColors.of(context).onBrand),
+                    ],
+                  ),
                 ),
               ),
             ),

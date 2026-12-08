@@ -168,6 +168,7 @@ class _HomeShellState extends State<HomeShell> {
                     config: config,
                     userName: me.user.name,
                     onChanged: _onDataChanged,
+                    onCapture: () => unawaited(_onCapture()),
                   ),
           ),
           AppTab(

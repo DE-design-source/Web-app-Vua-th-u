@@ -42,68 +42,68 @@ final class AppColors {
   });
 
   static const light = AppColors(
-    bg: Color(0xFFFFFFFF),
+    bg: Color(0xFFF7F9FC),
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF7F7F7),
-    border: Color(0xFFEBEBEB),
-    borderStrong: Color(0xFFDDDDDD),
-    field: Color(0xFFB0B0B0),
-    text: Color(0xFF222222),
-    textMuted: Color(0xFF6A6A6A),
-    textSubtle: Color(0xFF8A8A8A),
-    link: Color(0xFF222222),
-    primary: Color(0xFF1D6FF2),
-    primaryStrong: Color(0xFF1554C9),
-    primaryTint: Color(0xFFEAF1FE),
+    surfaceAlt: Color(0xFFF1F5F9),
+    border: Color(0xFFE3E8F0),
+    borderStrong: Color(0xFFD5DDE8),
+    field: Color(0xFF94A3B8),
+    text: Color(0xFF0B2340),
+    textMuted: Color(0xFF64748B),
+    textSubtle: Color(0xFF94A3B8),
+    link: Color(0xFF0A4BB5),
+    primary: Color(0xFF0A4BB5),
+    primaryStrong: Color(0xFF06307A),
+    primaryTint: Color(0xFFEAF1FC),
     onPrimary: Color(0xFFFFFFFF),
-    brand: Color(0xFF002463),
-    brandSoft: Color(0xFF003A8C),
-    brandStrong: Color(0xFF001A4D),
+    brand: Color(0xFF102C5E),
+    brandSoft: Color(0xFF1B3F94),
+    brandStrong: Color(0xFF0B2340),
     brandLine: Color(0x0AFFFFFF),
     onBrand: Color(0xFFFFFFFF),
-    onBrandMuted: Color(0xFFC9D3E3),
-    accent: Color(0xFFF5B70A),
-    accentTint: Color(0xFFFFF8E1),
-    onAccent: Color(0xFF002463),
-    warning: Color(0xFFB4690E),
-    warningTint: Color(0xFFFFF4E5),
-    danger: Color(0xFFC13515),
-    dangerTint: Color(0xFFFFF0EE),
-    success: Color(0xFF008A05),
-    successTint: Color(0xFFE8F5E9),
-    info: Color(0xFF0B3D91),
-    infoTint: Color(0xFFEAF1FE),
+    onBrandMuted: Color(0xFFC9D4E5),
+    accent: Color(0xFFFFB81C),
+    accentTint: Color(0xFFFFF4D6),
+    onAccent: Color(0xFF0B2340),
+    warning: Color(0xFFB7791F),
+    warningTint: Color(0xFFFFF4D6),
+    danger: Color(0xFFDC2626),
+    dangerTint: Color(0xFFFEF2F2),
+    success: Color(0xFF16A34A),
+    successTint: Color(0xFFE8F6EE),
+    info: Color(0xFF0A4BB5),
+    infoTint: Color(0xFFEAF1FC),
     pinMine: Color(0xFF1A56DB),
-    pinRecent: Color(0xFFF5B301),
+    pinRecent: Color(0xFFFFB81C),
     pinStale: Color(0xFF22C55E),
-    overlay: Color(0x73000000),
+    overlay: Color(0x730B2340),
     media: Color(0xFF000000),
   );
 
   static const dark = AppColors(
-    bg: Color(0xFF0F1115),
-    surface: Color(0xFF17191E),
-    surfaceAlt: Color(0xFF1E2127),
-    border: Color(0xFF2A2D33),
-    borderStrong: Color(0xFF353840),
-    field: Color(0xFF4A4E57),
-    text: Color(0xFFECECEC),
-    textMuted: Color(0xFFA3A3A3),
-    textSubtle: Color(0xFF7D7D7D),
-    link: Color(0xFFECECEC),
-    primary: Color(0xFF1D6FF2),
-    primaryStrong: Color(0xFF1554C9),
+    bg: Color(0xFF0B1220),
+    surface: Color(0xFF131C2B),
+    surfaceAlt: Color(0xFF1A2436),
+    border: Color(0xFF243047),
+    borderStrong: Color(0xFF2E3B55),
+    field: Color(0xFF4B5A75),
+    text: Color(0xFFE8EEF7),
+    textMuted: Color(0xFFA3B1C6),
+    textSubtle: Color(0xFF7A879C),
+    link: Color(0xFF8DB4FF),
+    primary: Color(0xFF3B82F6),
+    primaryStrong: Color(0xFF2563EB),
     primaryTint: Color(0xFF14213A),
     onPrimary: Color(0xFFFFFFFF),
-    brand: Color(0xFF002463),
-    brandSoft: Color(0xFF003A8C),
-    brandStrong: Color(0xFF001A4D),
+    brand: Color(0xFF102C5E),
+    brandSoft: Color(0xFF1B3F94),
+    brandStrong: Color(0xFF0B2340),
     brandLine: Color(0x0AFFFFFF),
     onBrand: Color(0xFFFFFFFF),
-    onBrandMuted: Color(0xFFC9D3E3),
-    accent: Color(0xFFF5B70A),
+    onBrandMuted: Color(0xFFC9D4E5),
+    accent: Color(0xFFFFB81C),
     accentTint: Color(0xFF2E2610),
-    onAccent: Color(0xFF002463),
+    onAccent: Color(0xFF0B2340),
     warning: Color(0xFFF0A64A),
     warningTint: Color(0xFF2E2110),
     danger: Color(0xFFFF8A73),
@@ -113,7 +113,7 @@ final class AppColors {
     info: Color(0xFF8DB4FF),
     infoTint: Color(0xFF14213A),
     pinMine: Color(0xFF1A56DB),
-    pinRecent: Color(0xFFF5B301),
+    pinRecent: Color(0xFFFFB81C),
     pinStale: Color(0xFF22C55E),
     overlay: Color(0x99000000),
     media: Color(0xFF000000),
@@ -161,17 +161,17 @@ final class AppColors {
 }
 
 abstract final class AppFont {
-  static const String family = 'Be Vietnam Pro';
+  static const String family = 'Manrope';
   static const double xs = 12;
   static const double sm = 13;
   static const double md = 14;
   static const double lg = 16;
   static const double xl = 20;
   static const double xxl = 26;
-  static const FontWeight regular = FontWeight.w400;
-  static const FontWeight medium = FontWeight.w500;
-  static const FontWeight semibold = FontWeight.w600;
-  static const FontWeight bold = FontWeight.w700;
+  static const FontWeight regular = FontWeight.w500;
+  static const FontWeight medium = FontWeight.w600;
+  static const FontWeight semibold = FontWeight.w700;
+  static const FontWeight bold = FontWeight.w800;
   static const double lineTight = 1.25;
   static const double lineNormal = 1.5;
 }
@@ -188,28 +188,28 @@ abstract final class AppSpace {
 }
 
 abstract final class AppRadius {
-  static const double sm = 6;
-  static const double md = 8;
-  static const double lg = 12;
-  static const double xl = 16;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 20;
   static const double full = 999;
 }
 
 abstract final class AppShadow {
   static const sm = BoxShadow(
-    color: Color(0x14000000),
+    color: Color(0x0F0B2340),
     offset: Offset(0, 1),
     blurRadius: 2,
   );
   static const lg = BoxShadow(
-    color: Color(0x1F000000),
-    offset: Offset(0, 6),
-    blurRadius: 16,
+    color: Color(0x1A0B2340),
+    offset: Offset(0, 8),
+    blurRadius: 24,
   );
 }
 
 abstract final class AppSize {
-  static const double control = 48;
+  static const double control = 52;
   static const double controlSm = 40;
   static const double header = 56;
   static const double thumb = 84;

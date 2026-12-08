@@ -24,6 +24,7 @@ class DossierListPage extends StatefulWidget {
     required this.config,
     required this.userName,
     required this.onChanged,
+    this.onCapture,
   });
 
   final DossierListController controller;
@@ -33,6 +34,9 @@ class DossierListPage extends StatefulWidget {
 
   /// Gọi sau khi quay về từ hồ sơ.
   final VoidCallback onChanged;
+
+  /// Mở màn chụp, như nút Chụp hình ở giữa thanh dưới.
+  final VoidCallback? onCapture;
 
   @override
   State<DossierListPage> createState() => _DossierListPageState();
@@ -53,10 +57,11 @@ class _DossierListPageState extends State<DossierListPage> {
     title: 'Chào $_shortName',
     subtitle: 'Cộng tác viên',
     showLogo: true,
+    band: true,
     actions: [
       AppIconButton(
         icon: AppIcons.income,
-        label: 'Thu nhập',
+        label: 'Ví',
         onPressed: () => _onRoute(AppRoutes.income),
       ),
       AppIconButton(
@@ -108,14 +113,25 @@ class _DossierListPageState extends State<DossierListPage> {
               ? const AppLoading()
               : controller.error.isNotEmpty
               ? AppEmptyState.error(controller.error, onRetry: controller.load)
-              : AppEmptyState(
-                  title: controller.tab.isEmpty
-                      ? 'Chưa có hồ sơ nào'
-                      : 'Không có hồ sơ ở mục này',
-                  message: controller.tab.isEmpty
-                      ? 'Bấm Chụp hình để tạo hồ sơ đầu tiên.'
-                      : '',
+              : controller.tab.isNotEmpty
+              ? const AppEmptyState(
+                  title: 'Không có hồ sơ ở mục này',
                   icon: AppIcons.dossier,
+                )
+              : Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+                  child: AppEmptyState(
+                    boxed: true,
+                    title: 'Nộp hồ sơ đầu tiên',
+                    message:
+                        'Chụp công trình đang xây (ít nhất 5 ảnh) rồi tải lên.',
+                    icon: AppIcons.camera,
+                    actionLabel: widget.onCapture == null
+                        ? null
+                        : 'Chụp ảnh công trình',
+                    actionIcon: AppIcons.camera,
+                    onAction: widget.onCapture,
+                  ),
                 ),
         ),
       ];
@@ -191,7 +207,7 @@ class _Header extends StatelessWidget {
           note: left > 0
               ? 'Còn $left hồ sơ được duyệt nữa là kế toán chuyển khoản.'
               : 'Đủ ${money.approved} hồ sơ đã duyệt, kế toán sẽ chuyển khoản sớm.',
-          onTap: onIncome,
+          onHistory: onIncome,
         ),
         if (summary.todo > 0)
           AppCallout(
@@ -209,7 +225,7 @@ class _Header extends StatelessWidget {
             spacing: AppSpace.s2,
             children: [
               for (final tab in summary.tabs)
-                if (tab.key.isEmpty ||
+                if (_alwaysShown.contains(tab.key) ||
                     tab.count > 0 ||
                     tab.key == controller.tab)
                   AppFilterChip(
@@ -225,3 +241,6 @@ class _Header extends StatelessWidget {
     );
   }
 }
+
+/// Tab luôn hiện kể cả khi 0 hồ sơ: Tất cả, Đang duyệt, Đã duyệt.
+const _alwaysShown = {'', 'reviewing', 'approved'};

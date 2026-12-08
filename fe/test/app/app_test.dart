@@ -238,7 +238,7 @@ void main() {
     expect(find.text('Bản đồ'), findsOneWidget);
     expect(find.text('Thu nhập'), findsNothing);
     expect(find.text('Tài khoản'), findsNothing);
-    expect(find.byTooltip('Thu nhập'), findsOneWidget);
+    expect(find.byTooltip('Ví'), findsOneWidget);
     expect(find.byTooltip('Tài khoản'), findsOneWidget);
   });
 
@@ -270,7 +270,7 @@ void main() {
     testWidgets('các trang không tràn ở 360, cỡ chữ $scale', (tester) async {
       await _open(tester, signedInServer(), token: 'tok', textScale: scale);
       expect(tester.takeException(), isNull);
-      for (final page in ['Thu nhập', 'Tài khoản']) {
+      for (final page in ['Ví', 'Tài khoản']) {
         await tester.tap(find.byTooltip(page));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
