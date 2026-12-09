@@ -8,7 +8,9 @@ import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:buildmap/features/dossier/widgets/capture_stamp.dart';
 import 'package:buildmap/features/dossier/widgets/capture_top_bar.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_controls.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +28,7 @@ Future<CaptureController> _open(
   Future<bool> Function(BuildContext context)? ensureSignedIn,
   bool isWeb = false,
   Future<List<CameraDescription>> Function()? listCameras,
+  AppShellBarBuilder? navBar,
 }) async {
   tester.view.physicalSize = const Size(360, 780);
   tester.view.devicePixelRatio = 1;
@@ -52,6 +55,7 @@ Future<CaptureController> _open(
         ensureSignedIn: ensureSignedIn,
         isWeb: isWeb,
         listCameras: listCameras ?? availableCameras,
+        navBar: navBar,
       ),
     ),
   );
@@ -76,7 +80,52 @@ List<ShotModel> _shots(int count) => [
     ShotModel(name: '$i.jpg', bytes: Uint8List.fromList([i])),
 ];
 
+const _navTabs = [
+  AppTab(
+    label: 'Trang chủ',
+    icon: AppIcons.dossier,
+    activeIcon: AppIcons.dossier,
+  ),
+  AppTab(label: 'Dự án', icon: AppIcons.stage, activeIcon: AppIcons.stage),
+  AppTab(
+    label: 'Khám phá',
+    icon: AppIcons.explore,
+    activeIcon: AppIcons.explore,
+  ),
+  AppTab(label: 'Bản đồ', icon: AppIcons.map, activeIcon: AppIcons.map),
+];
+
+Widget _navBar(AppShellCenter center, ValueChanged<int> onTab) =>
+    AppShellBar(tabs: _navTabs, index: null, onChanged: onTab, center: center);
+
 void main() {
+  testWidgets(
+    'có thanh tab: không nút Đóng, nút giữa là nút chụp, bấm tab thì rời màn',
+    (tester) async {
+      final results = <Object?>[];
+      await _open(tester, results: results, navBar: _navBar);
+      expect(find.byTooltip('Đóng'), findsNothing);
+      expect(find.text('Khám phá'), findsOneWidget);
+      // Máy test không có máy ảnh: nút chụp ở giữa thanh tab bị khoá.
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Chụp ảnh')),
+        isSemantics(
+          isButton: true,
+          isSelected: true,
+          hasSelectedState: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      await tester.tap(find.text('Khám phá'));
+      await _settle(tester);
+      expect(
+        results.single,
+        isA<AppShellExit>().having((e) => e.index, 'tab', 2),
+      );
+    },
+  );
+
   testWidgets('không có máy ảnh: vẫn chọn được ảnh, 0/5 ảnh, Xong bị khoá', (
     tester,
   ) async {

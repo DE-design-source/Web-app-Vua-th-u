@@ -10,15 +10,55 @@ class AppMapSearchBar extends StatelessWidget {
     required this.controller,
     required this.hint,
     required this.onSearch,
+    this.onBrand = false,
   });
 
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onSearch;
 
+  /// Ô tìm nằm trên dải xanh đầu trang: nền xanh nhạt, kính lúp bên trái, không có nút Tìm.
+  final bool onBrand;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    if (onBrand) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.brandSoft,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: c.brandLine),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: AppSpace.s4),
+            Icon(AppIcons.search, size: AppSize.icon, color: c.onBrandMuted),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Semantics(
+                label: hint,
+                child: TextField(
+                  controller: controller,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: onSearch,
+                  cursorColor: c.onBrand,
+                  style: TextStyle(fontSize: AppFont.md, color: c.onBrand),
+                  decoration: InputDecoration.collapsed(
+                    hintText: hint,
+                    hintStyle: TextStyle(
+                      fontSize: AppFont.md,
+                      color: c.onBrandMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpace.s4),
+          ],
+        ),
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.surface,

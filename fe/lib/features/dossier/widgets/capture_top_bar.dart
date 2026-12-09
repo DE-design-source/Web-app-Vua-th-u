@@ -20,14 +20,16 @@ class CaptureTopBar extends StatelessWidget {
     super.key,
     required this.controller,
     required this.camera,
-    required this.onClose,
+    this.onClose,
     this.onAccount,
     this.canOpenSettings = !kIsWeb,
   });
 
   final CaptureController controller;
   final CaptureCamera camera;
-  final VoidCallback onClose;
+
+  /// Nút Đóng; null thì ẩn (màn chụp nằm trong khung có thanh tab).
+  final VoidCallback? onClose;
 
   /// Mở trang tài khoản, cài đặt (khách: mời đăng nhập); null thì ẩn nút.
   final VoidCallback? onAccount;
@@ -67,11 +69,12 @@ class CaptureTopBar extends StatelessWidget {
           Row(
             spacing: AppSpace.s2,
             children: [
-              AppCameraRoundButton(
-                icon: AppIcons.close,
-                label: 'Đóng',
-                onPressed: onClose,
-              ),
+              if (onClose case final close?)
+                AppCameraRoundButton(
+                  icon: AppIcons.close,
+                  label: 'Đóng',
+                  onPressed: close,
+                ),
               if (onAccount case final open?)
                 AppCameraRoundButton(
                   icon: AppIcons.account,

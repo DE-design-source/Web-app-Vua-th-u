@@ -1,10 +1,37 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Nút chụp / quay video: icon, nhãn và có bấm được không (đang tải, đủ ảnh thì khoá).
+AppShellCenter captureShutter(
+  CaptureController controller,
+  CaptureCamera camera,
+  VoidCallback onShoot, {
+  bool selected = false,
+}) {
+  final video = camera.mode == CaptureMode.video;
+  final idle = !controller.uploading && !camera.busy;
+  final canShoot =
+      camera.ready &&
+      idle &&
+      (camera.recording || !(video ? controller.videosFull : controller.full));
+  final (icon, label) = video
+      ? camera.recording
+            ? (AppCameraIcons.stop, 'Dừng quay')
+            : (AppCameraIcons.record, 'Quay video')
+      : (AppCameraIcons.shutter, 'Chụp ảnh');
+  return AppShellCenter(
+    label: label,
+    icon: icon,
+    onTap: canShoot ? onShoot : null,
+    selected: selected,
+  );
+}
 
 /// Thanh dưới nền đen: chọn ảnh từ máy, nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
 class CaptureBottomBar extends StatelessWidget {
@@ -15,6 +42,7 @@ class CaptureBottomBar extends StatelessWidget {
     required this.onPick,
     required this.onShoot,
     required this.onDone,
+    this.showShutter = true,
   });
 
   final CaptureController controller;
@@ -23,21 +51,15 @@ class CaptureBottomBar extends StatelessWidget {
   final VoidCallback onShoot;
   final VoidCallback onDone;
 
+  /// false: nút chụp nằm ở giữa thanh tab dưới.
+  final bool showShutter;
+
   @override
   Widget build(BuildContext context) {
     final shots = controller.shots;
     final video = camera.mode == CaptureMode.video;
     final idle = !controller.uploading && !camera.busy;
-    final canShoot =
-        camera.ready &&
-        idle &&
-        (camera.recording ||
-            !(video ? controller.videosFull : controller.full));
-    final (icon, label) = video
-        ? camera.recording
-              ? (AppCameraIcons.stop, 'Dừng quay')
-              : (AppCameraIcons.record, 'Quay video')
-        : (AppCameraIcons.shutter, 'Chụp ảnh');
+    final shutter = captureShutter(controller, camera, onShoot);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.s5,
@@ -63,13 +85,14 @@ class CaptureBottomBar extends StatelessWidget {
                   ),
                 ),
               ),
-              AppCameraShutter(
-                icon: icon,
-                label: label,
-                recording: camera.recording,
-                busy: camera.busy,
-                onPressed: canShoot ? onShoot : null,
-              ),
+              if (showShutter)
+                AppCameraShutter(
+                  icon: shutter.icon,
+                  label: shutter.label,
+                  recording: camera.recording,
+                  busy: camera.busy,
+                  onPressed: shutter.onTap,
+                ),
               Expanded(
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,

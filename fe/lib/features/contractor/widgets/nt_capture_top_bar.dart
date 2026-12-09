@@ -20,13 +20,19 @@ class NtCaptureTopBar extends StatelessWidget {
     super.key,
     required this.controller,
     required this.camera,
-    required this.onClose,
+    this.onClose,
+    this.onAccount,
     this.canOpenSettings = !kIsWeb,
   });
 
   final ContractorCaptureController controller;
   final CaptureCamera camera;
-  final VoidCallback onClose;
+
+  /// Nút Đóng; null thì ẩn (màn chụp nằm trong khung có thanh tab).
+  final VoidCallback? onClose;
+
+  /// Nút Tài khoản và cài đặt; null thì ẩn.
+  final VoidCallback? onAccount;
 
   /// Web (iPhone Safari) không mở được Cài đặt: dải nhắc hiện hướng dẫn, không bấm được.
   final bool canOpenSettings;
@@ -76,11 +82,18 @@ class NtCaptureTopBar extends StatelessWidget {
           Row(
             spacing: AppSpace.s2,
             children: [
-              AppCameraRoundButton(
-                icon: AppIcons.close,
-                label: 'Đóng máy ảnh',
-                onPressed: onClose,
-              ),
+              if (onClose case final close?)
+                AppCameraRoundButton(
+                  icon: AppIcons.close,
+                  label: 'Đóng máy ảnh',
+                  onPressed: close,
+                ),
+              if (onAccount case final open?)
+                AppCameraRoundButton(
+                  icon: AppIcons.account,
+                  label: 'Tài khoản và cài đặt',
+                  onPressed: camera.recording ? null : open,
+                ),
               if (camera.ready)
                 AppCameraRoundButton(
                   icon: flashIcon,

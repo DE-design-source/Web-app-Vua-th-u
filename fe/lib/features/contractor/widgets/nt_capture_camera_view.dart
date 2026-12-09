@@ -4,6 +4,7 @@ import 'package:buildmap/features/contractor/widgets/nt_capture_bottom_bar.dart'
 import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_top_bar.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_viewfinder.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_frame.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,9 @@ class NtCaptureCameraView extends StatelessWidget {
     required this.onShoot,
     required this.onDone,
     this.onRetry,
+    this.onAccount,
+    this.navBar,
+    this.onTab,
   });
 
   final ContractorCaptureController controller;
@@ -27,9 +31,27 @@ class NtCaptureCameraView extends StatelessWidget {
   final VoidCallback onShoot;
   final VoidCallback onDone;
   final VoidCallback? onRetry;
+  final VoidCallback? onAccount;
+
+  /// Có thì hiện thanh tab dưới: nút giữa là nút chụp, không còn nút Đóng.
+  final AppShellBarBuilder? navBar;
+  final ValueChanged<int>? onTab;
 
   @override
   Widget build(BuildContext context) => AppCameraFrame(
+    bottomBar: switch ((navBar, onTab)) {
+      (final bar?, final tab?) => bar(
+        ntCaptureShutter(
+          controller,
+          camera,
+          onShoot,
+          stamping: stamping,
+          selected: true,
+        ),
+        tab,
+      ),
+      _ => null,
+    },
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -51,7 +73,8 @@ class NtCaptureCameraView extends StatelessWidget {
                 child: NtCaptureTopBar(
                   controller: controller,
                   camera: camera,
-                  onClose: onClose,
+                  onClose: navBar == null ? onClose : null,
+                  onAccount: onAccount,
                 ),
               ),
               if (camera.ready)
@@ -70,6 +93,7 @@ class NtCaptureCameraView extends StatelessWidget {
           stamping: stamping,
           onShoot: onShoot,
           onDone: onDone,
+          showShutter: navBar == null,
         ),
       ],
     ),

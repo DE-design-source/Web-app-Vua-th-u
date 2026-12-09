@@ -74,12 +74,6 @@ class HomeBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpace.s3,
                 children: [
-                  // Nằm trên dải xanh của đầu trang nên dùng chữ sáng.
-                  const AppText(
-                    'Hôm nay bạn đang thi công ở đâu?',
-                    tone: AppTone.onBrandMuted,
-                    maxLines: 1,
-                  ),
                   HomeCaptureCard(onTap: actions.onCapture),
                   if (home != null)
                     HomeCompanyCard(

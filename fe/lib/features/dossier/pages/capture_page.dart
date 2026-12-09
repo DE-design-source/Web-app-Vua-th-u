@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/photo_similarity.dart';
@@ -9,6 +8,7 @@ import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/features/dossier/widgets/capture_layout.dart';
 import 'package:buildmap/features/dossier/widgets/capture_stamp.dart';
 import 'package:buildmap/features/dossier/widgets/capture_web_rules.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -26,6 +26,7 @@ class CapturePage extends StatefulWidget {
     this.ensureSignedIn,
     this.options,
     this.onAccount,
+    this.navBar,
     this.isWeb = kIsWeb,
     this.listCameras = availableCameras,
   });
@@ -33,7 +34,7 @@ class CapturePage extends StatefulWidget {
   final CaptureController controller;
   final ImagePicker? picker;
 
-  /// Bản web: mở máy ảnh trước rồi mới hỏi vị trí; lỗi thì mời bấm "Mở máy ảnh".
+  /// Web: mở máy ảnh rồi mới hỏi vị trí; lỗi thì mời bấm "Mở máy ảnh".
   final bool isWeb;
   final Future<List<CameraDescription>> Function() listCameras;
 
@@ -46,6 +47,9 @@ class CapturePage extends StatefulWidget {
   /// Nút Tài khoản trên thanh trên; đóng trang mở ra thì đọc lại cài đặt.
   final Future<void> Function(BuildContext context)? onAccount;
 
+  /// Thanh tab dưới (nút giữa là nút chụp); bấm tab thì rời màn, trả về [AppShellExit].
+  final AppShellBarBuilder? navBar;
+
   @override
   State<CapturePage> createState() => _CapturePageState();
 }
@@ -53,7 +57,8 @@ class CapturePage extends StatefulWidget {
 class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   late final ImagePicker _picker = widget.picker ?? ImagePicker();
   late final CaptureCamera _camera = CaptureCamera(
-    onVideo: (file) => unawaited(_saveVideo(file)),
+    onVideo: (file) =>
+        unawaited(addCaptureVideo(widget.controller, file).then(_showError)),
     onError: _showError,
     listCameras: widget.listCameras,
   );
@@ -162,27 +167,6 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     if (mounted) await widget.options?.load();
   }
 
-  Future<void> _saveVideo(XFile file) async {
-    try {
-      if (await file.length() > CaptureController.maxVideoBytes) {
-        _showError('Video tối đa 100 MB.');
-        return;
-      }
-      final bytes = await file.readAsBytes();
-      final name = captureVideoName(
-        file.name,
-        file.mimeType,
-        DateTime.now().millisecondsSinceEpoch,
-      );
-      final problem = widget.controller.addVideo(
-        UploadFile(name: name, bytes: bytes),
-      );
-      if (problem.isNotEmpty) _showError(problem);
-    } on Exception {
-      _showError('Không đọc được video vừa quay.');
-    }
-  }
-
   Future<void> _onDone() async {
     final controller = widget.controller;
     final ensureSignedIn = widget.ensureSignedIn;
@@ -199,7 +183,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     Navigator.pop(context, widget.controller.dossierId);
   }
 
-  Future<void> _onLeave() async {
+  Future<void> _onLeave([AppShellExit? exit]) async {
     final controller = widget.controller;
     if (controller.uploading) return;
     final pending = [
@@ -215,7 +199,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           message: 'Ảnh, video chưa tải lên sẽ mất.',
           confirmLabel: 'Bỏ và thoát',
         );
-    if (leave && mounted) Navigator.pop(context, controller.dossierId);
+    if (leave && mounted) Navigator.pop(context, exit ?? controller.dossierId);
   }
 
   @override
@@ -236,6 +220,8 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           // Gọi open() ngay trong lần bấm để Safari coi là người dùng yêu cầu.
           onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
           onClose: () => unawaited(_onLeave()),
+          navBar: widget.navBar,
+          onTab: (i) => unawaited(_onLeave(AppShellExit(i))),
           onAccount: switch (widget.onAccount) {
             final open? => () => unawaited(_onAccount(open)),
             null => null,

@@ -5,23 +5,20 @@ import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/explore_feed.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
-import 'package:buildmap/shared/ui/app_map_controls.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Tin mới của Khám phá: ô tìm trên dải xanh, chip lọc, "Xem bản đồ" và danh sách tin.
+/// Tin mới của Khám phá (thiết kế "App - Khám phá"): chip lọc, "Đang hoạt động gần bạn", "Xem bản đồ" và danh sách tin.
 class ExplorePanel extends StatelessWidget {
   const ExplorePanel({
     super.key,
     required this.controller,
-    required this.query,
     required this.repo,
     required this.onOpen,
     this.showMapLink = true,
   });
 
   final ContractorExploreController controller;
-  final TextEditingController query;
   final ContractorRepository repo;
   final ExploreOpen onOpen;
 
@@ -32,14 +29,6 @@ class ExplorePanel extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-        child: AppMapSearchBar(
-          controller: query,
-          hint: 'Tìm thợ hồ, điện nước, sơn…',
-          onSearch: controller.submit,
-        ),
-      ),
       SizedBox(
         height: AppSize.control + AppSpace.s2,
         child: ListView(
@@ -66,7 +55,12 @@ class ExplorePanel extends StatelessWidget {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s4,
+          AppSpace.s1,
+          AppSpace.s4,
+          0,
+        ),
         child: Row(
           children: [
             const Expanded(child: AppSectionHeader('Đang hoạt động gần bạn')),

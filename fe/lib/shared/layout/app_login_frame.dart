@@ -35,94 +35,124 @@ class AppLoginFrame extends StatelessWidget {
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.s5,
-        AppSpace.s8,
+        AppSpace.s12 + AppSpace.s4,
         AppSpace.s5,
-        AppSpace.s12,
+        AppSpace.s12 + AppSpace.s4,
       ),
       child: Column(
         spacing: AppSpace.s3,
         children: [
-          const AppLogo(large: true),
+          const AppLogo(large: true, showMap: false),
           AppText(tagline, tone: AppTone.onBrand, align: TextAlign.center),
         ],
       ),
     );
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(AppRadius.xl),
-              ),
-              child: AppBrandBackground(
-                child: SafeArea(
-                  bottom: false,
-                  child: Stack(
-                    children: [
-                      Align(
-                        alignment: Alignment.topCenter,
-                        heightFactor: 1,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: _maxWidth,
-                          ),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: header,
-                          ),
-                        ),
-                      ),
-                      if (canPop)
-                        BackButton(color: AppColors.of(context).onBrand),
-                    ],
-                  ),
+      body: CustomScrollView(
+        slivers: [
+          SliverList.list(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(AppRadius.xl),
                 ),
-              ),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -AppSpace.s8),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.s4,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: AppSpace.s4,
+                child: AppBrandBackground(
+                  child: SafeArea(
+                    bottom: false,
+                    child: Stack(
                       children: [
-                        AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: AppSpace.s2,
-                            children: [
-                              AppText(
-                                title,
-                                size: AppTextSize.title,
-                                bold: true,
-                              ),
-                              AppText(subtitle, tone: AppTone.muted),
-                              const SizedBox(height: AppSpace.s2),
-                              child,
-                            ],
+                        Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: 1,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: _maxWidth,
+                            ),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: header,
+                            ),
                           ),
                         ),
-                        ?below,
-                        if (footer != null) ...[
-                          const SizedBox(height: AppSpace.s8),
-                          footer,
-                        ],
+                        if (canPop) const _BackButton(),
                       ],
                     ),
                   ),
                 ),
               ),
+              Transform.translate(
+                offset: const Offset(0, -AppSpace.s8),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: _maxWidth),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.s4,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpace.s4,
+                        children: [
+                          AppCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: AppSpace.s2,
+                              children: [
+                                AppText(
+                                  title,
+                                  size: AppTextSize.title,
+                                  bold: true,
+                                ),
+                                AppText(subtitle, tone: AppTone.muted),
+                                const SizedBox(height: AppSpace.s2),
+                                child,
+                              ],
+                            ),
+                          ),
+                          ?below,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Thiết kế: dòng điều khoản nằm sát đáy màn hình.
+          if (footer != null)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: SafeArea(
+                top: false,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.s4),
+                    child: footer,
+                  ),
+                ),
+              ),
             ),
-          ],
-        ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Nút quay lại tròn, nền xanh nhạt trên dải xanh đầu trang.
+class _BackButton extends StatelessWidget {
+  const _BackButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.s3),
+      child: Material(
+        color: c.brandSoft,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: BackButton(color: c.onBrand),
       ),
     );
   }

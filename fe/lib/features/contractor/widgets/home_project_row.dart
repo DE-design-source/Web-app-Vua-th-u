@@ -5,7 +5,6 @@ import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
-import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,13 +68,51 @@ class HomeProjectRow extends StatelessWidget {
                   size: AppTextSize.small,
                   tone: AppTone.muted,
                 ),
-                AppPill(fresh.label, tone: freshnessTone(fresh)),
+                _Freshness(fresh),
               ],
             ),
           ),
           Icon(AppIcons.next, color: AppColors.of(context).textSubtle),
         ],
       ),
+    );
+  }
+}
+
+/// Chấm màu và chữ "Cập nhật hôm nay" / "Chưa cập nhật hôm nay" (thiết kế: chữ, không phải nhãn).
+class _Freshness extends StatelessWidget {
+  const _Freshness(this.value);
+
+  final NtFreshness value;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = switch (freshnessTone(value)) {
+      AppStatusTone.ok => AppTone.success,
+      AppStatusTone.warn || AppStatusTone.wait => AppTone.warning,
+      AppStatusTone.bad => AppTone.danger,
+      AppStatusTone.done => AppTone.info,
+      AppStatusTone.draft => AppTone.muted,
+    };
+    return Row(
+      spacing: AppSpace.s1,
+      children: [
+        ClipOval(
+          child: ColoredBox(
+            color: toneColor(context, tone),
+            child: const SizedBox.square(dimension: AppSpace.s2),
+          ),
+        ),
+        Flexible(
+          child: AppText(
+            value.label,
+            size: AppTextSize.small,
+            tone: tone,
+            strong: true,
+            maxLines: 1,
+          ),
+        ),
+      ],
     );
   }
 }

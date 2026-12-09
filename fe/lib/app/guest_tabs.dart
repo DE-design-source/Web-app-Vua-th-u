@@ -1,3 +1,4 @@
+import 'package:buildmap/app/shell_tabs.dart';
 import 'package:buildmap/features/auth/widgets/guest_prompt.dart';
 import 'package:buildmap/shared/layout/app_shell.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
@@ -16,38 +17,22 @@ List<AppTab> guestTabs({
   required Widget explore,
   required Widget map,
 }) => [
-  AppTab(
-    label: 'Trang chủ',
-    icon: AppIcons.dossier,
-    activeIcon: AppIcons.dossierActive,
-    page: GuestPrompt(
+  mainNavTabs[0].withPage(
+    GuestPrompt(
       onLogin: onLogin,
       title: 'Trang chủ',
       heading: 'Đăng nhập để xem nhật ký công trình của bạn',
       icon: AppIcons.dossier,
     ),
   ),
-  AppTab(
-    label: 'Dự án',
-    icon: AppIcons.stage,
-    activeIcon: AppIcons.stage,
-    page: GuestPrompt(
+  mainNavTabs[1].withPage(
+    GuestPrompt(
       onLogin: onLogin,
       title: 'Dự án',
       heading: 'Đăng nhập để lưu và quản lý dự án',
       icon: AppIcons.stage,
     ),
   ),
-  AppTab(
-    label: 'Khám phá',
-    icon: AppIcons.explore,
-    activeIcon: AppIcons.exploreActive,
-    page: explore,
-  ),
-  AppTab(
-    label: 'Bản đồ',
-    icon: AppIcons.map,
-    activeIcon: AppIcons.mapActive,
-    page: map,
-  ),
+  mainNavTabs[2].withPage(explore),
+  mainNavTabs[3].withPage(map),
 ];

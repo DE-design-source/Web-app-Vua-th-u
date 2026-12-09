@@ -4,6 +4,7 @@ import 'package:buildmap/features/dossier/widgets/capture_bottom_bar.dart';
 import 'package:buildmap/features/dossier/widgets/capture_footer.dart';
 import 'package:buildmap/features/dossier/widgets/capture_top_bar.dart';
 import 'package:buildmap/features/dossier/widgets/capture_viewfinder.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_frame.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +21,8 @@ class CaptureLayout extends StatelessWidget {
     required this.onDone,
     this.onAccount,
     this.grid = false,
+    this.navBar,
+    this.onTab,
   });
 
   final CaptureController controller;
@@ -38,8 +41,19 @@ class CaptureLayout extends StatelessWidget {
   /// Lưới chia ba trên khung ngắm.
   final bool grid;
 
+  /// Có thì hiện thanh tab dưới: nút giữa là nút chụp, không còn nút Đóng.
+  final AppShellBarBuilder? navBar;
+  final ValueChanged<int>? onTab;
+
   @override
   Widget build(BuildContext context) => AppCameraFrame(
+    bottomBar: switch ((navBar, onTab)) {
+      (final bar?, final tab?) => bar(
+        captureShutter(controller, camera, onShoot, selected: true),
+        tab,
+      ),
+      _ => null,
+    },
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -61,7 +75,7 @@ class CaptureLayout extends StatelessWidget {
                 child: CaptureTopBar(
                   controller: controller,
                   camera: camera,
-                  onClose: onClose,
+                  onClose: navBar == null ? onClose : null,
                   onAccount: onAccount,
                 ),
               ),
@@ -83,6 +97,7 @@ class CaptureLayout extends StatelessWidget {
           onPick: onPick,
           onShoot: onShoot,
           onDone: onDone,
+          showShutter: navBar == null,
         ),
       ],
     ),

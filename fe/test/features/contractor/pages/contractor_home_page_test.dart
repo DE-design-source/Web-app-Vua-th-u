@@ -55,9 +55,10 @@ void main() {
     expect(find.text('Chụp nhật ký hôm nay'), findsOneWidget);
     expect(find.text('Tự động lưu ngày giờ & GPS'), findsOneWidget);
     expect(find.text('Công ty TNHH Xây dựng Hùng Phát'), findsOneWidget);
-    expect(find.text('★ 4,8 · 3 đánh giá · 12 năm KN'), findsOneWidget);
+    expect(find.text('Vua Thầu Map'), findsOneWidget);
+    expect(find.text('HP'), findsOneWidget);
     expect(find.text('Đã xác minh'), findsOneWidget);
-    expect(find.text('Biệt thự'), findsOneWidget);
+    expect(find.text('Đà Nẵng'), findsOneWidget);
     expect(find.text('Lượt xem'), findsOneWidget);
     expect(find.text('Công trình của bạn'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu'), findsOneWidget);

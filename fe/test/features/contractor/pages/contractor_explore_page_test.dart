@@ -58,8 +58,10 @@ void main() {
     expect(find.text('Hùng Phát'), findsOneWidget);
     expect(find.textContaining('Tổng thầu · '), findsOneWidget);
     expect(find.textContaining('2,4 km'), findsOneWidget);
-    expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
-    expect(find.text('Đổ bê tông sàn tầng 2'), findsOneWidget);
+    expect(
+      find.text('Nhà phố Hải Châu: Đổ bê tông sàn tầng 2'),
+      findsOneWidget,
+    );
     expect(find.text('+2'), findsOneWidget);
     expect(find.text('Nhật ký có GPS'), findsOneWidget);
     expect(find.text('Xem hồ sơ'), findsOneWidget);
@@ -236,12 +238,14 @@ void main() {
     expect(repo.calls.last, 'explore near');
   });
 
-  testWidgets('bấm Tìm thì tải ngay theo từ khoá', (tester) async {
+  testWidgets('bấm Tìm trên bàn phím thì tải ngay theo từ khoá', (
+    tester,
+  ) async {
     final repo = FakeContractorRepository();
     await _open(tester, repo);
 
     await tester.enterText(find.byType(TextField), 'sơn');
-    await tester.tap(find.byTooltip('Tìm'));
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
 
     expect(repo.calls.last, 'explore all sơn');

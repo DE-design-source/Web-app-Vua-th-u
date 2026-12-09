@@ -14,6 +14,8 @@ class AppPage extends StatelessWidget {
     this.floating,
     this.bottom,
     this.band = false,
+    this.header,
+    this.headerHeight = AppSize.control,
   });
 
   final String title;
@@ -31,6 +33,10 @@ class AppPage extends StatelessWidget {
   /// Dải xanh nối dài đầu trang để thẻ đầu tiên của nội dung đè lên.
   final bool band;
 
+  /// Hàng nằm trong dải xanh ngay dưới tiêu đề, vd ô tìm kiếm, cao [headerHeight].
+  final Widget? header;
+  final double headerHeight;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
@@ -43,6 +49,21 @@ class AppPage extends StatelessWidget {
         titleSpacing: back ? 0 : AppSpace.s4,
         flexibleSpace: _Gradient(colors: c),
         title: _Title(title: title, subtitle: subtitle, showLogo: showLogo),
+        bottom: switch (header) {
+          final row? => PreferredSize(
+            preferredSize: Size.fromHeight(headerHeight + AppSpace.s4),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s4,
+                0,
+                AppSpace.s4,
+                AppSpace.s4,
+              ),
+              child: SizedBox(height: headerHeight, child: row),
+            ),
+          ),
+          null => null,
+        },
         actions: [
           ...actions,
           const SizedBox(width: AppSpace.s2),

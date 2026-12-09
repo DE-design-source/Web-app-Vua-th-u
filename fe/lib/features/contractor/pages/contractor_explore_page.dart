@@ -11,6 +11,7 @@ import 'package:buildmap/features/contractor/widgets/explore_map.dart';
 import 'package:buildmap/features/contractor/widgets/explore_panel.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_map_controls.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Khám phá: tin thi công gần đây của các nhà thầu trên Vua Thầu, hoặc bản đồ dự án của tôi.
@@ -102,23 +103,30 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
   }
 
   @override
-  Widget build(BuildContext context) => AppPage(
-    title: widget.initialMap ? 'Bản đồ' : 'Khám phá',
-    subtitle: widget.initialMap
-        ? 'Dự án của bạn trên bản đồ'
-        : 'Hoạt động gần bạn',
-    showLogo: true,
-    band: true,
-    body: ListenableBuilder(
-      listenable: _controller,
-      builder: (context, _) {
-        final controller = _controller;
-        return IndexedStack(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _controller,
+    builder: (context, _) {
+      final controller = _controller;
+      return AppPage(
+        title: widget.initialMap ? 'Bản đồ' : 'Khám phá',
+        subtitle: widget.initialMap
+            ? 'Dự án của bạn trên bản đồ'
+            : 'Hoạt động gần bạn',
+        showLogo: true,
+        // Thiết kế "App - Khám phá": ô tìm nằm trong dải xanh đầu trang.
+        header: controller.showMap
+            ? null
+            : AppMapSearchBar(
+                controller: _query,
+                hint: 'Tìm thợ hồ, điện nước, sơn…',
+                onSearch: controller.submit,
+                onBrand: true,
+              ),
+        body: IndexedStack(
           index: controller.showMap ? 1 : 0,
           children: [
             ExplorePanel(
               controller: controller,
-              query: _query,
               repo: widget.repo,
               onOpen: _onOpen,
               showMapLink: !widget.guest,
@@ -132,8 +140,8 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
             else
               const SizedBox.shrink(),
           ],
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }

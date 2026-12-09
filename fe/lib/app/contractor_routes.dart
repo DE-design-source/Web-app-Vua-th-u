@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_gate.dart';
+import 'package:buildmap/app/shell_tabs.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_capture_page.dart';
@@ -22,6 +26,9 @@ Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
       location: deps.location,
       settings: deps.contractorSettings,
       gallery: deps.gallery,
+      navBar: shellNavBar(mainNavTabs),
+      onAccount: (context) =>
+          unawaited(Navigator.pushNamed(context, AppRoutes.ntAccount)),
     ),
     ['nt', 'profile'] => ContractorProfilePage(
       repo: repo,

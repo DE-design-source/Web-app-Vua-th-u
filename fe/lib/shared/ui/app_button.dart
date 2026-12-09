@@ -1,7 +1,15 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum AppButtonVariant { primary, accent, brand, secondary, danger, ghost }
+enum AppButtonVariant {
+  primary,
+  accent,
+  brand,
+  secondary,
+  outline,
+  danger,
+  ghost,
+}
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -12,6 +20,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expand = true,
+    this.compact = false,
   });
 
   final String label;
@@ -22,6 +31,9 @@ class AppButton extends StatelessWidget {
 
   /// Rộng hết khung chứa.
   final bool expand;
+
+  /// Nút nhỏ trong thẻ (cao [AppSize.controlSm]), vd "Theo dõi", "Liên hệ".
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +46,11 @@ class AppButton extends StatelessWidget {
         c.surface,
         c.text,
         BorderSide(color: c.borderStrong),
+      ),
+      AppButtonVariant.outline => (
+        c.surface,
+        c.primary,
+        BorderSide(color: c.primary),
       ),
       AppButtonVariant.danger => (
         c.surface,
@@ -58,11 +75,17 @@ class AppButton extends StatelessWidget {
             foregroundColor: foreground,
             disabledBackgroundColor: background,
             disabledForegroundColor: foreground,
-            minimumSize: const Size(AppSize.control, AppSize.control),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+            minimumSize: compact
+                ? const Size(AppSize.controlSm, AppSize.controlSm)
+                : const Size(AppSize.control, AppSize.control),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? AppSpace.s3 : AppSpace.s4,
+            ),
             side: side,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderRadius: BorderRadius.circular(
+                compact ? AppRadius.full : AppRadius.md,
+              ),
             ),
             textStyle: const TextStyle(
               fontFamily: AppFont.family,

@@ -14,12 +14,12 @@ class HomeCaptureCard extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: AppCard(
-      selected: true,
+      accent: true,
       onTap: onTap,
       child: Row(
         spacing: AppSpace.s3,
         children: [
-          const AppIconBox(AppIcons.camera, highlighted: true),
+          const AppIconBox(AppIcons.camera, outlined: true),
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -27,17 +27,18 @@ class HomeCaptureCard extends StatelessWidget {
                 AppText(
                   'Chụp nhật ký hôm nay',
                   size: AppTextSize.large,
+                  tone: AppTone.onAccent,
                   bold: true,
                 ),
                 AppText(
                   'Tự động lưu ngày giờ & GPS',
                   size: AppTextSize.small,
-                  tone: AppTone.muted,
+                  tone: AppTone.onAccent,
                 ),
               ],
             ),
           ),
-          Icon(AppIcons.next, color: AppColors.of(context).text),
+          Icon(AppIcons.next, color: AppColors.of(context).onAccent),
         ],
       ),
     ),

@@ -5,6 +5,8 @@ import 'package:buildmap/app/app_gate.dart';
 import 'package:buildmap/app/contractor_routes.dart';
 import 'package:buildmap/app/feedback_prompt.dart';
 import 'package:buildmap/app/guest_settings_route.dart';
+import 'package:buildmap/app/shell_tabs.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/app/guest_sign_in.dart';
 import 'package:buildmap/app/login_route.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
@@ -90,6 +92,7 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       config,
       null,
       ensureSignedIn: (context) => guestSignIn(context, deps),
+      navBar: shellNavBar(mainNavTabs),
     ),
     ['guest-settings'] when deps.session.isGuest => guestSettingsPage(deps),
     ['public-sites', final id] when int.tryParse(id) != null => Builder(
@@ -116,7 +119,12 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       settings.arguments,
     ),
     _ when isContractor => AppGate(deps: deps),
-    ['capture'] => _capture(deps, config, null),
+    ['capture'] => _capture(
+      deps,
+      config,
+      null,
+      navBar: shellNavBar(ctvNavTabs),
+    ),
     ['dossiers', final id, 'capture'] when int.tryParse(id) != null => _capture(
       deps,
       config,
@@ -150,8 +158,10 @@ Widget _capture(
   AppConfigModel config,
   int? dossierId, {
   Future<bool> Function(BuildContext context)? ensureSignedIn,
+  AppShellBarBuilder? navBar,
 }) => CapturePage(
   ensureSignedIn: ensureSignedIn,
+  navBar: navBar,
   // Khách: lưu ảnh vào máy ngay khi chụp, nút User mở cài đặt và mời đăng nhập.
   options: CaptureOptions(
     settings: deps.captureSettings,

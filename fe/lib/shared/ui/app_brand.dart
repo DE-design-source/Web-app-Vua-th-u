@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Logo VUA THẦU | MAP (chữ trắng, chỉ dùng trên nền xanh đậm).
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.large = false});
+  const AppLogo({super.key, this.large = false, this.showMap = true});
 
   final bool large;
+
+  /// Chữ "| MAP" sau logo; màn đăng nhập theo thiết kế chỉ có logo.
+  final bool showMap;
 
   @override
   Widget build(BuildContext context) {
@@ -19,12 +22,13 @@ class AppLogo extends StatelessWidget {
         spacing: AppSpace.s2,
         children: [
           Image.asset('assets/images/logo_vuathau.png', height: height),
-          AppText(
-            '| MAP',
-            size: large ? AppTextSize.large : AppTextSize.caption,
-            tone: AppTone.accent,
-            bold: true,
-          ),
+          if (showMap)
+            AppText(
+              '| MAP',
+              size: large ? AppTextSize.large : AppTextSize.caption,
+              tone: AppTone.accent,
+              bold: true,
+            ),
         ],
       ),
     );

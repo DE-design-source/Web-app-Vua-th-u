@@ -7,6 +7,7 @@ import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/pages/contractor_report_pick_page.dart';
 import 'package:buildmap/features/contractor/widgets/home_body.dart';
+import 'package:buildmap/features/contractor/widgets/home_greeting.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -130,10 +131,11 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
     final now = widget.clock();
     final onOpenAccount = widget.onOpenAccount;
     return AppPage(
-      title: homeGreeting(now),
-      subtitle: homeToday(now),
+      title: 'Vua Thầu Map',
       showLogo: true,
       band: true,
+      header: HomeGreeting(now: now),
+      headerHeight: homeGreetingHeight(MediaQuery.textScalerOf(context)),
       actions: [
         if (onOpenAccount != null)
           AppIconButton(

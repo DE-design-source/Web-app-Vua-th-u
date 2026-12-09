@@ -5,6 +5,7 @@ import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/app/guest_tabs.dart';
+import 'package:buildmap/app/shell_tabs.dart';
 import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
 import 'package:buildmap/features/dossier/pages/dossier_list_page.dart';
@@ -98,6 +99,10 @@ class _HomeShellState extends State<HomeShell> {
     } finally {
       _capturing = false;
     }
+    if (id is AppShellExit) {
+      if (mounted) _onTab(id.index);
+      return;
+    }
     final signedIn = widget.deps.session.status == SessionStatus.signedIn;
     if (id is int && signedIn) {
       await navigator.pushNamed<Object?>(AppRoutes.dossier(id));
@@ -178,12 +183,8 @@ class _HomeShellState extends State<HomeShell> {
                 map: map,
               )
             : [
-                AppTab(
-                  label: 'Hồ sơ',
-                  icon: AppIcons.dossier,
-                  activeIcon: AppIcons.dossierActive,
-                  badge: _dossiers.summary?.todo ?? me.todo,
-                  page: DossierListPage(
+                ctvNavTabs[0].withPage(
+                  DossierListPage(
                     controller: _dossiers,
                     repository: widget.deps.dossiers,
                     config: config,
@@ -191,13 +192,9 @@ class _HomeShellState extends State<HomeShell> {
                     onChanged: _onDataChanged,
                     onCapture: () => unawaited(_onCapture()),
                   ),
+                  badge: _dossiers.summary?.todo ?? me.todo,
                 ),
-                AppTab(
-                  label: 'Bản đồ',
-                  icon: AppIcons.map,
-                  activeIcon: AppIcons.mapActive,
-                  page: map,
-                ),
+                ctvNavTabs[1].withPage(map),
               ],
       ),
     );

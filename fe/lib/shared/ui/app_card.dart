@@ -11,6 +11,7 @@ class AppCard extends StatelessWidget {
     this.onTap,
     this.selected = false,
     this.padded = true,
+    this.accent = false,
   });
 
   final Widget child;
@@ -22,16 +23,23 @@ class AppCard extends StatelessWidget {
   final bool selected;
   final bool padded;
 
+  /// Nền vàng đậm, không viền: thẻ việc chính ("Chụp nhật ký hôm nay").
+  final bool accent;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final radius = BorderRadius.circular(AppRadius.lg);
     final card = Material(
-      color: selected ? c.accentTint : c.surface,
+      color: accent
+          ? c.accent
+          : selected
+          ? c.accentTint
+          : c.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: selected
+        side: selected && !accent
             ? BorderSide(color: c.accent, width: 2)
             : BorderSide.none,
       ),
@@ -80,6 +88,7 @@ class AppIconBox extends StatelessWidget {
     super.key,
     this.highlighted = false,
     this.warm = false,
+    this.outlined = false,
     this.badge,
   });
 
@@ -90,6 +99,9 @@ class AppIconBox extends StatelessWidget {
 
   /// Nền vàng nhạt, icon màu cảnh báo.
   final bool warm;
+
+  /// Không nền, viền và icon xanh đậm: đặt trên thẻ vàng.
+  final bool outlined;
 
   /// Icon nhỏ trong chấm tròn xanh đậm ở góc dưới phải, như ổ khóa.
   final IconData? badge;
@@ -126,17 +138,20 @@ class AppIconBox extends StatelessWidget {
       width: AppSize.iconLg,
       height: AppSize.iconLg,
       decoration: BoxDecoration(
-        color: highlighted
+        color: outlined
+            ? null
+            : highlighted
             ? c.accent
             : warm
             ? c.accentTint
             : c.primaryTint,
+        border: outlined ? Border.all(color: c.onAccent, width: 2) : null,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Icon(
         icon,
         size: AppSize.icon,
-        color: highlighted
+        color: highlighted || outlined
             ? c.onAccent
             : warm
             ? c.warning

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
@@ -13,10 +12,10 @@ import 'package:buildmap/features/contractor/widgets/nt_capture_project_sheet.da
 import 'package:buildmap/features/contractor/widgets/nt_capture_review.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_web_rules.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
-import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +31,8 @@ class ContractorCapturePage extends StatefulWidget {
     this.settings = const DeviceContractorSettingsStore(),
     this.gallery = const DeviceGallerySaver(),
     this.isWeb = kIsWeb,
+    this.navBar,
+    this.onAccount,
   });
 
   final ContractorRepository repo;
@@ -46,6 +47,12 @@ class ContractorCapturePage extends StatefulWidget {
 
   /// Dựng sẵn (dùng trong test); null thì trang tự tạo. Trang luôn giải phóng.
   final ContractorCaptureController? controller;
+
+  /// Thanh tab dưới (nút giữa là nút chụp); bấm tab thì rời màn, trả về [AppShellExit].
+  final AppShellBarBuilder? navBar;
+
+  /// Nút Tài khoản trên thanh trên; null thì ẩn.
+  final void Function(BuildContext context)? onAccount;
 
   @override
   State<ContractorCapturePage> createState() => _ContractorCapturePageState();
@@ -63,7 +70,8 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
         projectId: widget.projectId,
       );
   late final CaptureCamera _camera = CaptureCamera(
-    onVideo: (file) => unawaited(_saveVideo(file)),
+    onVideo: (file) =>
+        unawaited(addNtCaptureVideo(_controller, file).then(_showError)),
     onError: _showError,
   );
   late final Listenable _changes = Listenable.merge([_controller, _camera]);
@@ -102,7 +110,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   }
 
   void _showError(String message) {
-    if (mounted) showAppSnackBar(context, message);
+    if (mounted && message.isNotEmpty) showAppSnackBar(context, message);
   }
 
   Future<void> _onShoot() async {
@@ -134,24 +142,6 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
       _showError('In giờ, vị trí lên ảnh không được, chụp lại nhé.');
     } finally {
       if (mounted) setState(() => _stamping--);
-    }
-  }
-
-  Future<void> _saveVideo(XFile file) async {
-    try {
-      if (await file.length() > ContractorCaptureController.maxVideoBytes) {
-        _showError('Video tối đa 200 MB.');
-        return;
-      }
-      final bytes = await file.readAsBytes();
-      final n = _controller.videos.length + 1;
-      final name = ntVideoName(file.name, file.mimeType, n);
-      final problem = _controller.addVideo(
-        UploadFile(name: name, bytes: bytes),
-      );
-      if (problem.isNotEmpty) _showError(problem);
-    } on Exception {
-      _showError('Không đọc được video vừa quay.');
     }
   }
 
@@ -200,7 +190,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     );
   }
 
-  Future<void> _onLeave() async {
+  Future<void> _onLeave([AppShellExit? exit]) async {
     if (_controller.uploading) return;
     if (_reviewing) {
       setState(() => _reviewing = false);
@@ -214,7 +204,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
           message: 'Ảnh, video chưa tải lên sẽ mất.',
           confirmLabel: 'Bỏ',
         );
-    if (leave && mounted) Navigator.pop(context);
+    if (leave && mounted) Navigator.pop(context, exit);
   }
 
   @override
@@ -244,6 +234,12 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
               onShoot: () => unawaited(_onShoot()),
               onDone: () => unawaited(_onDone()),
               onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
+              navBar: widget.navBar,
+              onTab: (i) => unawaited(_onLeave(AppShellExit(i))),
+              onAccount: switch (widget.onAccount) {
+                final open? => () => open(context),
+                null => null,
+              },
             ),
     ),
   );

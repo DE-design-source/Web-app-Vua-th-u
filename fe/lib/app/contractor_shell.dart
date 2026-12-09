@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/feedback_prompt.dart';
+import 'package:buildmap/app/shell_tabs.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
@@ -71,6 +72,10 @@ class _ContractorShellState extends State<ContractorShell> {
       _capturing = false;
     }
     if (!mounted) return;
+    if (done is AppShellExit) {
+      _onTab(done.index);
+      return;
+    }
     if (done == true) _onChanged();
     if (_asked) return;
     _asked = true;
@@ -110,11 +115,8 @@ class _ContractorShellState extends State<ContractorShell> {
       centerIcon: AppIcons.camera,
       onCenter: () => unawaited(_onCapture()),
       tabs: [
-        AppTab(
-          label: 'Trang chủ',
-          icon: AppIcons.dossier,
-          activeIcon: AppIcons.dossierActive,
-          page: ContractorHomePage(
+        mainNavTabs[0].withPage(
+          ContractorHomePage(
             repo: deps.contractor,
             onCapture: () => unawaited(_onCapture()),
             onOpenProjects: () => _onTab(1),
@@ -123,11 +125,8 @@ class _ContractorShellState extends State<ContractorShell> {
             onOpenAccount: _onAccount,
           ),
         ),
-        AppTab(
-          label: 'Dự án',
-          icon: AppIcons.stage,
-          activeIcon: AppIcons.stage,
-          page: _lazy(
+        mainNavTabs[1].withPage(
+          _lazy(
             1,
             () => ContractorProjectsPage(
               repo: deps.contractor,
@@ -136,11 +135,8 @@ class _ContractorShellState extends State<ContractorShell> {
             ),
           ),
         ),
-        AppTab(
-          label: 'Khám phá',
-          icon: AppIcons.explore,
-          activeIcon: AppIcons.exploreActive,
-          page: _lazy(
+        mainNavTabs[2].withPage(
+          _lazy(
             2,
             () => ContractorExplorePage(
               repo: deps.contractor,
@@ -149,11 +145,8 @@ class _ContractorShellState extends State<ContractorShell> {
             ),
           ),
         ),
-        AppTab(
-          label: 'Bản đồ',
-          icon: AppIcons.map,
-          activeIcon: AppIcons.mapActive,
-          page: _lazy(
+        mainNavTabs[3].withPage(
+          _lazy(
             3,
             () => ContractorExplorePage(
               repo: deps.contractor,

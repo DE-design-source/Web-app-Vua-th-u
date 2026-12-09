@@ -1,3 +1,6 @@
+import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,4 +24,19 @@ String captureVideoName(String name, String? mimeType, int stamp) {
   if (name.contains('.')) return name;
   final mime = (mimeType ?? '').split(';').first.trim().toLowerCase();
   return 'video_$stamp.${_videoExtensions[mime] ?? 'mp4'}';
+}
+
+/// Đọc video vừa quay [file] rồi thêm vào [controller]; trả về câu báo lỗi (rỗng là được).
+Future<String> addCaptureVideo(CaptureController controller, XFile file) async {
+  try {
+    if (await file.length() > CaptureController.maxVideoBytes) {
+      return 'Video tối đa 100 MB.';
+    }
+    final bytes = await file.readAsBytes();
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final name = captureVideoName(file.name, file.mimeType, stamp);
+    return controller.addVideo(UploadFile(name: name, bytes: bytes));
+  } on Exception {
+    return 'Không đọc được video vừa quay.';
+  }
 }

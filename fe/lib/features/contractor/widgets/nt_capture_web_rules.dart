@@ -1,3 +1,6 @@
+import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
+import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,4 +25,25 @@ String ntVideoName(String name, String? mimeType, int n) {
   if (name.contains('.')) return name;
   final mime = (mimeType ?? '').split(';').first.trim().toLowerCase();
   return 'video-$n.${_videoExtensions[mime] ?? 'mp4'}';
+}
+
+/// Đọc video vừa quay [file] rồi thêm vào [controller]; trả về câu báo lỗi (rỗng là được).
+Future<String> addNtCaptureVideo(
+  ContractorCaptureController controller,
+  XFile file,
+) async {
+  try {
+    if (await file.length() > ContractorCaptureController.maxVideoBytes) {
+      return 'Video tối đa 200 MB.';
+    }
+    final bytes = await file.readAsBytes();
+    final name = ntVideoName(
+      file.name,
+      file.mimeType,
+      controller.videos.length + 1,
+    );
+    return controller.addVideo(UploadFile(name: name, bytes: bytes));
+  } on Exception {
+    return 'Không đọc được video vừa quay.';
+  }
 }

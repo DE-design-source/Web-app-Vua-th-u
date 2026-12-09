@@ -12,7 +12,8 @@ import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Một tin thi công: công ty, loại · vai trò · bao lâu trước · khoảng cách, ghi chú, ảnh, Xem hồ sơ / Liên hệ.
+/// Một tin thi công (thiết kế "App - Khám phá"): công ty, loại · vai trò · bao lâu trước · khoảng cách,
+/// nút Xem hồ sơ; lời nhắn; ảnh có nhãn GPS; nút Liên hệ.
 class ExploreCard extends StatelessWidget {
   const ExploreCard({
     super.key,
@@ -42,14 +43,16 @@ class ExploreCard extends StatelessWidget {
       if (km != null) formatDistance(km * 1000),
     ].join(' · ');
     final canContact = item.phone.isNotEmpty && !item.mine;
-    const inset = EdgeInsets.symmetric(horizontal: AppSpace.s3);
+    final body = item.note.isNotEmpty
+        ? '${item.project}: ${item.note}'
+        : [item.project, item.address].where((s) => s.isNotEmpty).join(', ');
     return AppCard(
       padded: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.all(AppSpace.s3),
+            padding: const EdgeInsets.all(AppSpace.s4),
             child: Row(
               spacing: AppSpace.s3,
               children: [
@@ -87,33 +90,22 @@ class ExploreCard extends StatelessWidget {
                   ),
                 ),
                 if (item.mine)
-                  const AppPill('Của bạn', tone: AppStatusTone.warn),
+                  const AppPill('Của bạn', tone: AppStatusTone.warn)
+                else if (item.portfolio.isNotEmpty)
+                  AppButton(
+                    label: 'Xem hồ sơ',
+                    variant: AppButtonVariant.outline,
+                    compact: true,
+                    expand: false,
+                    onPressed: onPortfolio,
+                  ),
               ],
             ),
           ),
-          Padding(
-            padding: inset,
-            child: AppText(item.project, strong: true, maxLines: 1),
-          ),
-          if (item.address.isNotEmpty)
+          if (body.isNotEmpty)
             Padding(
-              padding: inset,
-              child: AppText(
-                item.address,
-                size: AppTextSize.small,
-                tone: AppTone.muted,
-                maxLines: 1,
-              ),
-            ),
-          if (item.note.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s3,
-                AppSpace.s1,
-                AppSpace.s3,
-                0,
-              ),
-              child: AppText(item.note, maxLines: 3),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+              child: AppText(body, maxLines: 3),
             ),
           const SizedBox(height: AppSpace.s3),
           ExplorePhotos(
@@ -121,31 +113,23 @@ class ExploreCard extends StatelessWidget {
             total: item.photoCount,
             hasGps: item.lat != null && item.lng != null,
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.s2),
-            child: Row(
-              spacing: AppSpace.s2,
-              children: [
-                Expanded(
-                  child: AppButton(
-                    label: 'Xem hồ sơ',
-                    variant: AppButtonVariant.ghost,
-                    onPressed: item.portfolio.isEmpty ? null : onPortfolio,
-                  ),
+          if (canContact)
+            Padding(
+              padding: const EdgeInsets.all(AppSpace.s3),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: AppButton(
+                  label: 'Liên hệ',
+                  icon: AccountIcons.call,
+                  variant: AppButtonVariant.accent,
+                  compact: true,
+                  expand: false,
+                  onPressed: onContact,
                 ),
-                Expanded(
-                  child: canContact
-                      ? AppButton(
-                          label: 'Liên hệ',
-                          icon: AccountIcons.call,
-                          variant: AppButtonVariant.accent,
-                          onPressed: onContact,
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          ),
+              ),
+            )
+          else
+            const SizedBox(height: AppSpace.s3),
         ],
       ),
     );
