@@ -2,6 +2,18 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Cỡ ghim / cụm theo mức phóng bản đồ: xem cả nước thì nhỏ gọn, phóng tới đường phố thì đủ cỡ.
+abstract final class AppMapScale {
+  /// 0..1: zoom 5 (cả nước) tới zoom 15 (đường phố), đổi liền mạch.
+  static double _t(double zoom) => ((zoom - 5) / 10).clamp(0, 1).toDouble();
+
+  /// Hệ số cho ghim lẻ: 0.55 ở cả nước, 1 ở đường phố.
+  static double pin(double zoom) => 0.55 + 0.45 * _t(zoom);
+
+  /// Hệ số cho cụm: không nhỏ quá 0.7 để số còn đọc được.
+  static double cluster(double zoom) => 0.7 + 0.3 * _t(zoom);
+}
+
 /// Ghim công trình giống bản đồ web Vua Thầu Map: giọt nước, chấm trắng giữa, đuôi nhọn chỉ đúng vị trí.
 /// Đặt vào `Marker` với `alignment: Alignment.topCenter` để đuôi ghim nằm ở toạ độ.
 class AppMapPin extends StatelessWidget {
@@ -11,6 +23,7 @@ class AppMapPin extends StatelessWidget {
     this.label,
     this.onTap,
     this.small = false,
+    this.scale = 1,
   });
 
   /// Màu ghim, lấy từ token (pinRecent, pinStale, pinMine...).
@@ -23,6 +36,9 @@ class AppMapPin extends StatelessWidget {
   /// Ghim nhỏ dùng trong chú thích / chip lọc.
   final bool small;
 
+  /// Hệ số cỡ theo mức phóng, xem [AppMapScale.pin]. Vùng chạm vẫn tối thiểu 48.
+  final double scale;
+
   /// Kích thước ghim lớn (theo tỉ lệ 32x42 của SVG trên web).
   static const Size size = Size(AppSize.grid, AppSize.grid * _ratio);
   static const double _ratio = 42 / 32;
@@ -30,7 +46,7 @@ class AppMapPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final w = small ? AppSize.icon * 0.7 : AppSize.grid;
+    final w = small ? AppSize.icon * 0.7 : AppSize.grid * scale;
     final pin = CustomPaint(
       size: Size(w, w * _ratio),
       painter: _PinPainter(fill: color, dot: c.onBrand, edge: c.overlay),
@@ -63,25 +79,31 @@ class AppMapCluster extends StatelessWidget {
     required this.count,
     required this.color,
     this.onTap,
+    this.scale = 1,
   });
 
   final int count;
+
+  /// Hệ số cỡ theo mức phóng, xem [AppMapScale.cluster].
+  final double scale;
 
   /// Màu viền, lấy từ token ghim (pinMine, pinRecent, pinStale).
   final Color color;
   final VoidCallback? onTap;
 
-  /// Đường kính theo số công trình: cụm càng đông càng to.
-  static double diameter(int count) => count < 10
-      ? AppSize.iconLg
-      : count < 100
-      ? AppSize.iconLg + AppSpace.s2
-      : AppSize.control + AppSpace.s1;
+  /// Đường kính theo số công trình (cụm càng đông càng to) nhân hệ số mức phóng.
+  static double diameter(int count, [double scale = 1]) =>
+      scale *
+      (count < 10
+          ? AppSize.iconLg
+          : count < 100
+          ? AppSize.iconLg + AppSpace.s2
+          : AppSize.control + AppSpace.s1);
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final d = diameter(count);
+    final d = diameter(count, scale);
     return Semantics(
       label: '$count công trình, bấm để phóng to',
       button: true,
@@ -96,7 +118,7 @@ class AppMapCluster extends StatelessWidget {
           decoration: BoxDecoration(
             color: c.surface,
             shape: BoxShape.circle,
-            border: Border.all(color: color, width: AppSpace.s1),
+            border: Border.all(color: color, width: AppSpace.s1 * scale),
             boxShadow: const [AppShadow.lg],
           ),
           child: FittedBox(

@@ -15,9 +15,12 @@ enum _Kind { mine, recent, stale }
 
 typedef _Pin = ({double lat, double lng, _Kind kind, MySiteModel? site});
 
-/// Ghim công trình trên bản đồ, gom thành cụm có số khi thu nhỏ; bấm cụm để phóng vào.
-/// Đặt trong `FlutterMap.children` (đọc mức phóng hiện tại).
-class SiteMarkers extends StatelessWidget {
+/// Bán kính gom cụm (điểm ảnh) khi vòng cụm đủ cỡ; co theo cỡ vòng để các vòng không che nhau.
+const double _clusterRadius = 56;
+
+/// Ghim công trình trên bản đồ, gom thành cụm có số khi thu nhỏ; bấm cụm để bay vào.
+/// Ghim và cụm to nhỏ liền mạch theo mức phóng. Đặt trong `FlutterMap.children`.
+class SiteMarkers extends StatefulWidget {
   const SiteMarkers({
     super.key,
     required this.data,
@@ -36,20 +39,39 @@ class SiteMarkers extends StatelessWidget {
   final DevicePosition? me;
 
   @override
+  State<SiteMarkers> createState() => _SiteMarkersState();
+}
+
+class _SiteMarkersState extends State<SiteMarkers>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fly = AnimationController(
+    vsync: this,
+    duration: AppMotion.fast * 3,
+  );
+
+  @override
+  void dispose() {
+    _fly.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final camera = MapCamera.of(context);
+    final zoom = MapCamera.of(context).zoom;
+    final pinScale = AppMapScale.pin(zoom);
+    final clusterScale = AppMapScale.cluster(zoom);
     final pins = <_Pin>[
-      for (final s in data.others)
-        if (s.recent ? showRecent : showStale)
+      for (final s in widget.data.others)
+        if (s.recent ? widget.showRecent : widget.showStale)
           (
             lat: s.lat,
             lng: s.lng,
             kind: s.recent ? _Kind.recent : _Kind.stale,
             site: null,
           ),
-      if (showMine)
-        for (final s in data.mine)
+      if (widget.showMine)
+        for (final s in widget.data.mine)
           (lat: s.lat, lng: s.lng, kind: _Kind.mine, site: s),
     ];
     Color color(_Kind kind) => switch (kind) {
@@ -57,21 +79,27 @@ class SiteMarkers extends StatelessWidget {
       _Kind.recent => c.pinRecent,
       _Kind.stale => c.pinStale,
     };
+    // Bán kính theo mức phóng nguyên: cụm không đổi khi đang chụm hai ngón giữa hai mức
     final clusters = clusterSites(
       pins,
       (p) => LatLng(p.lat, p.lng),
-      camera.zoom,
+      zoom,
+      radius: _clusterRadius * AppMapScale.cluster(zoom.floorToDouble()),
     );
     // Cụm vẽ sau ghim lẻ; ghim của tôi vẽ sau cùng để không bị che.
     clusters.sort((a, b) => _rank(a).compareTo(_rank(b)));
-    final me = this.me;
+    final me = widget.me;
     return MarkerLayer(
       markers: [
         for (final cluster in clusters)
           if (cluster.isSingle)
-            _pin(cluster.items.single, color(cluster.items.single.kind))
+            _pin(
+              cluster.items.single,
+              color(cluster.items.single.kind),
+              pinScale,
+            )
           else
-            _cluster(context, cluster, color(_top(cluster))),
+            _cluster(cluster, color(_top(cluster)), clusterScale),
         if (me != null)
           Marker(
             point: LatLng(me.lat, me.lng),
@@ -85,7 +113,7 @@ class SiteMarkers extends StatelessWidget {
     );
   }
 
-  Marker _pin(_Pin pin, Color color) {
+  Marker _pin(_Pin pin, Color color, double scale) {
     final site = pin.site;
     return Marker(
       point: LatLng(pin.lat, pin.lng),
@@ -96,19 +124,20 @@ class SiteMarkers extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         child: AppMapPin(
           color: color,
+          scale: scale,
           label: switch (pin.kind) {
             _Kind.mine => 'Công trình của tôi: ${site?.address ?? ''}',
             _Kind.recent => 'Công trình đã có người chụp',
             _Kind.stale => 'Công trình chụp lại được',
           },
-          onTap: site == null ? null : () => onOpen(site),
+          onTap: site == null ? null : () => widget.onOpen(site),
         ),
       ),
     );
   }
 
-  Marker _cluster(BuildContext context, SiteCluster<_Pin> cluster, Color c) {
-    final size = AppMapCluster.diameter(cluster.items.length);
+  Marker _cluster(SiteCluster<_Pin> cluster, Color c, double scale) {
+    final size = AppMapCluster.diameter(cluster.items.length, scale);
     return Marker(
       point: cluster.center,
       width: size,
@@ -116,27 +145,46 @@ class SiteMarkers extends StatelessWidget {
       child: AppMapCluster(
         count: cluster.items.length,
         color: c,
-        onTap: () => _zoomInto(context, cluster),
+        scale: scale,
+        onTap: () => _zoomInto(cluster),
       ),
     );
   }
 
-  static void _zoomInto(BuildContext context, SiteCluster<_Pin> cluster) {
-    final map = MapController.of(context);
+  void _zoomInto(SiteCluster<_Pin> cluster) {
     final camera = MapCamera.of(context);
     final points = [for (final p in cluster.items) LatLng(p.lat, p.lng)];
-    final bounds = LatLngBounds.fromPoints(points);
     final fit = CameraFit.bounds(
-      bounds: bounds,
+      bounds: LatLngBounds.fromPoints(points),
       padding: SiteCamera.fitPadding,
       maxZoom: 17,
     ).fit(camera);
     // Vừa khung mà không gần hơn (cụm trải rộng, hoặc mọi ghim trùng một chỗ): phóng thêm 2 mức về tâm cụm
-    if (fit.zoom < camera.zoom + 1) {
-      map.move(cluster.center, math.min(camera.zoom + 2, 17));
-      return;
-    }
-    map.move(fit.center, fit.zoom);
+    final (center, zoom) = fit.zoom < camera.zoom + 1
+        ? (cluster.center, math.min(camera.zoom + 2, 17.0))
+        : (fit.center, fit.zoom);
+    _flyTo(camera, center, zoom);
+  }
+
+  /// Bay mượt từ khung hiện tại tới [center] / [zoom].
+  void _flyTo(MapCamera from, LatLng center, double zoom) {
+    final map = MapController.of(context);
+    final lat = Tween(begin: from.center.latitude, end: center.latitude);
+    final lng = Tween(begin: from.center.longitude, end: center.longitude);
+    final z = Tween(begin: from.zoom, end: zoom);
+    final curve = CurvedAnimation(parent: _fly, curve: Curves.easeInOutCubic);
+    void step() => map.move(
+      LatLng(lat.evaluate(curve), lng.evaluate(curve)),
+      z.evaluate(curve),
+    );
+    _fly
+      ..stop()
+      ..reset();
+    _fly.addListener(step);
+    _fly.forward().whenCompleteOrCancel(() {
+      _fly.removeListener(step);
+      curve.dispose();
+    });
   }
 
   static _Kind _top(SiteCluster<_Pin> cluster) {
