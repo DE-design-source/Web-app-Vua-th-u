@@ -106,6 +106,16 @@ const List<String> contractorCategories = [
 /// Máy chủ nhận tối đa 10 hạng mục.
 const int maxContractorCategories = 10;
 
+/// "Bạn đang cần gì?" của tài khoản Cá nhân (màn 4a).
+const List<String> personalNeeds = [
+  'Chụp ảnh công trình',
+  'Theo dõi công trình',
+  'Báo cáo khách hàng',
+];
+
+/// Vai trò chọn khi tạo tài khoản (bước 1/2). Cá nhân và Doanh nghiệp đều dùng app nhà thầu.
+enum SignupRole { personal, business, ctv }
+
 /// Kết quả `POST /auth/register-nt`: có [session] thì vào app ngay;
 /// máy chủ cũ (chờ xác minh) chỉ trả [message].
 class ContractorRegisterResult {
@@ -135,6 +145,8 @@ class ContractorRegisterInput {
     this.province = '',
     this.ward = '',
     this.street = '',
+    this.personal = false,
+    this.needs = const [],
   });
 
   final String name;
@@ -145,6 +157,10 @@ class ContractorRegisterInput {
   final String ward;
   final String street;
 
+  /// Tài khoản Cá nhân: không cần tên công ty, gửi kèm [needs].
+  final bool personal;
+  final List<String> needs;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'phone': phone,
@@ -153,5 +169,7 @@ class ContractorRegisterInput {
     'province': province,
     'ward': ward,
     'street': street,
+    if (personal) 'kind': 'ca_nhan',
+    if (personal) 'needs': needs,
   };
 }

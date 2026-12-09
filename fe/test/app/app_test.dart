@@ -81,6 +81,14 @@ Future<Finder> _scrollTo(WidgetTester tester, String text) async {
 }
 
 void main() {
+  testWidgets('điện thoại bật chế độ tối: app vẫn nền trắng', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await _open(tester, FakeServer()..on('GET /config', configJson));
+    final context = tester.element(find.byType(Navigator).first);
+    expect(Theme.of(context).brightness, Brightness.light);
+  });
+
   testWidgets('đăng nhập bằng SĐT đã có tài khoản', (tester) async {
     final bodies = <Object?>[];
     final server = signedInServer();

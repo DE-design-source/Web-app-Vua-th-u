@@ -41,7 +41,8 @@ class _BuildMapAppState extends State<BuildMapApp> {
     debugShowCheckedModeBanner: false,
     navigatorKey: _navigator,
     theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
+    // Chỉ nền trắng (09/12/2026): điện thoại bật chế độ tối không đổi app sang nền đen.
+    themeMode: ThemeMode.light,
     initialRoute: initialRoute,
     onGenerateInitialRoutes: (_) => buildInitialRoutes(widget.deps),
     onGenerateRoute: (settings) => buildRoute(widget.deps, settings),

@@ -5,6 +5,7 @@ abstract final class AppRoutes {
   static const String register = '/register';
   static const String registerRole = '/register-role';
   static const String registerContractor = '/register-contractor';
+  static const String registerPersonal = '/register-personal';
   static const String capture = '/capture';
   static const String bank = '/account/bank';
   static const String income = '/income';
@@ -14,6 +15,9 @@ abstract final class AppRoutes {
   static String dossier(int id) => '/dossiers/$id';
   static String captureFor(int dossierId) => '/dossiers/$dossierId/capture';
   static String payout(int id) => '/payouts/$id';
+
+  /// Chi tiết công trình công khai (khách xem được, không cần đăng nhập).
+  static String publicSite(int id) => '/public-sites/$id';
 
   // Nhà thầu.
   static const String ntProjectNew = '/nt/projects/new';

@@ -13,7 +13,13 @@ import 'package:material_ui/material_ui.dart';
 
 enum _Kind { mine, recent, stale }
 
-typedef _Pin = ({double lat, double lng, _Kind kind, MySiteModel? site});
+typedef _Pin = ({
+  double lat,
+  double lng,
+  _Kind kind,
+  MySiteModel? site,
+  int? otherId,
+});
 
 /// Bán kính gom cụm (điểm ảnh) khi vòng cụm đủ cỡ; co theo cỡ vòng để các vòng không che nhau.
 const double _clusterRadius = 56;
@@ -28,6 +34,7 @@ class SiteMarkers extends StatefulWidget {
     required this.showRecent,
     required this.showStale,
     required this.onOpen,
+    this.onOpenOther,
     this.me,
   });
 
@@ -36,6 +43,9 @@ class SiteMarkers extends StatefulWidget {
   final bool showRecent;
   final bool showStale;
   final ValueChanged<MySiteModel> onOpen;
+
+  /// Bấm ghim công trình công khai (có mã): mở chi tiết; null thì ghim không bấm được.
+  final ValueChanged<int>? onOpenOther;
   final DevicePosition? me;
 
   @override
@@ -69,10 +79,11 @@ class _SiteMarkersState extends State<SiteMarkers>
             lng: s.lng,
             kind: s.recent ? _Kind.recent : _Kind.stale,
             site: null,
+            otherId: s.id,
           ),
       if (widget.showMine)
         for (final s in widget.data.mine)
-          (lat: s.lat, lng: s.lng, kind: _Kind.mine, site: s),
+          (lat: s.lat, lng: s.lng, kind: _Kind.mine, site: s, otherId: null),
     ];
     Color color(_Kind kind) => switch (kind) {
       _Kind.mine => c.pinMine,
@@ -115,6 +126,13 @@ class _SiteMarkersState extends State<SiteMarkers>
 
   Marker _pin(_Pin pin, Color color, double scale) {
     final site = pin.site;
+    final otherId = pin.otherId;
+    final onOther = widget.onOpenOther;
+    final VoidCallback? onTap = site != null
+        ? () => widget.onOpen(site)
+        : otherId != null && onOther != null
+        ? () => onOther(otherId)
+        : null;
     return Marker(
       point: LatLng(pin.lat, pin.lng),
       width: AppSize.control,
@@ -130,7 +148,7 @@ class _SiteMarkersState extends State<SiteMarkers>
             _Kind.recent => 'Công trình đã có người chụp',
             _Kind.stale => 'Công trình chụp lại được',
           },
-          onTap: site == null ? null : () => widget.onOpen(site),
+          onTap: onTap,
         ),
       ),
     );

@@ -34,4 +34,14 @@ void main() {
     expect(validateBankNumber('0123 456 789'), isNull);
     expect(validateBankNumber('12a'), isNotNull);
   });
+
+  test('bao lâu trước theo ngày giờ Việt Nam', () {
+    final now = DateTime.utc(2026, 12, 9, 3);
+    expect(formatDaysAgo(DateTime.utc(2026, 12, 8, 18), now), 'Hôm nay');
+    expect(formatDaysAgo(DateTime.utc(2026, 12, 8, 16), now), 'Hôm qua');
+    expect(formatDaysAgo(DateTime.utc(2026, 12, 2, 3), now), '7 ngày trước');
+    expect(formatDaysAgo(DateTime.utc(2026, 10, 1), now), '2 tháng trước');
+    expect(formatDaysAgo(DateTime.utc(2025, 11, 1), now), '1 năm trước');
+    expect(formatDaysAgo(DateTime.utc(2026, 12, 10), now), 'Hôm nay');
+  });
 }

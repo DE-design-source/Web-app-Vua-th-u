@@ -1,16 +1,16 @@
-import 'package:buildmap/core/session/user_model.dart';
+import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chọn vai trò khi tạo tài khoản: Doanh nghiệp (nhà thầu), Cộng tác viên.
+/// Chọn vai trò khi tạo tài khoản: Cá nhân, Doanh nghiệp (nhà thầu), Cộng tác viên.
 class RolePicker extends StatelessWidget {
   const RolePicker({super.key, required this.selected, required this.onPick});
 
-  final UserRole? selected;
-  final ValueChanged<UserRole>? onPick;
+  final SignupRole? selected;
+  final ValueChanged<SignupRole>? onPick;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -18,24 +18,31 @@ class RolePicker extends StatelessWidget {
     spacing: AppSpace.s3,
     children: [
       RoleCard(
+        icon: AppIcons.account,
+        title: 'Cá nhân',
+        subtitle: 'Kỹ sư, giám sát thi công, theo dõi tiến độ',
+        selected: selected == SignupRole.personal,
+        onTap: _tap(SignupRole.personal),
+      ),
+      RoleCard(
         icon: AppIcons.company,
         title: 'Doanh nghiệp',
         subtitle: 'Nhà thầu xây dựng, xưởng, nhà cung cấp',
-        selected: selected == UserRole.nhathau,
-        onTap: _tap(UserRole.nhathau),
+        selected: selected == SignupRole.business,
+        onTap: _tap(SignupRole.business),
       ),
       RoleCard(
         icon: AppIcons.partner,
         title: 'Cộng tác viên',
         subtitle: 'Tham gia hợp tác cùng Vua Thầu',
-        selected: selected == UserRole.ctv,
-        onTap: _tap(UserRole.ctv),
+        selected: selected == SignupRole.ctv,
+        onTap: _tap(SignupRole.ctv),
         warm: true,
       ),
     ],
   );
 
-  VoidCallback? _tap(UserRole role) {
+  VoidCallback? _tap(SignupRole role) {
     final pick = onPick;
     return pick == null ? null : () => pick(role);
   }

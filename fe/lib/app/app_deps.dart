@@ -9,6 +9,7 @@ import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/core/storage/session_store.dart';
 import 'package:buildmap/features/account/account_repository.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
+import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/feedback/feedback_repository.dart';
@@ -28,6 +29,7 @@ class AppDeps {
     this.ntAutoCapture = true,
     this.guestAutoCapture = true,
     this.ctvAutoCapture = true,
+    this.openUrl = openExternalUrl,
   }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl) {
     session = SessionController(
       api: this.api,
@@ -40,6 +42,9 @@ class AppDeps {
   final LocationService location;
   final ContractorSettingsStore contractorSettings;
   final GallerySaver gallery;
+
+  /// Mở link bằng trình duyệt / app ngoài (trang quy hoạch, Google Maps); false khi không mở được.
+  final Future<bool> Function(Uri uri) openUrl;
 
   /// Lưới căn khung, lưu ảnh vào máy ở màn chụp CTV và khách.
   final CaptureSettingsStore captureSettings;

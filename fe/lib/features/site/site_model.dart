@@ -35,12 +35,13 @@ class MySiteModel {
   final bool recent;
 }
 
-/// Công trình CTV khác đã chụp: chỉ có toạ độ.
+/// Công trình CTV khác đã chụp: chỉ có toạ độ; bản đồ công khai có thêm [id] để xem chi tiết.
 class OtherSiteModel {
   const OtherSiteModel({
     required this.lat,
     required this.lng,
     required this.recent,
+    this.id,
   });
 
   factory OtherSiteModel.fromJson(Json json) => OtherSiteModel(
@@ -57,12 +58,15 @@ class OtherSiteModel {
   ) {
     final lastAt = json.timeOrNull('last_at') ?? json.time('at');
     return OtherSiteModel(
+      id: json.intOrNull('id'),
       lat: json.number('lat'),
       lng: json.number('lng'),
       recent: !lastAt.isBefore(now.subtract(Duration(days: staleDays))),
     );
   }
 
+  /// Mã công trình công khai; null ở bản đồ của CTV (không xem được chi tiết).
+  final int? id;
   final double lat;
   final double lng;
 

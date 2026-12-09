@@ -116,12 +116,15 @@ class AppFilterChip extends StatelessWidget {
                     height: AppSpace.s2,
                     decoration: BoxDecoration(color: d, shape: BoxShape.circle),
                   ),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: AppFont.sm,
-                    fontWeight: AppFont.semibold,
-                    color: foreground,
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: AppFont.sm,
+                      fontWeight: AppFont.semibold,
+                      color: foreground,
+                    ),
                   ),
                 ),
                 if (n != null)

@@ -145,6 +145,11 @@ class _SiteMapPageState extends State<SiteMapPage> {
               showStale: controller.showStale,
               me: controller.me,
               onOpen: (site) => unawaited(_onOpen(site)),
+              onOpenOther: widget.guest
+                  ? (id) => unawaited(
+                      Navigator.pushNamed(context, AppRoutes.publicSite(id)),
+                    )
+                  : null,
             ),
           ],
         ),

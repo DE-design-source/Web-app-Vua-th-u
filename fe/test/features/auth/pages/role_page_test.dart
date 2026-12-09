@@ -24,19 +24,24 @@ Future<List<String>> _open(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('bước 1/2: hai vai trò, chưa chọn thì chưa tiếp tục được', (
-    tester,
-  ) async {
-    final pushed = await _open(tester);
-    expect(find.text('Bước 1/2'), findsOneWidget);
-    expect(find.text('Bạn dùng Vua Thầu với vai trò nào?'), findsOneWidget);
-    expect(find.text('Doanh nghiệp'), findsOneWidget);
-    expect(find.text('Cộng tác viên'), findsOneWidget);
-    expect(find.text('Cá nhân'), findsNothing);
-    await tester.tap(find.text('Tiếp tục'));
-    await tester.pumpAndSettle();
-    expect(pushed, isEmpty);
-  });
+  testWidgets(
+    'bước 1/2: ba vai trò như thiết kế, chưa chọn thì chưa tiếp tục được',
+    (tester) async {
+      final pushed = await _open(tester);
+      expect(find.text('Bước 1/2'), findsOneWidget);
+      expect(find.text('Bạn dùng Vua Thầu với vai trò nào?'), findsOneWidget);
+      expect(find.text('Doanh nghiệp'), findsOneWidget);
+      expect(find.text('Cộng tác viên'), findsOneWidget);
+      expect(find.text('Cá nhân'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Cá nhân')).dy,
+        lessThan(tester.getTopLeft(find.text('Doanh nghiệp')).dy),
+      );
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pumpAndSettle();
+      expect(pushed, isEmpty);
+    },
+  );
 
   testWidgets('Doanh nghiệp: sang hồ sơ nhà thầu kèm SĐT', (tester) async {
     final pushed = await _open(tester);
@@ -45,6 +50,15 @@ void main() {
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
     expect(pushed, ['${AppRoutes.registerContractor} 0912345678']);
+  });
+
+  testWidgets('Cá nhân: sang màn thông tin cá nhân kèm SĐT', (tester) async {
+    final pushed = await _open(tester);
+    await tester.tap(find.text('Cá nhân'));
+    await tester.pump();
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['${AppRoutes.registerPersonal} 0912345678']);
   });
 
   testWidgets('Cộng tác viên: sang đăng ký CTV kèm SĐT', (tester) async {

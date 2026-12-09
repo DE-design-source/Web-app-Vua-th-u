@@ -46,3 +46,19 @@ String formatMegabytes(int bytes) {
   final mb = bytes / (1024 * 1024);
   return '${formatDecimal(mb, digits: mb < 10 ? 1 : 0)} MB';
 }
+
+/// Bao lâu từ ngày chụp [value] tới [now], tính theo ngày giờ Việt Nam:
+/// "Hôm nay", "Hôm qua", "5 ngày trước", "2 tháng trước", "1 năm trước".
+String formatDaysAgo(DateTime value, DateTime now) {
+  DateTime day(DateTime t) {
+    final v = toVietnam(t);
+    return DateTime.utc(v.year, v.month, v.day);
+  }
+
+  final days = day(now).difference(day(value)).inDays;
+  if (days <= 0) return 'Hôm nay';
+  if (days == 1) return 'Hôm qua';
+  if (days < 30) return '$days ngày trước';
+  if (days < 365) return '${days ~/ 30} tháng trước';
+  return '${days ~/ 365} năm trước';
+}

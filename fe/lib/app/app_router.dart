@@ -16,8 +16,10 @@ import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/login_link_model.dart';
 import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
 import 'package:buildmap/features/auth/pages/register_page.dart';
+import 'package:buildmap/features/auth/pages/register_personal_page.dart';
 import 'package:buildmap/features/auth/pages/role_page.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
+import 'package:buildmap/features/auth/register_personal_controller.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_logo_page.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
@@ -28,6 +30,8 @@ import 'package:buildmap/features/dossier/pages/dossier_page.dart';
 import 'package:buildmap/features/income/income_controller.dart';
 import 'package:buildmap/features/income/pages/income_page.dart';
 import 'package:buildmap/features/income/pages/payout_page.dart';
+import 'package:buildmap/features/site/pages/public_site_page.dart';
+import 'package:buildmap/features/site/public_site_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Trang dựng một lần cho mỗi route, để controller không bị tạo lại khi route vẽ lại.
@@ -64,6 +68,16 @@ Widget _page(AppDeps deps, RouteSettings settings) {
         _ => '',
       },
     ),
+    ['register-personal'] => RegisterPersonalPage(
+      controller: RegisterPersonalController(
+        deps.auth,
+        deps.session,
+        switch (settings.arguments) {
+          final String phone => phone,
+          _ => '',
+        },
+      ),
+    ),
     ['login'] => LoginRoute(
       deps: deps,
       link: switch (settings.arguments) {
@@ -78,6 +92,15 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       ensureSignedIn: (context) => guestSignIn(context, deps),
     ),
     ['guest-settings'] when deps.session.isGuest => guestSettingsPage(deps),
+    ['public-sites', final id] when int.tryParse(id) != null => Builder(
+      builder: (context) => PublicSitePage(
+        controller: PublicSiteController(deps.sites, int.parse(id)),
+        openUrl: deps.openUrl,
+        onLogin: deps.session.isGuest
+            ? () => unawaited(Navigator.pushNamed(context, AppRoutes.login))
+            : null,
+      ),
+    ),
     _ when deps.session.me == null => AppGate(deps: deps),
     ['nt', 'account'] when isContractor => Builder(
       builder: (context) => ContractorAccountPage(

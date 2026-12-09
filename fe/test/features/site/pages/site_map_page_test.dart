@@ -1,4 +1,5 @@
 import 'package:buildmap/core/device/location_service.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/site/pages/site_map_page.dart';
@@ -129,6 +130,49 @@ void main() {
     expect(_count(tester, 'Tất cả'), 2);
     expect(_count(tester, 'Chưa quá 30 ngày'), 1);
     expect(_count(tester, 'Quá 30 ngày'), 1);
+  });
+
+  testWidgets('khách: bấm ghim công trình mở chi tiết công khai', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = FakeSiteRepository(
+      sampleSites,
+      public: const SiteMapModel(
+        mine: [],
+        others: [OtherSiteModel(id: 41, lat: 10, lng: 106, recent: true)],
+        dupDays: 30,
+      ),
+    );
+    final controller = SiteMapController(
+      repository,
+      const FakeLocationService(),
+      guest: true,
+    );
+    addTearDown(controller.dispose);
+    final pushed = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: SiteMapPage(
+          controller: controller,
+          config: AppConfigModel.fromJson(configJson),
+          onChanged: () {},
+          tileUrl: '',
+          guest: true,
+        ),
+        onGenerateRoute: (settings) {
+          pushed.add(settings.name ?? '');
+          return MaterialPageRoute<void>(builder: (_) => const SizedBox());
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AppMapPin));
+    await tester.pumpAndSettle();
+    expect(pushed, [AppRoutes.publicSite(41)]);
   });
 
   testWidgets('tìm không thấy thì báo', (tester) async {
