@@ -1,44 +1,35 @@
 import 'dart:async';
 
+import 'package:buildmap/core/device/capture_camera_controller.dart';
+import 'package:buildmap/core/device/capture_zoom.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 
-enum CaptureMode { photo, video }
-
-typedef CameraControllerFactory = CameraController Function(
-  CameraDescription camera, {
-  required bool audio,
-});
-
-CameraController _defaultController(
-  CameraDescription camera, {
-  required bool audio,
-}) => CameraController(camera, ResolutionPreset.veryHigh, enableAudio: audio);
+export 'package:buildmap/core/device/capture_camera_controller.dart';
 
 /// Máy ảnh của màn chụp: mở/đóng, flash, thu phóng, chụp ảnh, quay video.
-class CaptureCamera extends ChangeNotifier {
+class CaptureCamera extends ChangeNotifier with CaptureZoom {
   CaptureCamera({
     required this.onVideo,
     required this.onError,
     this._listCameras = availableCameras,
-    this._newController = _defaultController,
+    this._newController = newCaptureController,
   });
 
   static const Duration maxVideo = Duration(minutes: 3);
-  static const List<double> _zoomSteps = [0.5, 1, 2, 5, 10];
 
   /// Nhận video vừa quay xong (bấm dừng hoặc tự dừng ở [maxVideo]).
   final void Function(XFile file) onVideo;
+  @override
   final void Function(String message) onError;
   final Future<List<CameraDescription>> Function() _listCameras;
   final CameraControllerFactory _newController;
 
+  @override
   CameraController? camera;
   String error = '';
   CaptureMode mode = CaptureMode.photo;
   FlashMode flash = FlashMode.off;
-  List<double> zoomLevels = const [];
-  double zoom = 1;
   bool busy = false;
   bool recording = false;
   Duration elapsed = Duration.zero;
@@ -85,7 +76,7 @@ class CaptureCamera extends ChangeNotifier {
           (c) => c.lensDirection == CameraLensDirection.back,
           orElse: () => cameras.first,
         );
-        next = _newController(back, audio: mode == CaptureMode.video);
+        next = _newController(back, mode: mode);
         await next.initialize();
       }
     } on CameraException catch (e) {
@@ -110,17 +101,7 @@ class CaptureCamera extends ChangeNotifier {
     } on Exception {
       flash = FlashMode.off;
     }
-    try {
-      final min = await c.getMinZoomLevel();
-      final max = await c.getMaxZoomLevel();
-      zoomLevels = [
-        for (final z in _zoomSteps)
-          if (z >= min && z <= max) z,
-      ];
-      zoom = zoomLevels.contains(1.0) ? 1 : min;
-    } on Exception {
-      zoomLevels = const [];
-    }
+    await loadZoom(c);
   }
 
   /// Nhả máy ảnh (app vào nền, đổi chế độ); video đang quay sẽ bị bỏ.
@@ -156,18 +137,6 @@ class CaptureCamera extends ChangeNotifier {
       _notify();
     } on Exception {
       onError('Máy này không đổi được đèn flash.');
-    }
-  }
-
-  Future<void> setZoom(double level) async {
-    final c = camera;
-    if (c == null) return;
-    try {
-      await c.setZoomLevel(level);
-      zoom = level;
-      _notify();
-    } on Exception {
-      onError('Không đổi được mức thu phóng.');
     }
   }
 
@@ -236,6 +205,9 @@ class CaptureCamera extends ChangeNotifier {
   void _notify() {
     if (!_disposed) notifyListeners();
   }
+
+  @override
+  void notifyZoom() => _notify();
 
   @override
   void dispose() {
