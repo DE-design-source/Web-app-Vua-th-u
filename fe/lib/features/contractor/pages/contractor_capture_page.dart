@@ -13,7 +13,6 @@ import 'package:buildmap/features/contractor/widgets/nt_capture_review.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_web_rules.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
-import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:flutter/foundation.dart';
@@ -32,6 +31,7 @@ class ContractorCapturePage extends StatefulWidget {
     this.gallery = const DeviceGallerySaver(),
     this.isWeb = kIsWeb,
     this.navBar,
+    this.onExit,
     this.onAccount,
   });
 
@@ -50,6 +50,9 @@ class ContractorCapturePage extends StatefulWidget {
 
   /// Thanh tab dưới (nút giữa là nút chụp); bấm tab thì rời màn, trả về [AppShellExit].
   final AppShellBarBuilder? navBar;
+
+  /// Có thì bấm tab gọi hàm này (app đóng cả trang dự án rồi chuyển tab) thay vì trả [AppShellExit].
+  final void Function(BuildContext context, AppShellExit exit)? onExit;
 
   /// Nút Tài khoản trên thanh trên; null thì ẩn.
   final void Function(BuildContext context)? onAccount;
@@ -104,8 +107,10 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (ntShouldCloseCamera(state, isWeb: widget.isWeb)) {
       unawaited(_camera.close());
-    } else if (state == AppLifecycleState.resumed && !_camera.ready) {
-      unawaited(_camera.open());
+    } else if (state == AppLifecycleState.resumed) {
+      if (!_camera.ready) unawaited(_camera.open());
+      // Vừa bật quyền vị trí trong Cài đặt máy: lấy lại GPS, không bắt bấm ô GPS.
+      if (!_controller.hasPosition) unawaited(_controller.locate());
     }
   }
 
@@ -198,13 +203,11 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     }
     final leave =
         !(_controller.hasMedia || _camera.recording) ||
-        await showAppConfirmDialog(
-          context,
-          title: 'Bỏ ảnh, video vừa chụp?',
-          message: 'Ảnh, video chưa tải lên sẽ mất.',
-          confirmLabel: 'Bỏ',
-        );
-    if (leave && mounted) Navigator.pop(context, exit);
+        await confirmNtCaptureDiscard(context);
+    if (!leave || !mounted) return;
+    final go = widget.onExit;
+    if (exit != null && go != null) return go(context, exit);
+    Navigator.pop(context, exit);
   }
 
   @override
@@ -235,6 +238,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
               onDone: () => unawaited(_onDone()),
               onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
               navBar: widget.navBar,
+              closable: widget.onExit != null,
               onTab: (i) => unawaited(_onLeave(AppShellExit(i))),
               onAccount: switch (widget.onAccount) {
                 final open? => () => open(context),

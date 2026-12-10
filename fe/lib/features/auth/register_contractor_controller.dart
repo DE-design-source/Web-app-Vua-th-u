@@ -1,8 +1,10 @@
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/core/utils/validators.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
+import 'package:buildmap/features/auth/auth_recover.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
 import 'package:buildmap/features/auth/division_model.dart';
 import 'package:flutter/foundation.dart';
@@ -148,8 +150,20 @@ class RegisterContractorController extends ChangeNotifier {
         await _sendLogo();
       }
     } on ApiException catch (e) {
-      error = e.fields.isEmpty ? e.message : '';
-      fields = e.fields;
+      // Máy chủ có thể đã tạo tài khoản (mạng rớt, bấm lại): vào luôn bằng SĐT.
+      if (shouldRecoverSignIn(e) &&
+          await recoverSignIn(
+            _repository,
+            _session,
+            normalized,
+            UserRole.nhathau,
+          )) {
+        signedIn = true;
+        await _sendLogo();
+      } else {
+        error = e.fields.isEmpty ? e.message : '';
+        fields = e.fields;
+      }
     }
     busy = false;
     _notify();

@@ -35,6 +35,7 @@ class _ContractorShellState extends State<ContractorShell> {
   @override
   void initState() {
     super.initState();
+    widget.deps.ntTab.addListener(_onTabRequest);
     if (!widget.deps.ntAutoCapture) return;
     widget.deps.ntAutoCapture = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -44,11 +45,20 @@ class _ContractorShellState extends State<ContractorShell> {
 
   @override
   void dispose() {
+    widget.deps.ntTab.removeListener(_onTabRequest);
     _refresh.dispose();
     super.dispose();
   }
 
   void _onChanged() => _refresh.value++;
+
+  /// Màn chụp mở từ trong dự án đã đóng về khung tab; mở tab được bấm.
+  void _onTabRequest() {
+    final index = widget.deps.ntTab.value;
+    if (index == null || !mounted) return;
+    widget.deps.ntTab.value = null;
+    _onTab(index);
+  }
 
   void _onTab(int index) {
     if (index == _index) {

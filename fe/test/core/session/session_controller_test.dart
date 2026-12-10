@@ -54,4 +54,21 @@ void main() {
     expect(session.lastRole, UserRole.nhathau);
     expect(store.role, 'nhathau');
   });
+
+  test(
+    'mở app khi tài khoản bị khoá (403): về chế độ khách, báo lý do',
+    () async {
+      final store = FakeSessionStore(token: 'tok', role: 'nhathau');
+      final session = _session(
+        FakeServer()
+          ..on('GET /config', configJson)
+          ..fail('GET /me', 403, error('Tài khoản đã bị khoá.')),
+        store,
+      );
+      await session.start();
+      expect(session.status, SessionStatus.signedOut);
+      expect(session.notice, 'Tài khoản đã bị khoá.');
+      expect(store.token, isNull);
+    },
+  );
 }

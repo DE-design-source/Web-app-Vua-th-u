@@ -50,7 +50,15 @@ class SessionController extends ChangeNotifier {
       status = me == null ? SessionStatus.signedOut : SessionStatus.signedIn;
     } on ApiException catch (e) {
       if (e.isUnauthorized) return;
+      // Tài khoản bị khoá / đang xác minh lại: bỏ phiên, vào chế độ khách và báo lý do,
+      // không kẹt ở màn "Thử lại" (thử lại vẫn 403).
+      if (e.status == 403 && _api.token != null) {
+        return signOut(notice: e.message);
+      }
       error = e.message;
+      status = SessionStatus.failed;
+    } on Exception {
+      error = 'Không mở được phiên đăng nhập trên máy này, thử lại nhé.';
       status = SessionStatus.failed;
     }
     notifyListeners();
@@ -87,10 +95,13 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signOut({bool expired = false}) async {
+  /// [notice]: câu báo hiện khi về chế độ khách; [expired] dùng câu hết phiên.
+  Future<void> signOut({bool expired = false, String notice = ''}) async {
     _api.token = null;
     me = null;
-    notice = expired ? 'Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.' : '';
+    this.notice = expired
+        ? 'Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.'
+        : notice;
     status = SessionStatus.signedOut;
     notifyListeners();
     await _store.writeToken(null);

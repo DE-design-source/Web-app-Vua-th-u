@@ -3,6 +3,7 @@ import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/core/utils/validators.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
+import 'package:buildmap/features/auth/auth_recover.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
 import 'package:flutter/foundation.dart';
 
@@ -124,9 +125,18 @@ class AuthController extends ChangeNotifier {
       return false;
     }
     var done = false;
+    final phone = normalizePhone(input.phone);
     await _run(() async {
-      final session = await _repository.register(input);
-      await _session.signIn(session.accessToken, normalizePhone(input.phone));
+      try {
+        final session = await _repository.register(input);
+        await _session.signIn(session.accessToken, phone);
+      } on ApiException catch (e) {
+        // Máy chủ có thể đã tạo tài khoản (mạng rớt, bấm lại): vào luôn bằng SĐT.
+        if (!shouldRecoverSignIn(e) ||
+            !await recoverSignIn(_repository, _session, phone, UserRole.ctv)) {
+          rethrow;
+        }
+      }
       done = true;
     });
     return done;
@@ -141,6 +151,8 @@ class AuthController extends ChangeNotifier {
       await action();
     } on ApiException catch (e) {
       _fail(e);
+    } on Exception catch (e) {
+      error = errorText(e);
     }
     busy = false;
     _notify();

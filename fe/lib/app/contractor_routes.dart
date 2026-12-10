@@ -61,6 +61,11 @@ Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
         projectId: int.parse(id),
         settings: deps.contractorSettings,
         gallery: deps.gallery,
+        navBar: shellNavBar(mainNavTabs),
+        onExit: (context, exit) {
+          Navigator.popUntil(context, (route) => route.isFirst);
+          deps.ntTab.value = exit.index;
+        },
       ),
     ['nt', 'projects', final pid, 'logs', final lid, 'report']
         when int.tryParse(pid) != null && int.tryParse(lid) != null =>

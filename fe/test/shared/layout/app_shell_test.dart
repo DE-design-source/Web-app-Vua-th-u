@@ -76,4 +76,14 @@ void main() {
     ], textScale: 1.3);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('back Android ở tab khác tab đầu: về tab đầu, chưa thoát', (
+    tester,
+  ) async {
+    final taps = await _open(tester, ['A', 'B'], index: 1);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(taps, ['tab 0']);
+    expect(find.text('Trang B'), findsOneWidget);
+  });
 }

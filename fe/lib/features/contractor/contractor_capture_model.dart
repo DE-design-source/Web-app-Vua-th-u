@@ -41,6 +41,7 @@ class NtShot {
 }
 
 /// Giờ, vị trí theo ảnh đầu tiên; chỉ có video thì lấy lúc tải và vị trí hiện tại.
+/// Ảnh đầu chụp lúc chưa tra xong địa chỉ: lấy địa chỉ của ảnh sau, hoặc địa chỉ hiện tại.
 NtLogMeta ntLogMeta(
   List<NtShot> shots,
   DevicePosition? position,
@@ -52,7 +53,9 @@ NtLogMeta ntLogMeta(
       takenAt: first.takenAt,
       lat: first.lat,
       lng: first.lng,
-      address: first.address,
+      address: shots
+          .map((s) => s.address)
+          .firstWhere((a) => a.isNotEmpty, orElse: () => address),
     );
   }
   return NtLogMeta(

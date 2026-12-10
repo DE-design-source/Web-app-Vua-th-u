@@ -25,20 +25,27 @@ class AppShell extends StatelessWidget {
   final IconData centerIcon;
   final VoidCallback onCenter;
 
+  /// Nút back (Android) ở tab khác tab đầu: về tab đầu, chưa thoát app.
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: IndexedStack(
-      index: index,
-      children: [for (final tab in tabs) tab.page],
-    ),
-    bottomNavigationBar: AppShellBar(
-      tabs: tabs,
-      index: index,
-      onChanged: onChanged,
-      center: AppShellCenter(
-        label: centerLabel,
-        icon: centerIcon,
-        onTap: onCenter,
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: index == 0,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) onChanged(0);
+    },
+    child: Scaffold(
+      body: IndexedStack(
+        index: index,
+        children: [for (final tab in tabs) tab.page],
+      ),
+      bottomNavigationBar: AppShellBar(
+        tabs: tabs,
+        index: index,
+        onChanged: onChanged,
+        center: AppShellCenter(
+          label: centerLabel,
+          icon: centerIcon,
+          onTap: onCenter,
+        ),
       ),
     ),
   );

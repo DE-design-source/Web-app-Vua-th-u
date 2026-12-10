@@ -1,6 +1,8 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
+import 'package:buildmap/features/auth/auth_recover.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
 import 'package:buildmap/features/auth/division_model.dart';
 import 'package:flutter/foundation.dart';
@@ -82,7 +84,11 @@ class RegisterPersonalController extends ChangeNotifier {
         signedIn = true;
       }
     } on ApiException catch (e) {
-      error = e.message;
+      // Máy chủ có thể đã tạo tài khoản (mạng rớt, bấm lại): vào luôn bằng SĐT.
+      signedIn =
+          shouldRecoverSignIn(e) &&
+          await recoverSignIn(_repository, _session, phone, UserRole.nhathau);
+      if (!signedIn) error = e.message;
     }
     busy = false;
     _notify();

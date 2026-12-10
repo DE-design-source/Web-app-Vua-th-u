@@ -46,4 +46,21 @@ void main() {
     );
     expect((meta.lat, meta.lng, meta.address), (1.0, 2.0, 'Hải Châu'));
   });
+
+  test('ảnh đầu chưa có địa chỉ: lấy địa chỉ của ảnh sau', () {
+    NtShot shot(String address) => NtShot(
+      name: 'a.png',
+      bytes: Uint8List(1),
+      takenAt: DateTime.utc(2026, 12, 4, 10, 5),
+      lat: 16.1,
+      lng: 108.1,
+      address: address,
+    );
+    const here = DevicePosition(lat: 1, lng: 2, accuracy: 5);
+    expect(
+      ntLogMeta([shot(''), shot('Hải Châu')], here, 'Khác').address,
+      'Hải Châu',
+    );
+    expect(ntLogMeta([shot('')], here, 'Khác').address, 'Khác');
+  });
 }
