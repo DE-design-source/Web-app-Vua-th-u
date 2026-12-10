@@ -45,8 +45,12 @@ class SessionController extends ChangeNotifier {
       lastPhone = await _store.readLastPhone();
       lastRole = _known(await _store.readRole());
       _api.token = await _store.readToken();
-      config = await _repository.config();
-      if (_api.token != null) me = await _repository.me();
+      // Cấu hình và người dùng gọi song song (Future.wait ném nguyên lỗi đầu tiên, giữ xử lý 401/403).
+      final config = _repository.config();
+      final me = _api.token == null ? null : _repository.me();
+      await Future.wait<Object?>([config, ?me]);
+      this.config = await config;
+      if (me != null) this.me = await me;
       status = me == null ? SessionStatus.signedOut : SessionStatus.signedIn;
     } on ApiException catch (e) {
       if (e.isUnauthorized) return;

@@ -122,4 +122,10 @@ void main() {
         .geocode(16.05, 108.2);
     expect(address, '12 Lê Lợi, Hải Châu, Đà Nẵng');
   });
+
+  test('ảnh cho thẻ, lưới: bản 640px (size=card); xem lớn: bản đầy đủ', () {
+    final repo = ApiDossierRepository(signedInServer().client());
+    expect(repo.photoUrl(5, card: true), endsWith('/photos/5?size=card'));
+    expect(repo.photoUrl(5), endsWith('/photos/5'));
+  });
 }

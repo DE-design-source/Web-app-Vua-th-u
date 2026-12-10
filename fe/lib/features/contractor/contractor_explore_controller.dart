@@ -27,6 +27,7 @@ class ContractorExploreController extends ChangeNotifier {
   bool _disposed = false;
   int _request = 0;
   int _mapRequest = 0;
+  bool _locating = false;
 
   List<NtExploreItem> items = const [];
   String filter = 'all';
@@ -58,10 +59,23 @@ class ContractorExploreController extends ChangeNotifier {
     error = '';
     _notify();
     try {
-      // Đã cho phép thì luôn gửi toạ độ (thẻ có khoảng cách); chỉ "Gần tôi" mới hỏi quyền.
-      position ??= filter == 'near'
-          ? (await _location.current()).position
-          : await _location.currentIfGranted();
+      // Chỉ "Gần tôi" mới hỏi quyền và chờ GPS. Lọc khác chờ GPS (đã cho phép) tối đa [_gpsWait]
+      // rồi tải luôn, không chờ tới 8 giây; GPS về sau thì tải lại để thẻ có khoảng cách.
+      if (filter == 'near') {
+        position ??= (await _location.current()).position;
+      } else if (position == null && !_locating) {
+        _locating = true;
+        final fix = _location.currentIfGranted().whenComplete(
+          () => _locating = false,
+        );
+        position = await fix.timeout(
+          _gpsWait,
+          onTimeout: () {
+            unawaited(fix.then(_onLateFix));
+            return null;
+          },
+        );
+      }
       final pos = position;
       if (filter == 'near' && pos == null) {
         throw const ApiException('Bật quyền vị trí để xem nhà thầu gần bạn.');
@@ -82,6 +96,14 @@ class ContractorExploreController extends ChangeNotifier {
     isLoading = false;
     hasLoaded = true;
     _notify();
+  }
+
+  static const Duration _gpsWait = Duration(milliseconds: 1500);
+
+  Future<void> _onLateFix(DevicePosition? found) async {
+    if (found == null || position != null || _disposed) return;
+    position = found;
+    await load();
   }
 
   /// Tải dự án của tôi cho bản đồ.
