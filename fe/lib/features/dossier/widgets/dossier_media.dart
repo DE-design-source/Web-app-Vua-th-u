@@ -19,7 +19,10 @@ class _Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppPhoto(
-    source: AppPhotoSource(controller.photoUrl(id), controller.photoHeaders),
+    source: AppPhotoSource(
+      controller.photoUrl(id, card: true),
+      controller.photoHeaders,
+    ),
     label: 'Ảnh $number',
   );
 }

@@ -163,7 +163,7 @@ class _DossierListPageState extends State<DossierListPage> {
               cover: cover == null
                   ? null
                   : AppPhotoSource(
-                      widget.repository.photoUrl(cover),
+                      widget.repository.photoUrl(cover, card: true),
                       widget.repository.photoHeaders,
                     ),
               onTap: () => _onOpen(dossier.id),

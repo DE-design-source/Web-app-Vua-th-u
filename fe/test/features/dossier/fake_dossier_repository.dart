@@ -99,7 +99,8 @@ class FakeDossierRepository implements DossierRepository {
       _call('deleteVideo $videoId');
 
   @override
-  String photoUrl(int photoId) => 'http://test/photos/$photoId';
+  String photoUrl(int photoId, {bool card = false}) =>
+      'http://test/photos/$photoId${card ? '?size=card' : ''}';
 
   @override
   Uri videoUri(String path) => Uri.parse('http://test$path');

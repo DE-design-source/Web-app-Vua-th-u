@@ -46,16 +46,28 @@ class AppPhoto extends StatelessWidget {
     }
     final remote = source;
     if (remote == null) return placeholder;
-    return Image.network(
-      remote.url,
-      headers: remote.headers,
-      fit: fit,
-      semanticLabel: label,
-      errorBuilder: (_, _, _) => placeholder,
-      loadingBuilder: (_, child, progress) =>
-          progress == null ? child : placeholder,
+    // Giải mã ảnh theo cỡ hiển thị: ô nhỏ không giải mã cả ảnh 1568px (đỡ giật, đỡ tốn bộ nhớ).
+    return LayoutBuilder(
+      builder: (context, box) => Image.network(
+        remote.url,
+        headers: remote.headers,
+        fit: fit,
+        cacheWidth: _decodeWidth(box, MediaQuery.devicePixelRatioOf(context)),
+        semanticLabel: label,
+        errorBuilder: (_, _, _) => placeholder,
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : placeholder,
+      ),
     );
   }
+}
+
+/// Bề rộng giải mã: đủ cho bề rộng ô, và cho ảnh ngang (tới 2:1) phủ kín chiều cao ô; null khi ô không giới hạn.
+int? _decodeWidth(BoxConstraints box, double ratio) {
+  if (!box.maxWidth.isFinite) return null;
+  final byHeight = box.maxHeight.isFinite ? box.maxHeight * 2 : 0.0;
+  final width = box.maxWidth > byHeight ? box.maxWidth : byHeight;
+  return (width * ratio).ceil();
 }
 
 /// Ô ảnh vuông bo góc; [problem] hiện viền và dấu cảnh báo.

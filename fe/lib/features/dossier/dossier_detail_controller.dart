@@ -39,7 +39,8 @@ class DossierDetailController extends ChangeNotifier {
   bool changed = false;
 
   Map<String, String> get photoHeaders => _repository.photoHeaders;
-  String photoUrl(int photoId) => _repository.photoUrl(photoId);
+  String photoUrl(int photoId, {bool card = false}) =>
+      _repository.photoUrl(photoId, card: card);
   Uri videoUri(String path) => _repository.videoUri(path);
 
   Future<void> load() async {

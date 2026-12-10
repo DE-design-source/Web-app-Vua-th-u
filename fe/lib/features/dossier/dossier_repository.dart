@@ -17,7 +17,9 @@ abstract interface class DossierRepository {
   Future<void> deletePhoto(int id, int photoId);
   Future<UploadResultModel> addVideo(int id, UploadFile file);
   Future<void> deleteVideo(int id, int videoId);
-  String photoUrl(int photoId);
+
+  /// [card]: bản 640px cho thẻ, lưới ảnh (tải nhẹ hơn bản 1568px nhiều).
+  String photoUrl(int photoId, {bool card = false});
   Uri videoUri(String path);
   Map<String, String> get photoHeaders;
   Future<String> geocode(double lat, double lng);
@@ -105,7 +107,8 @@ class ApiDossierRepository implements DossierRepository {
       _api.delete('/houses/$id/videos/$videoId');
 
   @override
-  String photoUrl(int photoId) => _api.uri('/photos/$photoId').toString();
+  String photoUrl(int photoId, {bool card = false}) =>
+      _api.uri('/photos/$photoId', {if (card) 'size': 'card'}).toString();
 
   /// [path] là `src` máy chủ trả về (`/api/v1/videos/..`), đã có chữ ký.
   @override
