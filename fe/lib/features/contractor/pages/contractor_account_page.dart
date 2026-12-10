@@ -60,7 +60,16 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
 
   Future<void> _onOpen(String route) async {
     await Navigator.pushNamed(context, route);
-    if (mounted) await _controller.load();
+    if (mounted) await _onReload();
+  }
+
+  /// Đã có hồ sơ mà tải lại lỗi: báo, giữ nội dung cũ.
+  Future<void> _onReload() async {
+    await _controller.load();
+    final error = _controller.error;
+    if (mounted && _controller.home != null && error.isNotEmpty) {
+      showAppSnackBar(context, error);
+    }
   }
 
   Future<void> _onSharePortfolio() async {
@@ -119,7 +128,7 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
               : const AppLoading();
         }
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: _onReload,
           child: ListView(
             padding: const EdgeInsets.all(AppSpace.s4),
             children: [

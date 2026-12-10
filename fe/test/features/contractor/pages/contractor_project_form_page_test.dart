@@ -7,6 +7,7 @@ import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_project_form_page.dart';
 import 'package:buildmap/features/contractor/widgets/form_pick_sheet.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -256,6 +257,9 @@ void main() {
     await _open(tester, repo);
     await _tap(tester, 'Ghim trên bản đồ');
     expect(find.text('Ghim vị trí công trình'), findsOneWidget);
+    // Chưa chọn chỗ thì "Dùng vị trí này" khoá: kéo bản đồ để ghim.
+    await tester.drag(find.byType(FlutterMap), const Offset(40, 40));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dùng vị trí này'));
     await tester.pumpAndSettle();
     expect(find.text('Đã ghim · sửa'), findsOneWidget);

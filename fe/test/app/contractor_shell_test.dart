@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buildmap/app/app.dart';
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
@@ -134,15 +136,50 @@ void main() {
     expect(_captures(), findsNothing);
   });
 
-  testWidgets('đóng máy ảnh khi chưa gửi: không tải lại', (tester) async {
-    final server = contractorServer();
+  testWidgets(
+    'đóng máy ảnh khi chưa gửi: vẫn tải lại (dự án có thể vừa tạo trong lúc chụp)',
+    (tester) async {
+      final server = contractorServer();
+      await openContractorApp(tester, server);
+      await tester.tap(find.text('Chụp ảnh'));
+      await _pumpCamera(tester);
+      final before = _count(server, 'GET /nt/home');
+      _closeCamera(tester);
+      await tester.pumpAndSettle();
+      expect(_count(server, 'GET /nt/home'), greaterThan(before));
+    },
+  );
+
+  testWidgets('chụp xong mở báo cáo: không hỏi đánh giá đè lên báo cáo', (
+    tester,
+  ) async {
+    final server = contractorServer()
+      ..on('GET /feedback/ask', {'ask': true, 'photos': 3});
     await openContractorApp(tester, server);
     await tester.tap(find.text('Chụp ảnh'));
     await _pumpCamera(tester);
-    final before = _count(server, 'GET /nt/home');
-    _closeCamera(tester);
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushReplacement(
+            MaterialPageRoute<void>(builder: (_) => const Text('Báo cáo giả')),
+            result: true,
+          ),
+    );
     await tester.pumpAndSettle();
-    expect(_count(server, 'GET /nt/home'), before);
+    expect(find.text('Báo cáo giả'), findsOneWidget);
+    expect(server.calls, isNot(contains('GET /feedback/ask')));
+  });
+
+  testWidgets('quay về từ Cài đặt hồ sơ: Trang chủ tải lại', (tester) async {
+    final server = contractorServer();
+    await openContractorApp(tester, server);
+    await tester.tap(find.byTooltip('Tài khoản & cài đặt'));
+    await tester.pumpAndSettle();
+    final before = _count(server, 'GET /nt/home');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(_count(server, 'GET /nt/home'), greaterThan(before));
   });
 
   testWidgets('tab chỉ dựng khi mở lần đầu', (tester) async {

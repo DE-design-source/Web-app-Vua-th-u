@@ -131,7 +131,9 @@ class _ContractorPinPageState extends State<ContractorPinPage> {
             ),
             AppButton(
               label: 'Dùng vị trí này',
-              onPressed: () => Navigator.pop(context, _controller.center),
+              onPressed: _controller.hasPicked
+                  ? () => Navigator.pop(context, _controller.center)
+                  : null,
             ),
           ],
         ),

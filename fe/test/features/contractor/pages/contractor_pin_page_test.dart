@@ -1,6 +1,7 @@
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/contractor/pages/contractor_pin_page.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,6 +127,24 @@ void main() {
     await tester.pumpAndSettle();
     _near(result.value, const LatLng(16.05, 108.2));
   });
+
+  testWidgets(
+    'chưa chọn chỗ nào: không ghim ở tâm mặc định, kéo bản đồ rồi mới cho',
+    (tester) async {
+      final repo = FakeContractorRepository()..placeData = null;
+      final result = await _open(tester, repo);
+      await tester.tap(find.text('Dùng vị trí này'));
+      await tester.pumpAndSettle();
+      expect(result.popped, isFalse);
+
+      await tester.drag(find.byType(FlutterMap), const Offset(40, 40));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dùng vị trí này'));
+      await tester.pumpAndSettle();
+      expect(result.popped, isTrue);
+      expect(result.value, isNotNull);
+    },
+  );
 
   testWidgets('vị trí bị từ chối thì báo ghim tay', (tester) async {
     await _open(

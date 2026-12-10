@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_format.dart';
+import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_project_controller.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
@@ -20,7 +21,6 @@ import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Chi tiết dự án nhà thầu: tiến độ, ảnh, nhật ký; chụp nhật ký, gửi báo cáo, sửa, xoá.
 class ContractorProjectPage extends StatefulWidget {
@@ -40,11 +40,23 @@ class ContractorProjectPage extends StatefulWidget {
 class _ContractorProjectPageState extends State<ContractorProjectPage> {
   late final ContractorProjectController _controller =
       ContractorProjectController(widget.repo, widget.id);
+  String _shownLoadError = '';
 
   @override
   void initState() {
     super.initState();
+    _controller.addListener(_onLoadError);
     unawaited(_controller.load());
+  }
+
+  /// Đã có chi tiết mà tải lại lỗi (kéo tải lại, sau khi xoá nhật ký...): báo, giữ nội dung cũ.
+  void _onLoadError() {
+    final error = _controller.loadError;
+    if (error == _shownLoadError) return;
+    _shownLoadError = error;
+    if (error.isNotEmpty && _controller.detail != null && mounted) {
+      showAppSnackBar(context, error);
+    }
   }
 
   @override
@@ -143,15 +155,7 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
   }
 
   Future<void> _onPlay(NtMedia video) async {
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        _controller.videoUri(video.src),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Exception {
-      opened = false;
-    }
+    final opened = await openExternalUrl(_controller.videoUri(video.src));
     if (!opened && mounted) showAppSnackBar(context, 'Không mở được video.');
   }
 

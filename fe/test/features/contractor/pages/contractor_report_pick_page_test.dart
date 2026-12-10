@@ -3,6 +3,7 @@ import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_report_pick_page.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../contractor_json.dart';
 import '../fake_contractor_repository.dart';
@@ -72,6 +73,19 @@ void main() {
     repo.projectsData = [];
     await open(tester);
     expect(find.text('Chưa có dự án.'), findsOneWidget);
+  });
+
+  testWidgets('đã có danh sách mà kéo tải lại lỗi: báo lỗi, giữ danh sách', (
+    tester,
+  ) async {
+    await open(tester);
+    repo.nextError = const ApiException('Mất kết nối');
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(find.text('Mất kết nối'), findsOneWidget);
+    expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
   });
 
   testWidgets('lỗi tải: bấm Thử lại thì tải lại', (tester) async {

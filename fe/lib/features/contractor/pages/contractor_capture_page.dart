@@ -155,29 +155,25 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     if (mounted && _controller.hasMedia) setState(() => _reviewing = true);
   }
 
-  Future<void> _onPick() async {
+  /// false khi không tải được danh sách dự án (lỗi đã nằm ở controller.error).
+  Future<bool> _onPick() async {
     final projects = await _controller.loadProjects();
-    if (projects == null || !mounted) return;
+    if (projects == null || !mounted) return false;
     final picked = await pickNtCaptureProject(
       context,
       repository: widget.repo,
       projects: projects,
     );
     if (picked != null && mounted) _controller.selectProject(picked);
+    return mounted;
   }
 
   Future<void> _onUpload() async {
-    if (_controller.projectId == null) await _onPick();
+    if (_controller.projectId == null && !await _onPick()) return;
     final projectId = _controller.projectId;
     final result = await _controller.upload(_note.text);
     if (!mounted) return;
-    final notice = [
-      _controller.saveError,
-      if (result != null && result.skipped.isNotEmpty)
-        'Bỏ qua: ${result.skipped.join('; ')}',
-      if (result != null && result.logId == null)
-        result.message.isNotEmpty ? result.message : 'Đã lưu nhật ký.',
-    ].where((s) => s.isNotEmpty).join('\n');
+    final notice = ntUploadNotice(_controller.saveError, result);
     if (notice.isNotEmpty) showAppSnackBar(context, notice);
     if (result == null || projectId == null) return;
     final logId = result.logId;
@@ -190,7 +186,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
         context,
         AppRoutes.ntReport(projectId, logId),
         result: true,
-        arguments: result.photos,
+        arguments: result.photos + result.videos,
       ),
     );
   }

@@ -19,6 +19,7 @@ Future<List<Uri>> _open(
   List<String>? pushed,
   Listenable? refresh,
   bool initialMap = false,
+  VoidCallback? onChanged,
 }) async {
   final opened = <Uri>[];
   await pumpHomePage(
@@ -28,6 +29,7 @@ Future<List<Uri>> _open(
       location: const FakeLocationService(),
       tileUrl: '',
       refresh: refresh,
+      onChanged: onChanged,
       initialMap: initialMap,
       open: (uri) async {
         opened.add(uri);
@@ -160,11 +162,60 @@ void main() {
     await _open(tester, repo);
     repo.nextError = const ApiException('Mất mạng');
 
-    await tester.tap(find.text('Tổ đội'));
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
     await tester.pumpAndSettle();
 
     expect(find.text('Mất mạng'), findsOneWidget);
     expect(find.text('Hùng Phát'), findsOneWidget);
+  });
+
+  testWidgets('đổi bộ lọc mà tải lỗi: không giữ tin của bộ lọc cũ', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository();
+    await _open(tester, repo);
+    repo.nextError = const ApiException('Mất mạng');
+
+    await tester.tap(find.text('Tổ đội'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mất mạng'), findsOneWidget);
+    expect(find.text('Hùng Phát'), findsNothing);
+  });
+
+  testWidgets('chưa có tin: vẫn kéo xuống để tải lại được', (tester) async {
+    final repo = FakeContractorRepository()..exploreData = [];
+    await _open(tester, repo);
+    final before = repo.calls.where((c) => c.startsWith('explore')).length;
+
+    // Khung test cao 2400: kéo đủ xa để vượt ngưỡng tải lại.
+    await tester.timedDrag(
+      find.text('Chưa có hoạt động thi công'),
+      const Offset(0, 1200),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      repo.calls.where((c) => c.startsWith('explore')).length,
+      greaterThan(before),
+    );
+  });
+
+  testWidgets('mở dự án từ bản đồ rồi quay về: báo các tab khác tải lại', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository();
+    var changed = 0;
+    await _open(tester, repo, initialMap: true, onChanged: () => changed++);
+    await tester.tap(find.text('Nhà phố Hải Châu'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await popStub(tester);
+
+    expect(changed, 1);
   });
 
   testWidgets('Bản đồ hiện dự án của tôi, bấm ghim mở chi tiết', (

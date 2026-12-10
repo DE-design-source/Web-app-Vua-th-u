@@ -58,13 +58,22 @@ class _ContractorReportPickPageState extends State<ContractorReportPickPage> {
     await Navigator.pushNamed(context, AppRoutes.ntReport(project.id, logId));
   }
 
+  /// Đã có danh sách mà tải lại lỗi: báo, giữ danh sách cũ.
+  Future<void> _onRefresh() async {
+    await _controller.load();
+    final error = _controller.error;
+    if (mounted && _controller.rows != null && error.isNotEmpty) {
+      showAppSnackBar(context, error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AppPage(
     title: 'Gửi báo cáo cho khách',
     body: ListenableBuilder(
       listenable: _controller,
       builder: (context, _) => RefreshIndicator(
-        onRefresh: _controller.load,
+        onRefresh: _onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [

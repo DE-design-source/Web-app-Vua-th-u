@@ -146,6 +146,26 @@ void main() {
     expect(c.error, 'Bật quyền vị trí để xem nhà thầu gần bạn.');
   });
 
+  test(
+    'đổi sang Gần tôi mà chặn vị trí: bỏ tin chưa lọc, chỉ còn câu lỗi',
+    () async {
+      final c = make(
+        const FakeLocationService(
+          LocationResult.failed(LocationProblem.denied),
+          false,
+        ),
+      );
+      await c.load();
+      expect(c.items, isNotEmpty);
+
+      c.setFilter('near');
+      await pumpEventQueue();
+
+      expect(c.items, isEmpty);
+      expect(c.error, 'Bật quyền vị trí để xem nhà thầu gần bạn.');
+    },
+  );
+
   test('gõ tìm thì chờ rồi tải theo từ khoá', () async {
     final c = make();
 

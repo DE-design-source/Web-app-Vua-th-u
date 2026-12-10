@@ -86,8 +86,10 @@ class _ContractorShellState extends State<ContractorShell> {
       _onTab(done.index);
       return;
     }
-    if (done == true) _onChanged();
-    if (_asked) return;
+    // Dự án có thể đã tạo trong lúc chụp dù tải lên lỗi hoặc rời màn: luôn tải lại.
+    _onChanged();
+    // Chụp xong mở "Báo cáo cho khách hàng" đè lên khung tab: không hỏi đánh giá đè lên đó.
+    if (_asked || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _asked = true;
     await askFeedbackIfDue(context, widget.deps.feedback);
   }
@@ -95,21 +97,23 @@ class _ContractorShellState extends State<ContractorShell> {
   void _onFeedback() =>
       unawaited(openFeedbackSheet(context, widget.deps.feedback));
 
-  void _onAccount() {
+  void _onAccount() => unawaited(_openAccount());
+
+  /// Đổi tên công ty, logo trong Cài đặt: về thì các tab tải lại.
+  Future<void> _openAccount() async {
     final deps = widget.deps;
-    unawaited(
-      Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => ContractorAccountPage(
-            repo: deps.contractor,
-            session: deps.session,
-            settings: deps.contractorSettings,
-            onFeedback: _onFeedback,
-          ),
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ContractorAccountPage(
+          repo: deps.contractor,
+          session: deps.session,
+          settings: deps.contractorSettings,
+          onFeedback: _onFeedback,
         ),
       ),
     );
+    if (mounted) _onChanged();
   }
 
   Widget _lazy(int index, Widget Function() page) =>
@@ -152,6 +156,7 @@ class _ContractorShellState extends State<ContractorShell> {
               repo: deps.contractor,
               location: deps.location,
               refresh: _refresh,
+              onChanged: _onChanged,
             ),
           ),
         ),
@@ -162,6 +167,7 @@ class _ContractorShellState extends State<ContractorShell> {
               repo: deps.contractor,
               location: deps.location,
               refresh: _refresh,
+              onChanged: _onChanged,
               initialMap: true,
             ),
           ),

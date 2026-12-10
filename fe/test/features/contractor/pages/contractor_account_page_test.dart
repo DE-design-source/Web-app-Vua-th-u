@@ -102,6 +102,20 @@ void main() {
     expect(h.repo.calls.where((c) => c == 'home'), hasLength(3));
   });
 
+  testWidgets('quay về từ Logo mà tải lại lỗi: báo lỗi, giữ nội dung', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await h.open(tester);
+    await tester.tap(find.text('Logo trên ảnh'));
+    await tester.pumpAndSettle();
+    h.repo.nextError = const ApiException('Mất mạng');
+    await popStub(tester);
+
+    expect(find.text('Mất mạng'), findsOneWidget);
+    expect(find.text('Logo trên ảnh'), findsOneWidget);
+  });
+
   testWidgets('chia sẻ hồ sơ năng lực: chép lời nhắn và mở Zalo', (
     tester,
   ) async {
