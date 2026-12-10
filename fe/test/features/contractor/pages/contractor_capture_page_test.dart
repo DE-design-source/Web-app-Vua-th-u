@@ -10,6 +10,7 @@ import 'package:buildmap/features/contractor/contractor_capture_controller.dart'
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_capture_page.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -209,7 +210,7 @@ void main() {
     expect(repo.calls, containsAllInOrder(['projects', 'addLog 5 2']));
     expect(repo.logNotes.single, 'Cốt thép. Buộc thép sàn');
     expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
-    expect(arguments.last, 2);
+    expect(arguments.last, 3, reason: '2 ảnh + 1 video máy chủ đã nhận');
     expect(results, [true]);
   });
 
@@ -298,6 +299,63 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Tải lên 1 ảnh'), findsOneWidget);
+  });
+
+  testWidgets('mất mạng khi tải danh sách dự án: giữ đúng câu lỗi mạng', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository();
+    final c = await _open(tester, repo: repo);
+    _shoot(c);
+    await tester.pump();
+    await _review(tester);
+    repo.nextError = const ApiException('Mất mạng.');
+    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mất mạng.'), findsOneWidget);
+    expect(
+      find.text('Chọn dự án cho nhật ký này rồi bấm Tải lên.'),
+      findsNothing,
+    );
+    expect(repo.calls.where((x) => x.startsWith('addLog')), isEmpty);
+  });
+
+  testWidgets('màn xác nhận ghi giờ chụp ảnh đầu tiên, không phải giờ mở', (
+    tester,
+  ) async {
+    final c = await _open(tester, repo: FakeContractorRepository());
+    _shoot(c);
+    await tester.pump();
+    await _review(tester);
+    expect(
+      find.textContaining(ntReviewClock(DateTime.utc(2026, 12, 5))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('báo cáo nhận số ảnh + video vừa tải lên', (tester) async {
+    final repo = FakeContractorRepository()
+      ..uploadData = const NtUploadResult(
+        logId: 70,
+        photos: 0,
+        videos: 2,
+        skipped: [],
+        message: '',
+      );
+    final arguments = <Object?>[];
+    final c = await _open(
+      tester,
+      repo: repo,
+      projectId: 5,
+      arguments: arguments,
+    );
+    _shoot(c);
+    await tester.pump();
+    await _review(tester);
+    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
+    expect(arguments.last, 2);
   });
 
   testWidgets('lưu ảnh vào máy lỗi: vẫn tải lên, báo một câu', (tester) async {

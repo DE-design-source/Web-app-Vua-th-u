@@ -48,7 +48,9 @@ void main() {
     expect(h.repo.calls, ['logReport 5 70', 'publicReport 70-abc']);
     expect(find.text('Báo cáo cho khách hàng'), findsOneWidget);
     expect(
-      find.text('Đã tải lên 3 ảnh. Gửi link cho chủ nhà xem tiến độ hôm nay.'),
+      find.text(
+        'Đã tải lên 3 ảnh/video. Gửi link cho chủ nhà xem tiến độ hôm nay.',
+      ),
       findsOneWidget,
     );
     expect(find.text('HÙNG PHÁT · NHẬT KÝ THI CÔNG'), findsOneWidget);

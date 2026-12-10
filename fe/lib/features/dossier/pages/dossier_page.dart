@@ -75,7 +75,7 @@ class _DossierPageState extends State<DossierPage> {
     final form = _form;
     if (form == null) return;
     FocusScope.of(context).unfocus();
-    final ok = await _controller.save(form.fields);
+    final ok = await _saved(() => _controller.save(form.fields));
     if (ok && mounted) showAppSnackBar(context, 'Đã lưu nháp.');
   }
 
@@ -83,15 +83,31 @@ class _DossierPageState extends State<DossierPage> {
     final form = _form;
     if (form == null) return;
     FocusScope.of(context).unfocus();
-    final ok = await _controller.submit(form.fields);
+    final ok = await _saved(() => _controller.submit(form.fields));
     if (ok && mounted) {
       showAppSnackBar(context, 'Đã gửi hồ sơ cho Vua Thầu duyệt.');
     }
   }
 
+  /// Máy chủ chuẩn hoá thông tin khi lưu (SĐT, số tầng): đưa ô nhập về bản đó
+  /// để quay lại không hỏi "Thoát khi chưa lưu?" dù đã lưu hết.
+  Future<bool> _saved(Future<bool> Function() action) async {
+    final before = _controller.detail;
+    final ok = await action();
+    final after = _controller.detail;
+    if (mounted && after != null && !identical(after, before)) {
+      _form?.reset(after.fields);
+    }
+    return ok;
+  }
+
   Future<void> _onAddPhotos() async {
     final form = _form;
-    if (form != null && _dirty && !await _controller.save(form.fields)) return;
+    if (form != null &&
+        _dirty &&
+        !await _saved(() => _controller.save(form.fields))) {
+      return;
+    }
     if (!mounted) return;
     await Navigator.pushNamed(context, AppRoutes.captureFor(_controller.id));
     await _controller.load();
@@ -182,6 +198,14 @@ class _DossierPageState extends State<DossierPage> {
   Widget _body() {
     final detail = _controller.detail;
     final form = _form;
+    if (detail == null && _controller.notFound) {
+      return AppEmptyState(
+        title: 'Không tìm thấy hồ sơ',
+        message: 'Hồ sơ đã bị xoá hoặc không thuộc tài khoản của bạn.',
+        actionLabel: 'Quay lại',
+        onAction: () => Navigator.pop(context),
+      );
+    }
     if (detail == null || form == null) {
       return _controller.loadError.isNotEmpty
           ? AppEmptyState.error(_controller.loadError, onRetry: _load)

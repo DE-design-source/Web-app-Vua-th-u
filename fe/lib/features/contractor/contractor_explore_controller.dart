@@ -142,6 +142,8 @@ class ContractorExploreController extends ChangeNotifier {
   void setFilter(String value) {
     if (filter == value) return;
     filter = value;
+    // Bỏ danh sách của lọc cũ: lỗi (vd "Gần tôi" chưa cho vị trí) không hiện kèm tin chưa lọc.
+    items = const [];
     _timer?.cancel();
     unawaited(load());
   }

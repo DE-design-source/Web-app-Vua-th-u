@@ -6,6 +6,7 @@ import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
+import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "Lịch sử nhận tiền": các phiếu chi, hoặc trạng thái chưa nhận lần nào.
@@ -33,9 +34,13 @@ class PayoutHistory extends StatelessWidget {
         for (final payout in payouts)
           AppListTile(
             leading: AppIcons.payout,
-            title: formatMoney(payout.total),
-            subtitle:
-                '${formatDate(payout.createdAt)} · ${payout.dossierCount} hồ sơ',
+            title: formatDate(payout.createdAt),
+            subtitle: '${payout.dossierCount} hồ sơ',
+            trailing: AppText(
+              formatMoney(payout.total),
+              tone: AppTone.success,
+              strong: true,
+            ),
             onTap: () =>
                 Navigator.pushNamed(context, AppRoutes.payout(payout.id)),
           ),

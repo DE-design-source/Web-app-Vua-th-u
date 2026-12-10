@@ -30,6 +30,9 @@ class DossierDetailController extends ChangeNotifier {
   bool loading = true;
   String loadError = '';
 
+  /// Máy chủ báo 404: hồ sơ đã xoá hoặc không thuộc tài khoản này.
+  bool notFound = false;
+
   /// Việc đang chạy: save, submit, video, delete; rỗng là rảnh.
   String busy = '';
   String error = '';
@@ -49,8 +52,10 @@ class DossierDetailController extends ChangeNotifier {
     _notify();
     try {
       detail = await _repository.detail(id);
+      notFound = false;
     } on ApiException catch (e) {
       loadError = e.message;
+      notFound = e.status == 404;
     }
     loading = false;
     _notify();
@@ -85,8 +90,24 @@ class DossierDetailController extends ChangeNotifier {
   Future<bool> save(DossierFields fields) =>
       _run('save', () async => detail = await _repository.save(id, fields));
 
-  Future<bool> submit(DossierFields fields) =>
-      _run('submit', () async => detail = await _repository.submit(id, fields));
+  /// Chưa đủ điều kiện gửi (`not_submitted`) thì máy chủ vẫn đã lưu thông tin:
+  /// tải lại hồ sơ để số mục còn thiếu và bản đã lưu đúng rồi mới báo lỗi.
+  Future<bool> submit(DossierFields fields) => _run('submit', () async {
+    try {
+      detail = await _repository.submit(id, fields);
+    } on ApiException catch (e) {
+      if (e.code == 'not_submitted') await _reloadQuietly();
+      rethrow;
+    }
+  });
+
+  Future<void> _reloadQuietly() async {
+    try {
+      detail = await _repository.detail(id);
+    } on ApiException {
+      // Giữ bản đang hiện; lỗi gửi duyệt vẫn được báo.
+    }
+  }
 
   Future<bool> deletePhoto(int photoId) => _run('delete', () async {
     await _repository.deletePhoto(id, photoId);

@@ -52,7 +52,6 @@ void main() {
       'project 5',
     ]);
     expect(repo.projectInputs.single.name, 'Nhà phố Hải Châu');
-    expect(c.changed, isTrue);
   });
 
   test('dự án đã xong thì chuyển về đang thi công', () async {
@@ -95,7 +94,6 @@ void main() {
 
     expect(await c.deleteLog(70), isNull);
     expect(c.error, 'Mất mạng');
-    expect(c.changed, isFalse);
     expect(repo.calls, ['deleteLog 5 70']);
   });
 

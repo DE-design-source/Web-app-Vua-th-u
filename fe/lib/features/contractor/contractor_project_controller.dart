@@ -25,9 +25,6 @@ class ContractorProjectController extends ChangeNotifier {
   /// Lỗi của thao tác gần nhất.
   String error = '';
 
-  /// Đã đổi dữ liệu: màn danh sách cần tải lại.
-  bool changed = false;
-
   NtLog? get latest {
     final logs = detail?.logs ?? const <NtLog>[];
     return logs.isEmpty ? null : logs.first;
@@ -89,7 +86,6 @@ class ContractorProjectController extends ChangeNotifier {
     String? message;
     try {
       message = await job();
-      changed = true;
     } on ApiException catch (e) {
       error = e.message;
     }

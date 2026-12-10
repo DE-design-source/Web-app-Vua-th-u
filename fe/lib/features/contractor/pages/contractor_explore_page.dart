@@ -22,6 +22,7 @@ class ContractorExplorePage extends StatefulWidget {
     required this.location,
     this.open = openExternalUrl,
     this.refresh,
+    this.onChanged,
     this.tileUrl = Env.mapTileUrl,
     this.initialMap = false,
     this.guest = false,
@@ -33,6 +34,9 @@ class ContractorExplorePage extends StatefulWidget {
 
   /// Báo thì tải lại tin mới và bản đồ.
   final Listenable? refresh;
+
+  /// Mở dự án từ bản đồ rồi quay về (có thể đã xoá, hoàn thành): báo các tab khác tải lại.
+  final VoidCallback? onChanged;
 
   /// Rỗng thì không tải ô bản đồ (dùng trong test).
   final String tileUrl;
@@ -92,7 +96,11 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
 
   Future<void> _openProject(int id) async {
     await Navigator.pushNamed(context, AppRoutes.ntProject(id));
-    if (mounted) await _controller.loadMap();
+    if (!mounted) return;
+    // Có [onChanged] thì khung tab báo [refresh]: mọi tab (cả bản đồ này) tải lại.
+    final changed = widget.onChanged;
+    if (changed != null) return changed();
+    await _controller.loadMap();
   }
 
   void _onOpen(Uri uri, String failure) => unawaited(_open(uri, failure));

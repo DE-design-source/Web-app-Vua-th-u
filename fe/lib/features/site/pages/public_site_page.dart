@@ -41,6 +41,12 @@ class _PublicSitePageState extends State<PublicSitePage> {
     unawaited(widget.controller.load());
   }
 
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
   Future<void> _onMaps(double lat, double lng) async {
     final opened = await widget.openUrl(
       Uri.https('www.google.com', '/maps/search/', {

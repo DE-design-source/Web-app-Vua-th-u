@@ -101,15 +101,24 @@ class PayoutDetailModel {
     required this.payout,
     required this.dossiers,
     required this.adjustments,
+    required this.total,
   });
 
-  factory PayoutDetailModel.fromJson(Json json) => PayoutDetailModel(
-    payout: PayoutModel.fromJson(json.object('batch')),
-    dossiers: json.listOf('rows', PaidDossierModel.fromJson),
-    adjustments: json.listOf('adjustments', AdjustmentModel.fromJson),
-  );
+  factory PayoutDetailModel.fromJson(Json json) {
+    final payout = PayoutModel.fromJson(json.object('batch'));
+    return PayoutDetailModel(
+      payout: payout,
+      dossiers: json.listOf('rows', PaidDossierModel.fromJson),
+      adjustments: json.listOf('adjustments', AdjustmentModel.fromJson),
+      total: json.intOrNull('total') ?? payout.total,
+    );
+  }
 
   final PayoutModel payout;
+
+  /// Tổng `total` máy chủ tính lại cho riêng CTV này (hồ sơ + thưởng, trừ của
+  /// mình); khác `batch.total` khi phiếu chi gộp nhiều người.
+  final int total;
   final List<PaidDossierModel> dossiers;
   final List<AdjustmentModel> adjustments;
 }

@@ -13,6 +13,7 @@ Future<List<Uri>> _open(
   WidgetTester tester, {
   VoidCallback? onLogin,
   int failures = 0,
+  List<PublicSiteController>? created,
 }) async {
   tester.view.physicalSize = const Size(360, 760);
   tester.view.devicePixelRatio = 1;
@@ -21,8 +22,9 @@ Future<List<Uri>> _open(
     const SiteMapModel(mine: [], others: [], dupDays: 30),
     failures: failures,
   );
+  // Trang giữ controller và tự dispose khi đóng.
   final controller = PublicSiteController(repo, 41);
-  addTearDown(controller.dispose);
+  created?.add(controller);
   final opened = <Uri>[];
   await tester.pumpWidget(
     MaterialApp(
@@ -102,5 +104,12 @@ void main() {
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
     expect(find.text('Thông tin công trình'), findsOneWidget);
+  });
+
+  testWidgets('đóng trang thì dispose controller', (tester) async {
+    final created = <PublicSiteController>[];
+    await _open(tester, created: created);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(() => created.single.addListener(() {}), throwsFlutterError);
   });
 }

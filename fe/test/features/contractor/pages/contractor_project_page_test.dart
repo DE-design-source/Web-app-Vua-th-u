@@ -256,6 +256,22 @@ void main() {
     expect(platform.launched, ['http://test/api/v1/nt/videos/32?e=1&s=x']);
   });
 
+  testWidgets('đã có chi tiết mà kéo tải lại lỗi: báo lỗi, giữ nội dung', (
+    tester,
+  ) async {
+    final repo = await _open(tester);
+    repo.nextError = const ApiException('Mất mạng.');
+
+    final refresh = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    await refresh.onRefresh();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mất mạng.'), findsOneWidget);
+    expect(find.text('Cập nhật mới nhất'), findsOneWidget);
+  });
+
   testWidgets('lỗi tải: hiện câu báo và thử lại', (tester) async {
     final repo = FakeContractorRepository()
       ..nextError = const ApiException('Không thấy dự án');

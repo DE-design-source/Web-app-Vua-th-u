@@ -11,7 +11,8 @@ import 'package:latlong2/latlong.dart';
 class ContractorPinController extends ChangeNotifier {
   ContractorPinController(this._repo, this._location, {LatLng? initial})
     : center = initial ?? defaultCenter,
-      hasStart = initial != null;
+      hasStart = initial != null,
+      hasPicked = initial != null;
 
   /// Giữa Việt Nam, xem cả nước.
   static const LatLng defaultCenter = LatLng(16.0, 106.2);
@@ -22,6 +23,10 @@ class ContractorPinController extends ChangeNotifier {
 
   /// Đã có vị trí ghim trước đó (mở cận cảnh).
   final bool hasStart;
+
+  /// Đã chọn chỗ (kéo bản đồ, tìm ra địa chỉ, vị trí của tôi) hoặc có vị trí cũ:
+  /// chưa chọn thì không cho ghim ở tâm mặc định giữa Việt Nam.
+  bool hasPicked;
   LatLng center;
   String address = '';
   bool locating = false;
@@ -55,6 +60,8 @@ class ContractorPinController extends ChangeNotifier {
     if (seq != _searchSeq || _disposed) return (point: null, stale: true);
     if (place == null) return (point: null, stale: false);
     center = LatLng(place.lat, place.lng);
+    hasPicked = true;
+    notifyListeners();
     unawaited(reverse());
     return (point: center, stale: false);
   }
@@ -63,6 +70,10 @@ class ContractorPinController extends ChangeNotifier {
   void moved(LatLng value, {required bool byUser}) {
     center = value;
     if (!byUser) return;
+    if (!hasPicked) {
+      hasPicked = true;
+      notifyListeners();
+    }
     _searchSeq++;
     _timer?.cancel();
     _timer = Timer(debounce, () => unawaited(reverse()));
@@ -104,6 +115,7 @@ class ContractorPinController extends ChangeNotifier {
     }
     _searchSeq++;
     center = LatLng(position.lat, position.lng);
+    hasPicked = true;
     notifyListeners();
     unawaited(reverse());
     return (point: center, message: '');

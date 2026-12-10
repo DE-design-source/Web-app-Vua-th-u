@@ -4,6 +4,8 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/income/income_controller.dart';
 import 'package:buildmap/features/income/income_model.dart';
 import 'package:buildmap/features/income/pages/income_page.dart';
+import 'package:buildmap/shared/ui/app_list.dart';
+import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,6 +118,11 @@ void main() {
     expect(find.text('Ngân hàng'), findsOneWidget);
     expect(find.text('****6789'), findsOneWidget);
     expect(find.text('210.000đ'), findsOneWidget);
+    // Tiền nằm ở cột phải của dòng (ui-rules mục 5), không làm tiêu đề.
+    final tile = tester.widget<AppListTile>(find.byType(AppListTile).last);
+    expect(tile.title, '01/12/2026');
+    expect((tile.trailing as AppText?)?.text, '210.000đ');
+    expect((tile.trailing as AppText?)?.tone, AppTone.success);
 
     await tester.tap(find.text('Sửa'));
     await tester.pumpAndSettle();
