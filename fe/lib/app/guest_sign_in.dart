@@ -22,10 +22,17 @@ Future<bool> guestSignIn(BuildContext context, AppDeps deps) async {
     return false;
   }
   if (_isCtv(session)) return true;
+  // Khách chụp thì ảnh đã lưu vào thư viện ảnh của máy (khi máy hỗ trợ và đang bật).
+  final inGallery =
+      deps.gallery.isSupported && await deps.captureSettings.readSaveToDevice();
+  if (!context.mounted) return false;
   showAppSnackBar(
     context,
-    'Bạn đã đăng nhập bằng tài khoản nhà thầu. '
-    'Ảnh vừa chụp chưa gửi, hãy chụp lại ở màn nhà thầu.',
+    inGallery
+        ? 'Bạn đã đăng nhập bằng tài khoản nhà thầu. Ảnh vừa chụp chưa gửi '
+              'nhưng đã lưu trong thư viện ảnh của máy.'
+        : 'Bạn đã đăng nhập bằng tài khoản nhà thầu. '
+              'Ảnh vừa chụp chưa gửi, hãy chụp lại ở màn nhà thầu.',
   );
   final route = ModalRoute.of(context);
   if (route != null && route.isActive) {

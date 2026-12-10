@@ -56,7 +56,7 @@ class _PayoutPageState extends State<PayoutPage> {
           children: [
             AppCellGrid(
               cells: [
-                AppCell('Tổng tiền', formatMoney(data.payout.total)),
+                AppCell('Tổng tiền', formatMoney(data.total)),
                 AppCell('Ngày', formatDate(data.payout.createdAt)),
                 if (data.payout.ref.isNotEmpty)
                   AppCell('Mã giao dịch', data.payout.ref),
@@ -73,6 +73,7 @@ class _PayoutPageState extends State<PayoutPage> {
                       subtitle: dossier.address,
                       trailing: AppText(
                         formatMoney(dossier.amount),
+                        tone: AppTone.success,
                         strong: true,
                       ),
                       onTap: () => Navigator.pushNamed(

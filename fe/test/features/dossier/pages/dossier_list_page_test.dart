@@ -168,5 +168,10 @@ void main() {
     expect(find.textContaining('Thi công móng'), findsOneWidget);
     expect(find.text(formatMoney(42000)), findsOneWidget);
     expect(find.text('1 ảnh lỗi'), findsOneWidget);
+    // Tiền căn phải, cùng dòng với giai đoạn (ui-rules mục 5).
+    final money = tester.getRect(find.text(formatMoney(42000)));
+    final stage = tester.getRect(find.textContaining('Thi công móng'));
+    expect(money.left, greaterThan(stage.right));
+    expect(money.center.dy, moreOrLessEquals(stage.center.dy, epsilon: 4));
   });
 }

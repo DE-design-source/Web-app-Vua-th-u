@@ -68,18 +68,29 @@ class _Info extends StatelessWidget {
         size: AppTextSize.small,
         tone: AppTone.muted,
       ),
-      if (dossier.stage.isNotEmpty)
-        AppText(
-          '•  ${dossier.stage}',
-          size: AppTextSize.small,
-          tone: AppTone.info,
-          strong: true,
-        ),
-      if (dossier.amount > 0)
-        AppText(
-          formatMoney(dossier.amount),
-          tone: AppTone.success,
-          strong: true,
+      if (dossier.stage.isNotEmpty || dossier.amount > 0)
+        Row(
+          spacing: AppSpace.s2,
+          children: [
+            Expanded(
+              child: dossier.stage.isEmpty
+                  ? const SizedBox.shrink()
+                  : AppText(
+                      '•  ${dossier.stage}',
+                      size: AppTextSize.small,
+                      tone: AppTone.info,
+                      strong: true,
+                    ),
+            ),
+            // Tiền căn phải (ui-rules mục 5).
+            if (dossier.amount > 0)
+              AppText(
+                formatMoney(dossier.amount),
+                tone: AppTone.success,
+                strong: true,
+                align: TextAlign.right,
+              ),
+          ],
         ),
     ],
   );

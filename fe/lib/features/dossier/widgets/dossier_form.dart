@@ -45,6 +45,15 @@ class DossierFormState {
     if (stage.value == before.stage) stage.value = after.stage;
   }
 
+  /// Đưa mọi ô về bản máy chủ vừa lưu (đã chuẩn hoá SĐT, số tầng...).
+  void reset(DossierFields saved) {
+    address.text = saved.address;
+    contractorName.text = saved.contractorName;
+    contractorPhone.text = saved.contractorPhone;
+    floors.text = saved.floors?.toString() ?? '';
+    stage.value = saved.stage;
+  }
+
   void dispose() {
     address.dispose();
     contractorName.dispose();

@@ -50,6 +50,9 @@ class FakeIncomeRepository implements IncomeRepository {
     'rows': <Object>[],
     'adjustments': <Object>[],
     'logs': <Object>[],
-    'total': 210000,
+    'total': payoutTotal,
   });
+
+  /// `total` ngoài cùng: máy chủ tính lại cho riêng CTV (phiếu gộp nhiều người).
+  int payoutTotal = 210000;
 }

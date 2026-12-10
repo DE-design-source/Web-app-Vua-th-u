@@ -6,6 +6,8 @@ import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/contractor/fake_gallery_saver.dart';
+import '../support/fake_capture_settings_store.dart';
 import '../support/fakes.dart';
 
 const Map<String, Object?> _contractorMe = {
@@ -28,10 +30,16 @@ const Map<String, Object?> _contractorMe = {
 Future<(AppDeps, List<bool>)> _open(
   WidgetTester tester, {
   Map<String, Object?>? signIn,
+  bool saveToDevice = false,
 }) async {
   final server = FakeServer()..on('GET /config', configJson);
   if (signIn != null) server.on('GET /me', signIn);
-  final deps = AppDeps(api: server.client(), store: FakeSessionStore());
+  final deps = AppDeps(
+    api: server.client(),
+    store: FakeSessionStore(),
+    gallery: FakeGallerySaver(),
+    captureSettings: FakeCaptureSettingsStore(saveToDevice: saveToDevice),
+  );
   await deps.session.start();
   final results = <bool>[];
   await tester.pumpWidget(
@@ -152,5 +160,26 @@ void main() {
     expect(find.text('Gửi'), findsNothing);
     expect(find.text('Gốc'), findsOneWidget);
     expect(find.textContaining('tài khoản nhà thầu'), findsOneWidget);
+    expect(find.textContaining('hãy chụp lại'), findsOneWidget);
   });
+
+  testWidgets(
+    'nhà thầu, ảnh khách đã lưu vào máy: báo ảnh nằm trong thư viện',
+    (tester) async {
+      final (_, results) = await _open(
+        tester,
+        signIn: _contractorMe,
+        saveToDevice: true,
+      );
+      await _sendAndPick(tester, 'Đăng nhập');
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Đăng nhập giả'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      expect(results, [false]);
+      expect(find.textContaining('thư viện ảnh của máy'), findsOneWidget);
+      expect(find.textContaining('hãy chụp lại'), findsNothing);
+    },
+  );
 }

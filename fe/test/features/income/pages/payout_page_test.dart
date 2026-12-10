@@ -30,4 +30,39 @@ void main() {
     expect(find.text('FT1'), findsOneWidget);
     expect(find.text('Hồ sơ (0)'), findsOneWidget);
   });
+
+  testWidgets('phiếu gộp nhiều CTV: tổng tiền là phần của mình', (
+    tester,
+  ) async {
+    final repository = FakeIncomeRepository(incomeJson())..payoutTotal = 70000;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: PayoutPage(
+          controller: IncomeController<PayoutDetailModel>(
+            () => repository.payout(3),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('70.000đ'), findsOneWidget);
+    expect(find.text('210.000đ'), findsNothing);
+  });
+
+  test('thiếu total ngoài cùng thì dùng tổng của phiếu', () {
+    final detail = PayoutDetailModel.fromJson({
+      'batch': {
+        'id': 3,
+        'created_at': '2026-12-01T09:00:00+07:00',
+        'ref': '',
+        'house_count': 1,
+        'total': 50000,
+      },
+      'rows': <Object>[],
+      'adjustments': <Object>[],
+    });
+    expect(detail.total, 50000);
+  });
 }
