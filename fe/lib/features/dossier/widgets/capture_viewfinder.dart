@@ -1,7 +1,7 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/shared/ui/app_camera_controls.dart';
-import 'package:buildmap/shared/ui/app_camera_grid.dart';
+import 'package:buildmap/shared/ui/app_camera_frame.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -54,21 +54,16 @@ class CaptureViewfinder extends StatelessWidget {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final ratio = controller.value.aspectRatio;
-    const base = AppSize.thumb;
     return Stack(
       fit: StackFit.expand,
       children: [
-        ClipRect(
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: landscape ? base * ratio : base,
-              height: landscape ? base : base * ratio,
-              child: CameraPreview(controller),
-            ),
-          ),
+        AppCameraPreviewBox(
+          aspectRatio: landscape ? ratio : 1 / ratio,
+          preview: CameraPreview(controller),
+          grid: grid,
+          onPinchStart: camera.startPinch,
+          onPinch: camera.pinch,
         ),
-        if (grid) const AppCameraGrid(),
         if (camera.zoomLevels.length > 1)
           Positioned(
             right: AppSpace.s2,

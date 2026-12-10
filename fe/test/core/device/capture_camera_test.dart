@@ -52,8 +52,8 @@ class _Harness {
     onVideo: (_) {},
     onError: errors.add,
     listCameras: () async => const [_back],
-    newController: (_, {required audio}) {
-      final c = _FakeController(audio: audio);
+    newController: (_, {required mode}) {
+      final c = _FakeController(audio: mode == CaptureMode.video);
       controllers.add(c);
       return c;
     },
@@ -75,6 +75,14 @@ class _Harness {
 }
 
 void main() {
+  test(
+    'chụp ảnh dùng độ phân giải cao nhất (4:3 đủ cảm biến), video 1080p',
+    () {
+      expect(capturePreset(CaptureMode.photo), ResolutionPreset.max);
+      expect(capturePreset(CaptureMode.video), ResolutionPreset.veryHigh);
+    },
+  );
+
   test('mở máy ảnh xong thì gán controller', () async {
     final h = _Harness();
     await h.openReady();

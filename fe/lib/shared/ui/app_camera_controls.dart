@@ -192,6 +192,11 @@ class AppCameraZoomRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final select = onSelect;
+    // Mức đang dùng (vd 2.7 khi chụm ngón) hiện ở nút gần nhất phía dưới nó.
+    final active = levels.lastWhere(
+      (l) => l <= selected + 0.01,
+      orElse: () => levels.first,
+    );
     return Material(
       color: c.overlay,
       shape: const StadiumBorder(),
@@ -202,7 +207,7 @@ class AppCameraZoomRail extends StatelessWidget {
           for (final level in levels.reversed)
             Semantics(
               button: true,
-              selected: level == selected,
+              selected: level == active,
               label: 'Thu phóng ${appCameraZoomText(level, selected: true)}',
               excludeSemantics: true,
               child: InkWell(
@@ -212,11 +217,13 @@ class AppCameraZoomRail extends StatelessWidget {
                   dimension: AppSize.control,
                   child: Center(
                     child: Text(
-                      appCameraZoomText(level, selected: level == selected),
+                      level == active
+                          ? appCameraZoomText(selected, selected: true)
+                          : appCameraZoomText(level),
                       style: _onMedia(
                         context,
                         weight: AppFont.bold,
-                        color: level == selected ? c.accent : null,
+                        color: level == active ? c.accent : null,
                       ),
                     ),
                   ),
