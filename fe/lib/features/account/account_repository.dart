@@ -7,7 +7,9 @@ abstract interface class AccountRepository {
     required String number,
     required String owner,
   });
-  Future<void> deleteAccount();
+
+  /// Trả câu báo của máy chủ; rỗng khi máy chủ không gửi.
+  Future<String> deleteAccount();
 }
 
 class ApiAccountRepository implements AccountRepository {
@@ -30,5 +32,9 @@ class ApiAccountRepository implements AccountRepository {
   }
 
   @override
-  Future<void> deleteAccount() => _api.delete('/me');
+  Future<String> deleteAccount() async =>
+      switch ((await _api.delete('/me')).data) {
+        {'message': final String message} => message,
+        _ => '',
+      };
 }

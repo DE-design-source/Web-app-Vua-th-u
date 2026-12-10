@@ -67,6 +67,28 @@ void main() {
     expect(input?.toJson()['kind'], 'ca_nhan');
   });
 
+  test('Bắt đầu dùng khi tên trống: báo dưới ô, không gửi', () async {
+    final repo = FakeAuthRepository();
+    final (:controller, store: _) = _setup(repo);
+    expect(await controller.submit(name: '   '), isFalse);
+    expect(controller.fields['name'], 'Nhập họ tên.');
+    expect(repo.contractorInput, isNull);
+    // Để sau vẫn cho tên trống.
+    expect(await controller.submit(name: '', later: true), isTrue);
+    expect(controller.fields, isEmpty);
+  });
+
+  test(
+    'máy chủ chưa cấp phiên: câu báo là thông tin, không phải lỗi',
+    () async {
+      final repo = FakeAuthRepository(legacyContractor: true);
+      final (:controller, store: _) = _setup(repo);
+      expect(await controller.submit(name: 'A'), isFalse);
+      expect(controller.error, isEmpty);
+      expect(controller.notice, startsWith('Đã gửi đăng ký nhà thầu'));
+    },
+  );
+
   test('bấm lại một việc thì bỏ chọn', () {
     final (:controller, store: _) = _setup(FakeAuthRepository());
     controller

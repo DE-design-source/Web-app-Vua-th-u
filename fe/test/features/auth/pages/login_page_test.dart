@@ -131,6 +131,35 @@ void main() {
     expect(pushed, isEmpty);
   });
 
+  testWidgets('nhà thầu đang xác minh lại (403): ghi chú chờ, không lỗi đỏ', (
+    tester,
+  ) async {
+    const message =
+        'Vua Thầu đang xác minh lại hồ sơ nhà thầu của bạn. Xác minh xong, '
+        'nhập lại số này để vào.';
+    final pushed = await _open(
+      tester,
+      FakeAuthRepository(
+        errors: {UserRole.nhathau: const ApiException(message, status: 403)},
+      ),
+      role: UserRole.nhathau,
+    );
+    await _submit(tester, '0912345678');
+    expect(
+      find.text('Vua Thầu đang xác minh hồ sơ nhà thầu của bạn.'),
+      findsOneWidget,
+    );
+    expect(find.text(message), findsNothing);
+    expect(pushed, isEmpty);
+  });
+
+  testWidgets('gõ 84 kèm số (11 số): không thành +8484', (tester) async {
+    final repo = FakeAuthRepository(replies: {UserRole.ctv: signedInReply});
+    await _open(tester, repo);
+    await _submit(tester, '84912345678');
+    expect(repo.calls, ['phone 0912345678 ctv']);
+  });
+
   testWidgets('SĐT sai: báo dưới ô, không gọi máy chủ', (tester) async {
     final repo = FakeAuthRepository();
     await _open(tester, repo);

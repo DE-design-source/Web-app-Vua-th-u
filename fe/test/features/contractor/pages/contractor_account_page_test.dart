@@ -182,6 +182,8 @@ void main() {
 
     expect(h.repo.calls.last, 'deleteAccount');
     expect(h.session.status, SessionStatus.signedOut);
+    expect(h.session.notice, SessionController.deletedNotice);
+    expect(h.session.lastRole, isNull);
   });
 
   testWidgets('tải lỗi thì có nút thử lại', (tester) async {

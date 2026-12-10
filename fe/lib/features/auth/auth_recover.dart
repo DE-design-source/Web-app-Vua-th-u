@@ -20,7 +20,8 @@ Future<bool> recoverSignIn(
     if (auth == null) return false;
     await session.signIn(auth.accessToken, result.phone);
     return true;
-  } on ApiException {
+  } on Exception {
+    // Lỗi mạng hoặc kho bảo mật trên máy: không vào được, nơi gọi báo lỗi gốc.
     return false;
   }
 }

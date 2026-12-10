@@ -1,6 +1,7 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/user_model.dart';
+import 'package:buildmap/core/utils/validators.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/auth_recover.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
@@ -20,6 +21,10 @@ class RegisterPersonalController extends ChangeNotifier {
 
   bool busy = false;
   String error = '';
+
+  /// Câu báo trung tính của máy chủ (đã tạo tài khoản nhưng chưa cấp phiên).
+  String notice = '';
+  Map<String, String> fields = const {};
 
   /// Đã tạo tài khoản và vào phiên đăng nhập.
   bool signedIn = false;
@@ -62,8 +67,14 @@ class RegisterPersonalController extends ChangeNotifier {
   /// [later]: bấm "Để sau", tạo tài khoản không kèm thông tin (máy chủ tạm lấy SĐT làm tên).
   Future<bool> submit({required String name, bool later = false}) async {
     if (busy) return false;
-    busy = true;
     error = '';
+    notice = '';
+    fields = {if (!later) 'name': ?validateRequired(name, 'họ tên')};
+    if (fields.isNotEmpty) {
+      _notify();
+      return false;
+    }
+    busy = true;
     _notify();
     try {
       final result = await _repository.registerContractor(
@@ -78,7 +89,7 @@ class RegisterPersonalController extends ChangeNotifier {
       );
       final session = result.session;
       if (session == null) {
-        error = result.message;
+        notice = result.message;
       } else {
         await _session.signIn(session.accessToken, phone);
         signedIn = true;
@@ -89,8 +100,11 @@ class RegisterPersonalController extends ChangeNotifier {
           shouldRecoverSignIn(e) &&
           await recoverSignIn(_repository, _session, phone, UserRole.nhathau);
       if (!signedIn) error = e.message;
+    } on Exception catch (e) {
+      error = errorText(e);
+    } finally {
+      busy = false;
     }
-    busy = false;
     _notify();
     return signedIn;
   }

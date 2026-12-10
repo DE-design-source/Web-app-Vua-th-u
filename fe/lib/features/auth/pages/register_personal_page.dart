@@ -82,6 +82,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
               label: 'Họ và tên',
               controller: _name,
               placeholder: 'Nguyễn Văn A',
+              error: controller.fields['name'],
               maxLength: 100,
               autofillHints: const [AutofillHints.name],
             ),
@@ -119,6 +120,8 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
               'thoại của bạn không hiện công khai.',
               tone: AppStatusTone.draft,
             ),
+            if (controller.notice.isNotEmpty)
+              AppAlert(controller.notice, tone: AppStatusTone.ok),
             if (controller.error.isNotEmpty)
               AppAlert(controller.error, tone: AppStatusTone.bad),
           ],

@@ -11,10 +11,12 @@ String normalizePhone(String value) {
   return digits;
 }
 
-/// Ô nhập có sẵn +84: "912 345 678" thành "+84912345678"; đã gõ 0 hoặc +84 thì giữ nguyên.
+/// Ô nhập có sẵn +84: "912 345 678" thành "+84912345678"; đã gõ 0, +84 hoặc 84 (đủ 11 số) thì giữ nguyên.
 String withVietnamCode(String value) {
   final v = value.trim();
-  return v.isEmpty || v.startsWith("0") || v.startsWith("+") ? v : "+84$v";
+  if (v.isEmpty || v.startsWith('0') || v.startsWith('+')) return v;
+  final digits = v.replaceAll(RegExp(r'[\s.\-]'), '');
+  return digits.startsWith('84') && digits.length == 11 ? v : '+84$v';
 }
 
 String? validatePhone(String value) => _phone.hasMatch(normalizePhone(value))

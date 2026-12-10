@@ -18,6 +18,10 @@ class SessionController extends ChangeNotifier {
     _api.onUnauthorized = () => signOut(expired: true);
   }
 
+  /// Câu báo sau khi xoá tài khoản, dùng khi máy chủ không gửi kèm câu báo.
+  static const String deletedNotice =
+      'Đã xoá tài khoản và thông tin cá nhân của bạn.';
+
   final ApiClient _api;
   final SessionRepository _repository;
   final SessionStore _store;
@@ -76,7 +80,14 @@ class SessionController extends ChangeNotifier {
       _api.token = null;
       rethrow;
     }
-    await _store.writeToken(token);
+    try {
+      await _store.writeToken(token);
+    } on Exception {
+      // Không lưu được token (kho bảo mật lỗi): chưa vào phiên, để nơi gọi báo lỗi.
+      _api.token = null;
+      me = null;
+      rethrow;
+    }
     await _store.writeLastPhone(phone);
     lastPhone = phone;
     final signedRole = me?.user.role;
@@ -99,16 +110,29 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [notice]: câu báo hiện khi về chế độ khách; [expired] dùng câu hết phiên.
-  Future<void> signOut({bool expired = false, String notice = ''}) async {
+  /// [notice]: câu báo hiện khi về chế độ khách; [expired] dùng câu hết phiên;
+  /// [forget] (đã xoá tài khoản): quên SĐT và vai trò lần trước để không điền sẵn.
+  Future<void> signOut({
+    bool expired = false,
+    String notice = '',
+    bool forget = false,
+  }) async {
     _api.token = null;
     me = null;
     this.notice = expired
         ? 'Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.'
         : notice;
+    if (forget) {
+      lastPhone = '';
+      lastRole = null;
+    }
     status = SessionStatus.signedOut;
     notifyListeners();
     await _store.writeToken(null);
+    if (forget) {
+      await _store.writeLastPhone('');
+      await _store.writeRole('');
+    }
   }
 
   static UserRole? _known(String value) => switch (UserRole.fromApi(value)) {

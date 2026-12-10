@@ -4,6 +4,7 @@ import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fakes.dart';
@@ -19,10 +20,11 @@ _Setup _setup(
   FakeAuthRepository repo, {
   Map<String, Object?> me = meJson,
   UserRole? role,
+  FakeSessionStore? store,
 }) {
   final server = FakeServer()..on('GET /me', me);
   final api = server.client();
-  final store = FakeSessionStore();
+  store ??= FakeSessionStore();
   final session = SessionController(
     api: api,
     repository: SessionRepository(api),
@@ -35,7 +37,62 @@ _Setup _setup(
   );
 }
 
+/// Kho bảo mật trên máy lỗi khi lưu token.
+class _BrokenStore extends FakeSessionStore {
+  @override
+  Future<void> writeToken(String? value) async =>
+      throw PlatformException(code: 'keystore');
+}
+
 void main() {
+  test('kho bảo mật lỗi khi lưu phiên: hết quay, báo lỗi dễ hiểu', () async {
+    final s = _setup(
+      FakeAuthRepository(replies: {UserRole.ctv: signedInReply}),
+      store: _BrokenStore(),
+    );
+    final outcome = await s.auth.submitPhone('0900000001');
+    expect(outcome, isA<PhoneFailed>());
+    expect(s.auth.busy, isFalse);
+    expect(s.auth.error, contains('Không lưu được phiên đăng nhập'));
+  });
+
+  test(
+    'nhà thầu đang xác minh lại (403): hiện ghi chú chờ, không báo lỗi',
+    () async {
+      final s = _setup(
+        FakeAuthRepository(
+          errors: {
+            UserRole.nhathau: const ApiException(
+              'Vua Thầu đang xác minh lại hồ sơ nhà thầu của bạn. Xác minh '
+              'xong, nhập lại số này để vào.',
+              status: 403,
+            ),
+          },
+        ),
+      );
+      final outcome = await s.auth.submitPhone('0900000001', UserRole.nhathau);
+      expect(outcome, isA<PhoneNotRegistered>());
+      expect(s.auth.contractorNote?.ntPending, isTrue);
+      expect(s.auth.error, isEmpty);
+    },
+  );
+
+  test('403 khác (tài khoản khoá) vẫn báo lỗi', () async {
+    final s = _setup(
+      FakeAuthRepository(
+        errors: {
+          UserRole.ctv: const ApiException(
+            'Tài khoản đã bị khoá.',
+            status: 403,
+          ),
+        },
+      ),
+    );
+    expect(await s.auth.submitPhone('0900000001'), isA<PhoneFailed>());
+    expect(s.auth.error, 'Tài khoản đã bị khoá.');
+    expect(s.auth.contractorNote, isNull);
+  });
+
   test('SĐT đã có tài khoản: vào app, gửi đúng vai trò, nhớ vai trò', () async {
     final s = _setup(
       FakeAuthRepository(replies: {UserRole.nhathau: signedInReply}),

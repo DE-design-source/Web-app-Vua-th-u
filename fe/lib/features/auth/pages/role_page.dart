@@ -20,15 +20,23 @@ class RolePage extends StatefulWidget {
 class _RolePageState extends State<RolePage> {
   SignupRole? _role;
 
-  void _onNext() {
+  /// Đang mở trang đăng ký: bấm "Tiếp tục" lần nữa thì bỏ qua, không mở hai trang.
+  bool _isPushing = false;
+
+  Future<void> _onNext() async {
     final route = switch (_role) {
       SignupRole.personal => AppRoutes.registerPersonal,
       SignupRole.business => AppRoutes.registerContractor,
       SignupRole.ctv => AppRoutes.register,
       null => null,
     };
-    if (route == null) return;
-    unawaited(Navigator.pushNamed(context, route, arguments: widget.phone));
+    if (route == null || _isPushing) return;
+    _isPushing = true;
+    try {
+      await Navigator.pushNamed(context, route, arguments: widget.phone);
+    } finally {
+      _isPushing = false;
+    }
   }
 
   @override
@@ -36,12 +44,10 @@ class _RolePageState extends State<RolePage> {
     step: 1,
     total: 2,
     title: 'Bạn dùng Vua Thầu với vai trò nào?',
-    subtitle:
-        'Chọn đúng để app hiện đúng tính năng. Bạn có thể đổi lại bất cứ '
-        'lúc nào trong Cài đặt.',
+    subtitle: 'Chọn đúng để app hiện đúng tính năng.',
     bottom: AppButton(
       label: 'Tiếp tục',
-      onPressed: _role == null ? null : _onNext,
+      onPressed: _role == null ? null : () => unawaited(_onNext()),
     ),
     child: RolePicker(
       selected: _role,

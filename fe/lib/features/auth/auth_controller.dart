@@ -58,14 +58,17 @@ class AuthController extends ChangeNotifier {
     }
     busy = true;
     _notify();
-    var outcome = await _tryPhone(normalizePhone(raw), first);
-    if (outcome case PhoneWrongRole(:final suggested)) {
-      _clear();
-      outcome = await _tryPhone(normalizePhone(raw), suggested);
+    try {
+      var outcome = await _tryPhone(normalizePhone(raw), first);
+      if (outcome case PhoneWrongRole(:final suggested)) {
+        _clear();
+        outcome = await _tryPhone(normalizePhone(raw), suggested);
+      }
+      return outcome;
+    } finally {
+      busy = false;
+      _notify();
     }
-    busy = false;
-    _notify();
-    return outcome;
   }
 
   Future<PhoneOutcome> _tryPhone(String phone, UserRole as) async {
@@ -84,11 +87,21 @@ class AuthController extends ChangeNotifier {
       if (result.ntPending) contractorNote = note;
       return note;
     } on ApiException catch (e) {
+      // Nhà thầu đang được xác minh lại (403): hiện ghi chú chờ, không báo lỗi đỏ.
+      if (e.status == 403 && e.message.contains('xác minh')) {
+        final note = PhoneNotRegistered(phone, ntPending: true);
+        contractorNote = note;
+        return note;
+      }
       _fail(e);
       final suggested = _suggested(e, as);
       if (suggested == null) return const PhoneFailed();
       switchTo = suggested;
       return PhoneWrongRole(suggested);
+    } on Exception {
+      // Kho bảo mật trên máy lỗi khi lưu phiên (PlatformException...).
+      error = 'Không lưu được phiên đăng nhập trên máy này, thử lại nhé.';
+      return const PhoneFailed();
     }
   }
 

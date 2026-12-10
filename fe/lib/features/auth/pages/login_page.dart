@@ -46,6 +46,7 @@ class _LoginPageState extends State<LoginPage> {
     text: widget.initialPhone,
   );
   late String _lastText = _phone.text;
+  bool _isPushing = false;
 
   @override
   void initState() {
@@ -82,6 +83,21 @@ class _LoginPageState extends State<LoginPage> {
         AppRoutes.registerRole,
         arguments: phone,
       );
+    }
+  }
+
+  /// Bấm hai lần "Đăng ký nhà thầu trong app" chỉ mở một trang.
+  Future<void> _onRegisterContractor(String phone) async {
+    if (_isPushing) return;
+    _isPushing = true;
+    try {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.registerContractor,
+        arguments: phone,
+      );
+    } finally {
+      _isPushing = false;
     }
   }
 
@@ -151,13 +167,7 @@ class _LoginPageState extends State<LoginPage> {
             if (note != null)
               ContractorNote(
                 pending: note.ntPending,
-                onRegister: () => unawaited(
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.registerContractor,
-                    arguments: note.phone,
-                  ),
-                ),
+                onRegister: () => unawaited(_onRegisterContractor(note.phone)),
                 onLarkForm: widget.ntForm.isEmpty ? null : _onLarkForm,
               ),
             AppButton(

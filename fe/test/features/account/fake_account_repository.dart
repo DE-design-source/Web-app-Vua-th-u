@@ -17,5 +17,11 @@ class FakeAccountRepository implements AccountRepository {
   }
 
   @override
-  Future<void> deleteAccount() async => calls.add('deleteAccount');
+  Future<String> deleteAccount() async {
+    calls.add('deleteAccount');
+    return deleteMessage;
+  }
+
+  /// Câu báo máy chủ trả khi xoá tài khoản.
+  String deleteMessage = 'Đã xoá tài khoản và thông tin cá nhân của bạn.';
 }

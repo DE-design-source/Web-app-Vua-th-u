@@ -100,7 +100,10 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
     );
     if (!ok) return;
     if (await _controller.deleteAccount()) {
-      await widget.session.signOut();
+      await widget.session.signOut(
+        notice: SessionController.deletedNotice,
+        forget: true,
+      );
     } else if (mounted) {
       showAppSnackBar(context, _controller.error);
     }

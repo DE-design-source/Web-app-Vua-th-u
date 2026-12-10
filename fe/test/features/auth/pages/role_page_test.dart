@@ -70,6 +70,21 @@ void main() {
     expect(pushed, ['${AppRoutes.register} 0912345678']);
   });
 
+  testWidgets('bấm nhanh hai lần Tiếp tục: chỉ mở một trang', (tester) async {
+    final pushed = await _open(tester);
+    await tester.tap(find.text('Cộng tác viên'));
+    await tester.pump();
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.tap(find.text('Tiếp tục'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(pushed, ['${AppRoutes.register} 0912345678']);
+  });
+
+  testWidgets('không hứa đổi vai trò trong Cài đặt', (tester) async {
+    await _open(tester);
+    expect(find.textContaining('Cài đặt'), findsNothing);
+  });
+
   testWidgets('không tràn ở 360 khi cỡ chữ 1.3', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

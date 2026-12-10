@@ -69,6 +69,16 @@ void main() {
     expect(input?.personal, isTrue);
   });
 
+  testWidgets('Bắt đầu dùng khi chưa nhập tên: báo dưới ô, không gửi', (
+    tester,
+  ) async {
+    final repo = await _open(tester);
+    await tester.tap(find.text('Bắt đầu dùng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập họ tên.'), findsOneWidget);
+    expect(repo.contractorInput, isNull);
+  });
+
   testWidgets('Để sau: gửi không kèm thông tin', (tester) async {
     final repo = await _open(tester);
     await tester.enterText(find.byType(TextField), 'Nguyễn Văn A');

@@ -38,6 +38,7 @@ class _RegisterPageState extends State<RegisterPage> {
     for (final c in [_phone, _name, _province]) {
       c.dispose();
     }
+    widget.controller.dispose();
     super.dispose();
   }
 

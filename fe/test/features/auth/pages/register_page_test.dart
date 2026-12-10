@@ -9,7 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/fakes.dart';
 import '../fake_auth_repository.dart';
 
-Future<FakeAuthRepository> _open(WidgetTester tester) async {
+typedef _Opened = ({FakeAuthRepository repo, AuthController controller});
+
+/// Trang tự huỷ controller khi đóng (route /register tạo controller riêng cho trang).
+Future<_Opened> _open(WidgetTester tester) async {
   tester.view.physicalSize = const Size(360, 760);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -21,7 +24,6 @@ Future<FakeAuthRepository> _open(WidgetTester tester) async {
     store: FakeSessionStore(),
   );
   final controller = AuthController(repo, session);
-  addTearDown(controller.dispose);
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
@@ -43,14 +45,14 @@ Future<FakeAuthRepository> _open(WidgetTester tester) async {
   );
   await tester.tap(find.text('Mở'));
   await tester.pumpAndSettle();
-  return repo;
+  return (repo: repo, controller: controller);
 }
 
 void main() {
   testWidgets('bước 2/2 CTV: họ tên, khu vực; không hỏi lại SĐT', (
     tester,
   ) async {
-    final repo = await _open(tester);
+    final (:repo, controller: _) = await _open(tester);
     expect(find.text('Bước 2/2'), findsOneWidget);
     expect(find.text('Vua Thầu cần vài thông tin'), findsOneWidget);
     expect(find.text('Số điện thoại'), findsNothing);
@@ -69,10 +71,12 @@ void main() {
   });
 
   testWidgets('Để sau: về trang đầu, không đăng ký', (tester) async {
-    final repo = await _open(tester);
+    final (:repo, :controller) = await _open(tester);
     await tester.tap(find.text('Để sau'));
     await tester.pumpAndSettle();
     expect(find.text('Mở'), findsOneWidget);
     expect(repo.calls, isEmpty);
+    // Đóng trang thì controller của trang được huỷ, không rò bộ nhớ.
+    expect(() => controller.addListener(() {}), throwsFlutterError);
   });
 }

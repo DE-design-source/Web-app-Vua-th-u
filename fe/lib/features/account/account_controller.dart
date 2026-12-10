@@ -36,9 +36,13 @@ class AccountController extends ChangeNotifier {
     );
   }
 
+  /// Xoá xong: về chế độ khách, báo câu của máy chủ, quên SĐT đã xoá.
   Future<bool> deleteAccount() => _run(() async {
-    await _repository.deleteAccount();
-    await _session.signOut();
+    final message = await _repository.deleteAccount();
+    await _session.signOut(
+      notice: message.isEmpty ? SessionController.deletedNotice : message,
+      forget: true,
+    );
   });
 
   Future<bool> _run(Future<void> Function() action) async {
