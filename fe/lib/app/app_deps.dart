@@ -59,6 +59,9 @@ class AppDeps {
   /// CTV mở app (web và Android) với phiên sẵn có: tự mở máy ảnh 1 lần, giống nhà thầu (góp ý 05-06/12/2026).
   bool ctvAutoCapture;
 
+  /// Nhà thầu bấm tab ở màn chụp mở từ trong dự án: khung tab chuyển sang tab này.
+  final ValueNotifier<int?> ntTab = ValueNotifier<int?>(null);
+
   /// Tăng khi khung khách đã bị thay mà vẫn tạo hồ sơ (khách đăng nhập lúc gửi ảnh).
   final ValueNotifier<int> dossiersChanged = ValueNotifier<int>(0);
   late final SessionController session;

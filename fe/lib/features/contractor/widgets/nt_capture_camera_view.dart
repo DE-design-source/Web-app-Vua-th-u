@@ -6,7 +6,17 @@ import 'package:buildmap/features/contractor/widgets/nt_capture_top_bar.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_viewfinder.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_frame.dart';
+import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Rời màn chụp khi còn ảnh, video chưa tải lên: hỏi lại trước.
+Future<bool> confirmNtCaptureDiscard(BuildContext context) =>
+    showAppConfirmDialog(
+      context,
+      title: 'Bỏ ảnh, video vừa chụp?',
+      message: 'Ảnh, video chưa tải lên sẽ mất.',
+      confirmLabel: 'Bỏ',
+    );
 
 /// Màn máy ảnh nền đen: khung ngắm, hàng trên, dải chữ xem trước, thanh chụp.
 class NtCaptureCameraView extends StatelessWidget {
@@ -22,6 +32,7 @@ class NtCaptureCameraView extends StatelessWidget {
     this.onAccount,
     this.navBar,
     this.onTab,
+    this.closable = false,
   });
 
   final ContractorCaptureController controller;
@@ -36,6 +47,9 @@ class NtCaptureCameraView extends StatelessWidget {
   /// Có thì hiện thanh tab dưới: nút giữa là nút chụp, không còn nút Đóng.
   final AppShellBarBuilder? navBar;
   final ValueChanged<int>? onTab;
+
+  /// Có thanh tab mà vẫn giữ nút Đóng (mở từ trong dự án: Đóng là về lại dự án).
+  final bool closable;
 
   @override
   Widget build(BuildContext context) => AppCameraFrame(
@@ -71,7 +85,7 @@ class NtCaptureCameraView extends StatelessWidget {
                 child: NtCaptureTopBar(
                   controller: controller,
                   camera: camera,
-                  onClose: navBar == null ? onClose : null,
+                  onClose: navBar == null || closable ? onClose : null,
                   onAccount: onAccount,
                 ),
               ),
