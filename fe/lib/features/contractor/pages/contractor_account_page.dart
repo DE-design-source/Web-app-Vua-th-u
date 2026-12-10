@@ -7,19 +7,14 @@ import 'package:buildmap/features/contractor/contractor_account_controller.dart'
 import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/account_header_card.dart';
-import 'package:buildmap/features/contractor/widgets/account_icons.dart';
 import 'package:buildmap/features/contractor/widgets/account_link_sheet.dart';
-import 'package:buildmap/features/contractor/widgets/account_switch_tile.dart';
+import 'package:buildmap/features/contractor/widgets/account_settings_sections.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
-import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
-import 'package:buildmap/shared/ui/app_list.dart';
-import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Cài đặt của nhà thầu: hồ sơ công ty, logo trên ảnh, lưới camera, lưu ảnh vào máy, hồ sơ năng lực, đăng xuất.
@@ -114,18 +109,15 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
   @override
   Widget build(BuildContext context) => AppPage(
     title: 'Cài đặt hồ sơ',
-    band: true,
     body: ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
         final controller = _controller;
-        final home = controller.home;
-        if (home == null) {
+        if (controller.home == null) {
           return controller.error.isNotEmpty && !controller.isLoading
               ? AppEmptyState.error(controller.error, onRetry: controller.load)
               : const AppLoading();
         }
-        final profile = home.profile;
         return RefreshIndicator(
           onRefresh: controller.load,
           child: ListView(
@@ -136,52 +128,12 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
                 onTap: () => _onOpen(AppRoutes.ntProfile),
               ),
               const SizedBox(height: AppSpace.s5),
-              const AppSectionHeader('ẢNH & THƯƠNG HIỆU', small: true),
-              const SizedBox(height: AppSpace.s2),
-              AppCard(
-                child: Column(
-                  children: [
-                    AppListTile(
-                      leading: AccountIcons.branding,
-                      title: 'Logo trên ảnh',
-                      subtitle: profile.hasLogo
-                          ? 'Logo công ty'
-                          : 'Thay bằng logo công ty bạn',
-                      onTap: () => _onOpen(AppRoutes.ntLogo),
-                    ),
-                    AccountSwitchTile(
-                      leading: AccountIcons.grid,
-                      title: 'Lưới căn khung',
-                      value: controller.cameraGrid,
-                      onChanged: controller.setCameraGrid,
-                    ),
-                    if (!kIsWeb)
-                      AccountSwitchTile(
-                        leading: AccountIcons.download,
-                        title: 'Lưu ảnh vào máy',
-                        value: controller.saveToDevice,
-                        onChanged: controller.setSaveToDevice,
-                      ),
-                    AppListTile(
-                      leading: AccountIcons.share,
-                      title: 'Chia sẻ hồ sơ năng lực',
-                      onTap: controller.isSharing ? null : _onSharePortfolio,
-                    ),
-                  ],
-                ),
+              AccountSettingsSections(
+                controller: controller,
+                onLogo: () => _onOpen(AppRoutes.ntLogo),
+                onShare: controller.isSharing ? null : _onSharePortfolio,
+                onFeedback: widget.onFeedback,
               ),
-              if (widget.onFeedback case final onFeedback?) ...[
-                const SizedBox(height: AppSpace.s5),
-                const AppSectionHeader('KHÁC', small: true),
-                const SizedBox(height: AppSpace.s2),
-                AppCard(
-                  child: AppListTile(
-                    leading: AccountIcons.support,
-                    title: 'Hỗ trợ & góp ý',
-                    onTap: onFeedback,
-                  ),
-                ),
-              ],
               const SizedBox(height: AppSpace.s6),
               AppButton(
                 label: 'Đăng xuất',

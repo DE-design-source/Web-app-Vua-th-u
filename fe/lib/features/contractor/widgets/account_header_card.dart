@@ -1,6 +1,5 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_format.dart';
-import 'package:buildmap/features/contractor/widgets/account_initials.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
@@ -21,12 +20,12 @@ class AccountHeaderCard extends StatelessWidget {
       child: Row(
         spacing: AppSpace.s3,
         children: [
-          AccountInitials(name.isEmpty ? 'N' : coInitials(name), large: true),
+          _Monogram(name.isEmpty ? 'N' : coInitials(name)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppText(name, strong: true, maxLines: 2),
+                AppText(name, size: AppTextSize.large, bold: true, maxLines: 2),
                 const AppText(
                   'Nhà thầu · Xem hồ sơ cá nhân',
                   size: AppTextSize.small,
@@ -40,4 +39,34 @@ class AccountHeaderCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Ô vuông bo góc, viền và chữ viết tắt màu chữ chính.
+class _Monogram extends StatelessWidget {
+  const _Monogram(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: c.text, width: 2),
+      ),
+      child: SizedBox.square(
+        dimension: AppSize.control,
+        child: Center(
+          child: AppText(
+            text,
+            size: AppTextSize.large,
+            bold: true,
+            maxLines: 1,
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -45,26 +45,37 @@ class SignInRequiredSheet extends StatelessWidget {
           tone: AppTone.muted,
           align: TextAlign.center,
         ),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpace.s2,
-            children: [
-              for (final perk in _perks)
-                Row(
-                  spacing: AppSpace.s2,
-                  children: [
-                    Icon(AppIcons.done, size: AppSize.icon, color: c.success),
-                    Expanded(
-                      child: AppText(
-                        perk,
-                        size: AppTextSize.small,
-                        strong: true,
-                      ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: ColoredBox(
+            color: c.surfaceAlt,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s3),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpace.s2,
+                children: [
+                  for (final perk in _perks)
+                    Row(
+                      spacing: AppSpace.s2,
+                      children: [
+                        Icon(
+                          AppIcons.done,
+                          size: AppSize.icon,
+                          color: c.success,
+                        ),
+                        Expanded(
+                          child: AppText(
+                            perk,
+                            size: AppTextSize.small,
+                            strong: true,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
         AppButton(

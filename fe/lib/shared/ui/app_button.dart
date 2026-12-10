@@ -7,6 +7,9 @@ enum AppButtonVariant {
   brand,
   secondary,
   outline,
+
+  /// Nền trong, viền và chữ xanh đậm: nút phụ đặt trên thẻ vàng.
+  onAccent,
   danger,
   ghost,
 }
@@ -51,6 +54,11 @@ class AppButton extends StatelessWidget {
         c.surface,
         c.primary,
         BorderSide(color: c.primary),
+      ),
+      AppButtonVariant.onAccent => (
+        Colors.transparent,
+        c.onAccent,
+        BorderSide(color: c.onAccent, width: 2),
       ),
       AppButtonVariant.danger => (
         c.surface,
@@ -178,7 +186,7 @@ class AppFloatingButton extends StatelessWidget {
   }
 }
 
-/// Nút chữ gạch chân, như "Sửa", "Đăng xuất"; vùng chạm tối thiểu 48.
+/// Nút chữ xanh đậm, như "Xem tất cả", "Ghim trên bản đồ"; vùng chạm tối thiểu 48.
 class AppLinkButton extends StatelessWidget {
   const AppLinkButton({
     super.key,
@@ -215,10 +223,8 @@ class AppLinkButton extends StatelessWidget {
                     label,
                     style: TextStyle(
                       fontSize: large ? AppFont.lg : AppFont.sm,
-                      fontWeight: large ? AppFont.bold : AppFont.semibold,
-                      color: onPressed == null ? c.textSubtle : c.text,
-                      decoration: TextDecoration.underline,
-                      decorationColor: c.text,
+                      fontWeight: AppFont.bold,
+                      color: onPressed == null ? c.textSubtle : c.link,
                     ),
                   ),
                 ],

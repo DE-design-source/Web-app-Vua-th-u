@@ -9,11 +9,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Icon riêng của Cài đặt khách (chưa có trong AppIcons).
 abstract final class _Icons {
-  static const IconData branding = Icons.branding_watermark_outlined;
-  static const IconData quality = Icons.hd_outlined;
+  static const IconData branding = Icons.image_outlined;
+  static const IconData grid = Icons.tag;
+  static const IconData stamp = Icons.subtitles_outlined;
   static const IconData notifications = Icons.notifications_none_rounded;
-  static const IconData language = Icons.translate_rounded;
-  static const IconData support = Icons.support_agent_rounded;
+  static const IconData language = Icons.language;
+  static const IconData support = Icons.help_outline;
 }
 
 /// Các mục Cài đặt của khách theo thiết kế: Ảnh & thương hiệu, Tài khoản, Khác.
@@ -39,35 +40,43 @@ class GuestSettingsSections extends StatelessWidget {
           children: [
             AppListTile(
               leading: _Icons.branding,
+              leadingTone: AppTone.warning,
               title: 'Logo trên ảnh',
               subtitle: 'Thay bằng logo của bạn',
               trailing: const _Value('Vua Thầu'),
               onTap: onNeedAccount,
             ),
+            const Divider(height: 1),
             const AppListTile(
-              leading: AppIcons.place,
+              leading: _Icons.stamp,
+              leadingTone: AppTone.warning,
               title: 'Dấu thời gian & vị trí',
               subtitle: 'Ngày giờ, địa chỉ, tọa độ GPS',
               trailing: _Value('Luôn bật'),
             ),
+            const Divider(height: 1),
             const AppListTile(
-              leading: _Icons.quality,
+              leading: AppIcons.camera,
+              leadingTone: AppTone.info,
               title: 'Chất lượng ảnh',
               trailing: _Value('Cao'),
             ),
+            const Divider(height: 1),
             _SwitchTile(
-              leading: AppIcons.grid,
+              leading: _Icons.grid,
               title: 'Lưới căn khung',
               value: controller.cameraGrid,
               onChanged: controller.setCameraGrid,
             ),
-            if (controller.canSaveToDevice)
+            if (controller.canSaveToDevice) ...[
+              const Divider(height: 1),
               _SwitchTile(
-                leading: AppIcons.download,
+                leading: Icons.file_download_outlined,
                 title: 'Lưu ảnh vào máy',
                 value: controller.saveToDevice,
                 onChanged: controller.setSaveToDevice,
               ),
+            ],
           ],
         ),
       ),
@@ -79,12 +88,15 @@ class GuestSettingsSections extends StatelessWidget {
           children: [
             AppListTile(
               leading: _Icons.notifications,
+              leadingTone: AppTone.success,
               title: 'Thông báo',
               onTap: onNeedAccount,
             ),
+            const Divider(height: 1),
             AppListTile(
               leading: AppIcons.lock,
-              title: 'Bảo mật tài khoản',
+              leadingTone: AppTone.success,
+              title: 'Bảo mật & mật khẩu',
               onTap: onNeedAccount,
             ),
           ],
@@ -98,11 +110,14 @@ class GuestSettingsSections extends StatelessWidget {
           children: [
             const AppListTile(
               leading: _Icons.language,
+              leadingTone: AppTone.muted,
               title: 'Ngôn ngữ',
               trailing: _Value('Tiếng Việt'),
             ),
+            const Divider(height: 1),
             AppListTile(
               leading: _Icons.support,
+              leadingTone: AppTone.muted,
               title: 'Hỗ trợ & góp ý',
               onTap: onNeedAccount,
             ),
@@ -145,15 +160,17 @@ class _SwitchTile extends StatelessWidget {
       child: AppListTile(
         title: title,
         leading: leading,
+        leadingTone: AppTone.info,
         onTap: () => onChanged(!value),
         trailing: Switch(
           value: value,
           onChanged: onChanged,
           activeTrackColor: c.success,
           activeThumbColor: c.onPrimary,
-          inactiveTrackColor: c.surfaceAlt,
-          inactiveThumbColor: c.field,
-          trackOutlineColor: WidgetStatePropertyAll(c.borderStrong),
+          inactiveTrackColor: c.borderStrong,
+          inactiveThumbColor: c.surface,
+          trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+          thumbIcon: const WidgetStatePropertyAll(Icon(null)),
         ),
       ),
     );

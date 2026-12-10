@@ -133,7 +133,6 @@ class _ContractorLogoPageState extends State<ContractorLogoPage> {
         dirty: _dirty && !controller.isSaving,
         child: AppPage(
           title: 'Logo trên ảnh',
-          subtitle: 'In trên ảnh nhật ký gửi chủ nhà',
           bottom: loaded
               ? AppButton(
                   label: controller.isSaving ? 'Đang lưu…' : 'Lưu thay đổi',
@@ -151,7 +150,7 @@ class _ContractorLogoPageState extends State<ContractorLogoPage> {
               : ListView(
                   padding: const EdgeInsets.all(AppSpace.s4),
                   children: [
-                    const AppSectionHeader('Xem trước', small: true),
+                    const AppSectionHeader('XEM TRƯỚC', small: true),
                     const SizedBox(height: AppSpace.s2),
                     AccountLogoPreview(
                       brand: _shownBrand,

@@ -180,6 +180,7 @@ class _ContractorProjectFormPageState extends State<ContractorProjectFormPage> {
         },
         child: AppPage(
           title: c.isEditing ? 'Sửa dự án' : 'Đăng tải dự án mới',
+          sheet: true,
           bottom: FormSaveBar(controller: c, onSave: _onSave),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpace.s4),

@@ -4,7 +4,6 @@ import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/widgets/project_icons.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
-import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,16 +42,17 @@ class ProjectCompanyCard extends StatelessWidget {
             spacing: AppSpace.s3,
             children: [
               Material(
-                color: c.brand,
+                color: c.surface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  side: BorderSide(color: c.text, width: 2),
                 ),
                 child: SizedBox.square(
                   dimension: AppSize.control,
                   child: Center(
                     child: AppText(
                       company.isEmpty ? 'NT' : coInitials(company),
-                      tone: AppTone.accent,
+                      size: AppTextSize.large,
                       bold: true,
                     ),
                   ),
@@ -68,15 +68,15 @@ class ProjectCompanyCard extends StatelessWidget {
                         Flexible(
                           child: AppText(
                             company.isEmpty ? 'Công ty của bạn' : company,
-                            size: AppTextSize.large,
+                            size: AppTextSize.title,
                             bold: true,
                             maxLines: 2,
                           ),
                         ),
                         if (verified)
                           Icon(
-                            AppIcons.check,
-                            size: AppFont.lg,
+                            ProjectIcons.verified,
+                            size: AppFont.md,
                             color: c.primary,
                             semanticLabel: 'Đã xác minh',
                           ),

@@ -6,7 +6,6 @@ import 'package:buildmap/features/contractor/widgets/log_item.dart';
 import 'package:buildmap/features/contractor/widgets/log_latest.dart';
 import 'package:buildmap/features/contractor/widgets/log_photos.dart';
 import 'package:buildmap/features/contractor/widgets/project_progress.dart';
-import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,9 +41,9 @@ class ProjectDetailBody extends StatelessWidget {
     final projectPhotos = _sources(detail.photos);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(AppSpace.s4),
+      padding: EdgeInsets.zero,
       children: [
-        AppCard(
+        _Section(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpace.s3,
@@ -65,8 +64,8 @@ class ProjectDetailBody extends StatelessWidget {
           ),
         ),
         if (latest != null && projectPhotos.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s4),
-          AppCard(
+          const SizedBox(height: AppSpace.s2),
+          _Section(
             title: 'Ảnh dự án',
             child: LogMosaic(
               photos: projectPhotos,
@@ -75,8 +74,8 @@ class ProjectDetailBody extends StatelessWidget {
           ),
         ],
         if (detail.logs.length > 1) ...[
-          const SizedBox(height: AppSpace.s4),
-          AppCard(
+          const SizedBox(height: AppSpace.s2),
+          _Section(
             title: 'Nhật ký trước đây',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,7 +96,7 @@ class ProjectDetailBody extends StatelessWidget {
         ],
         if (latest != null)
           const Padding(
-            padding: EdgeInsets.only(top: AppSpace.s3),
+            padding: EdgeInsets.all(AppSpace.s3),
             child: AppText(
               'Giữ lâu 1 nhật ký để gửi báo cáo cho khách hoặc xoá.',
               size: AppTextSize.caption,
@@ -108,4 +107,29 @@ class ProjectDetailBody extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Khối nền trắng tràn ngang, cách nhau bằng dải nền trang.
+class _Section extends StatelessWidget {
+  const _Section({required this.child, this.title});
+
+  final Widget child;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.of(context).surface,
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpace.s2,
+        children: [
+          if (title case final t?)
+            AppText(t, size: AppTextSize.large, bold: true),
+          child,
+        ],
+      ),
+    ),
+  );
 }

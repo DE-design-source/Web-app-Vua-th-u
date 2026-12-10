@@ -11,8 +11,8 @@ import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Khối "CẬP NHẬT MỚI NHẤT": giờ chụp, GPS, ảnh ghép, ghi chú, video.
-/// Chưa có nhật ký: hiện "ẢNH DỰ ÁN" nếu dự án có ảnh, không thì lời nhắc chụp.
+/// Khối "Cập nhật mới nhất": giờ chụp, GPS, ảnh ghép, ghi chú, video.
+/// Chưa có nhật ký: hiện "Ảnh dự án" nếu dự án có ảnh, không thì lời nhắc chụp.
 class LogLatest extends StatelessWidget {
   const LogLatest({
     super.key,
@@ -43,7 +43,7 @@ class LogLatest extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s2,
         children: [
-          _Heading(projectPhotos.isEmpty ? 'CẬP NHẬT MỚI NHẤT' : 'ẢNH DỰ ÁN'),
+          _Heading(projectPhotos.isEmpty ? 'Cập nhật mới nhất' : 'Ảnh dự án'),
           if (projectPhotos.isEmpty)
             const AppText(
               'Chưa có nhật ký. Bấm "Chụp nhật ký hôm nay" để bắt đầu.',
@@ -60,7 +60,7 @@ class LogLatest extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(child: _Heading('CẬP NHẬT MỚI NHẤT')),
+            const Expanded(child: _Heading('Cập nhật mới nhất')),
             AppIconButton(
               icon: ProjectIcons.more,
               label: 'Tùy chọn nhật ký ${logDay(latest.takenAt)}',
@@ -102,10 +102,6 @@ class _Heading extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => AppText(
-    text,
-    size: AppTextSize.caption,
-    tone: AppTone.primary,
-    bold: true,
-  );
+  Widget build(BuildContext context) =>
+      AppText(text, size: AppTextSize.small, tone: AppTone.primary, bold: true);
 }

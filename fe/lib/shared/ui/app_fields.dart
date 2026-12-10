@@ -142,6 +142,7 @@ class AppChoiceList extends StatelessWidget {
     required this.onChanged,
     this.error,
     this.enabled = true,
+    this.inline = false,
   });
 
   final String label;
@@ -151,9 +152,38 @@ class AppChoiceList extends StatelessWidget {
   final String? error;
   final bool enabled;
 
+  /// Các ô nằm cạnh nhau trên một hàng.
+  final bool inline;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final tiles = [
+      for (final option in options)
+        Material(
+          color: option == value ? c.primaryTint : c.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            side: BorderSide(color: option == value ? c.primary : c.field),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: RadioListTile<String>(
+            value: option,
+            enabled: enabled,
+            dense: true,
+            activeColor: c.primary,
+            contentPadding: inline
+                ? const EdgeInsetsDirectional.only(end: AppSpace.s2)
+                : null,
+            title: AppText(
+              option,
+              strong: option == value,
+              tone: option == value ? AppTone.link : AppTone.normal,
+              maxLines: 1,
+            ),
+          ),
+        ),
+    ];
     return AppFieldFrame(
       label: label,
       error: error,
@@ -162,29 +192,12 @@ class AppChoiceList extends StatelessWidget {
         onChanged: (v) {
           if (enabled && v != null) onChanged(v);
         },
-        child: Column(
-          spacing: AppSpace.s2,
-          children: [
-            for (final option in options)
-              Material(
-                color: option == value ? c.primaryTint : c.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  side: BorderSide(
-                    color: option == value ? c.primary : c.field,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: RadioListTile<String>(
-                  value: option,
-                  enabled: enabled,
-                  dense: true,
-                  activeColor: c.primary,
-                  title: AppText(option),
-                ),
-              ),
-          ],
-        ),
+        child: inline
+            ? Row(
+                spacing: AppSpace.s2,
+                children: [for (final t in tiles) Expanded(child: t)],
+              )
+            : Column(spacing: AppSpace.s2, children: tiles),
       ),
     );
   }

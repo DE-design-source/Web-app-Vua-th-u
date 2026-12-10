@@ -22,7 +22,7 @@ class ProjectDetailBar extends StatelessWidget {
     final share = AppButton(
       label: 'Chia sẻ',
       icon: ProjectIcons.share,
-      variant: AppButtonVariant.secondary,
+      variant: AppButtonVariant.outline,
       expand: done,
       onPressed: onShare,
     );

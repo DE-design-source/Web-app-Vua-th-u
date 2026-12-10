@@ -74,12 +74,14 @@ void main() {
     expect(h.feedback, 1);
   });
 
-  testWidgets('không có góp ý thì ẩn dòng Hỗ trợ', (tester) async {
+  testWidgets('không có góp ý thì ẩn dòng Hỗ trợ, vẫn có Ngôn ngữ', (
+    tester,
+  ) async {
     final h = _Harness();
     await h.open(tester, withFeedback: false);
 
     expect(find.text('Hỗ trợ & góp ý'), findsNothing);
-    expect(find.text('KHÁC'), findsNothing);
+    expect(find.text('Ngôn ngữ'), findsOneWidget);
   });
 
   testWidgets('mở Logo trên ảnh và hồ sơ cá nhân, quay lại thì tải lại', (

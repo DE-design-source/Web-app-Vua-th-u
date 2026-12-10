@@ -144,29 +144,17 @@ class AccountReportPreview extends StatelessWidget {
                         const Expanded(child: SizedBox.shrink()),
                     ],
                   ),
-                Row(
-                  spacing: AppSpace.s1,
-                  children: [
-                    Icon(
-                      AccountIcons.link,
-                      size: AppFont.md,
-                      color: c.textMuted,
-                    ),
-                    Expanded(
-                      child: AppText(
-                        url.replaceFirst(RegExp(r'^https?://'), ''),
-                        size: AppTextSize.small,
-                        tone: AppTone.muted,
-                        maxLines: 1,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  child: ColoredBox(
+                    color: c.surfaceAlt,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpace.s3,
                       ),
+                      child: _LinkRow(url: url, onCopy: onCopy, onOpen: onOpen),
                     ),
-                    AppIconButton(
-                      icon: AccountIcons.copy,
-                      label: 'Chép link báo cáo',
-                      onPressed: onCopy,
-                    ),
-                    AppLinkButton(label: 'Xem', onPressed: onOpen),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -175,4 +163,57 @@ class AccountReportPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Hàng link báo cáo trên nền xám: link, nút chép, chữ "Xem" xanh.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({
+    required this.url,
+    required this.onCopy,
+    required this.onOpen,
+  });
+
+  final String url;
+  final VoidCallback onCopy;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: AppSpace.s1,
+    children: [
+      Icon(
+        AccountIcons.link,
+        size: AppFont.md,
+        color: AppColors.of(context).textMuted,
+      ),
+      Expanded(
+        child: AppText(
+          url.replaceFirst(RegExp(r'^https?://'), ''),
+          size: AppTextSize.small,
+          tone: AppTone.muted,
+          maxLines: 1,
+        ),
+      ),
+      AppIconButton(
+        icon: AccountIcons.copy,
+        label: 'Chép link báo cáo',
+        onPressed: onCopy,
+      ),
+      Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onOpen,
+          child: const Padding(
+            padding: EdgeInsets.all(AppSpace.s3),
+            child: AppText(
+              'Xem',
+              size: AppTextSize.small,
+              tone: AppTone.link,
+              bold: true,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }

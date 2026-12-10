@@ -42,6 +42,7 @@ class FormDetails extends StatelessWidget {
         ),
         AppChoiceList(
           label: 'Tình trạng',
+          inline: true,
           options: const [_done, _running],
           value: done ? _done : _running,
           enabled: !busy,

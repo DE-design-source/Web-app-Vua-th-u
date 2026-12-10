@@ -4,8 +4,12 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AccountIcons {
   static const IconData branding = Icons.branding_watermark_outlined;
   static const IconData share = Icons.ios_share;
-  static const IconData grid = Icons.grid_on_rounded;
-  static const IconData download = Icons.download_outlined;
+  static const IconData grid = Icons.tag;
+  static const IconData download = Icons.file_download_outlined;
+  static const IconData logo = Icons.image_outlined;
+  static const IconData stamp = Icons.subtitles_outlined;
+  static const IconData language = Icons.language;
+  static const IconData help = Icons.help_outline;
   static const IconData support = Icons.support_agent_rounded;
   static const IconData company = Icons.business_outlined;
   static const IconData verified = Icons.verified;

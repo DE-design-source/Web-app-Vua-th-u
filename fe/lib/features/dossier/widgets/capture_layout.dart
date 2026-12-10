@@ -58,16 +58,14 @@ class CaptureLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: CaptureViewfinder(
-                  camera: camera,
-                  onPick: onPick,
-                  onRetry: onRetry,
-                  grid: grid,
-                ),
-              ),
+          child: AppCameraViewport(
+            viewfinder: CaptureViewfinder(
+              camera: camera,
+              onPick: onPick,
+              onRetry: onRetry,
+              grid: grid,
+            ),
+            overlays: [
               Positioned(
                 top: 0,
                 left: 0,

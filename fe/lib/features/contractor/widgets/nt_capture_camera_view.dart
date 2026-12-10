@@ -56,16 +56,14 @@ class NtCaptureCameraView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: NtCaptureViewfinder(
-                  camera: camera,
-                  onBack: onClose,
-                  grid: controller.grid,
-                  onRetry: onRetry,
-                ),
-              ),
+          child: AppCameraViewport(
+            viewfinder: NtCaptureViewfinder(
+              camera: camera,
+              onBack: onClose,
+              grid: controller.grid,
+              onRetry: onRetry,
+            ),
+            overlays: [
               Positioned(
                 top: 0,
                 left: 0,

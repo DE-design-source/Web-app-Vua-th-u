@@ -44,13 +44,18 @@ class AppMapSearchBar extends StatelessWidget {
                   onSubmitted: onSearch,
                   cursorColor: c.onBrand,
                   style: TextStyle(fontSize: AppFont.md, color: c.onBrand),
-                  decoration: InputDecoration.collapsed(
-                    hintText: hint,
-                    hintStyle: TextStyle(
-                      fontSize: AppFont.md,
-                      color: c.onBrandMuted,
-                    ),
-                  ),
+                  decoration:
+                      InputDecoration.collapsed(
+                        hintText: hint,
+                        hintStyle: TextStyle(
+                          fontSize: AppFont.md,
+                          color: c.onBrandMuted,
+                        ),
+                      ).copyWith(
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                      ),
                 ),
               ),
             ),
@@ -78,13 +83,18 @@ class AppMapSearchBar extends StatelessWidget {
                   textInputAction: TextInputAction.search,
                   onSubmitted: onSearch,
                   style: TextStyle(fontSize: AppFont.md, color: c.text),
-                  decoration: InputDecoration.collapsed(
-                    hintText: hint,
-                    hintStyle: TextStyle(
-                      fontSize: AppFont.md,
-                      color: c.textSubtle,
-                    ),
-                  ),
+                  decoration:
+                      InputDecoration.collapsed(
+                        hintText: hint,
+                        hintStyle: TextStyle(
+                          fontSize: AppFont.md,
+                          color: c.textSubtle,
+                        ),
+                      ).copyWith(
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                      ),
                 ),
               ),
             ),

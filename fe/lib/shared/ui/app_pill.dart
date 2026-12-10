@@ -72,8 +72,8 @@ class AppPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: AppFont.sm,
-                fontWeight: AppFont.semibold,
+                fontSize: solid ? AppFont.xs : AppFont.sm,
+                fontWeight: solid ? AppFont.bold : AppFont.semibold,
                 color: tone == AppStatusTone.draft && !solid
                     ? c.text
                     : foreground,

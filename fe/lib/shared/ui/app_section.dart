@@ -28,9 +28,10 @@ class AppSectionHeader extends StatelessWidget {
         Expanded(
           child: AppText(
             title,
-            size: small ? AppTextSize.caption : AppTextSize.title,
+            size: small ? AppTextSize.caption : AppTextSize.large,
             tone: small ? AppTone.muted : AppTone.normal,
-            strong: true,
+            strong: small,
+            bold: !small,
           ),
         ),
         if (t != null) AppText(t, size: AppTextSize.small, tone: AppTone.muted),

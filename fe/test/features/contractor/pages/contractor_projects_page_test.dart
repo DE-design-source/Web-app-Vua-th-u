@@ -1,7 +1,7 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_projects_page.dart';
-import 'package:buildmap/shared/ui/app_icons.dart';
+import 'package:buildmap/features/contractor/widgets/project_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -213,7 +213,7 @@ void main() {
     final platform = mockProjectPlatform(tester);
     await _open(tester);
 
-    expect(find.byIcon(AppIcons.check), findsOneWidget);
+    expect(find.byIcon(ProjectIcons.verified), findsOneWidget);
     expect(find.text('Nhà thầu xây dựng · Đà Nẵng'), findsOneWidget);
     expect(find.text('Nhật ký'), findsOneWidget);
     await tester.tap(find.text('Chia sẻ'));

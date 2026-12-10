@@ -68,7 +68,7 @@ void main() {
     await _open(tester);
 
     expect(find.text('Nhà phố Hải Châu'), findsWidgets);
-    expect(find.text('CẬP NHẬT MỚI NHẤT'), findsOneWidget);
+    expect(find.text('Cập nhật mới nhất'), findsOneWidget);
     expect(find.text('Thứ Sáu, 04/12/2026 · 17:30'), findsOneWidget);
     expect(find.text('GPS'), findsOneWidget);
     expect(
@@ -177,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.calls, contains('deleteProject 5'));
-    expect(find.text('CẬP NHẬT MỚI NHẤT'), findsNothing);
+    expect(find.text('Cập nhật mới nhất'), findsNothing);
     expect(find.text('Đã xoá dự án Nhà phố Hải Châu.'), findsOneWidget);
   });
 
@@ -218,7 +218,7 @@ void main() {
       });
     await _open(tester, repo: repo);
 
-    expect(find.text('ẢNH DỰ ÁN'), findsOneWidget);
+    expect(find.text('Ảnh dự án'), findsOneWidget);
     await tester.tap(find.text('Chia sẻ'));
     await tester.pumpAndSettle();
 
@@ -265,6 +265,6 @@ void main() {
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
 
-    expect(find.text('CẬP NHẬT MỚI NHẤT'), findsOneWidget);
+    expect(find.text('Cập nhật mới nhất'), findsOneWidget);
   });
 }

@@ -63,7 +63,6 @@ class ProjectListBody extends StatelessWidget {
             for (final (status, label) in ntStatusFilters)
               AppFilterChip(
                 label: label,
-                count: controller.count(status),
                 selected: filter == status,
                 onTap: () => controller.select(status),
               ),

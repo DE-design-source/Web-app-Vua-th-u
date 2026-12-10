@@ -82,7 +82,11 @@ class AppAlert extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppSpace.s2,
           children: [
-            Icon(AppIcons.info, size: AppSize.icon, color: foreground),
+            Icon(
+              tone == AppStatusTone.ok ? AppIcons.check : AppIcons.info,
+              size: AppSize.icon,
+              color: foreground,
+            ),
             Expanded(
               child: Text(
                 message,

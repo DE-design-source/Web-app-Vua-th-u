@@ -18,7 +18,7 @@ class GuestBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-    selected: true,
+    accent: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s4,
@@ -27,18 +27,22 @@ class GuestBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppSpace.s3,
           children: [
-            AppIconBox(AppIcons.camera, warm: true),
+            AppIconBox(AppIcons.camera, outlined: true),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: AppSpace.s1,
                 children: [
-                  AppText('Bạn chưa đăng nhập', bold: true),
+                  AppText(
+                    'Bạn chưa đăng nhập',
+                    bold: true,
+                    tone: AppTone.onAccent,
+                  ),
                   AppText(
                     'Đăng nhập để nhận được các tính năng vượt trội '
                     'từ Vua Thầu Map',
                     size: AppTextSize.small,
-                    tone: AppTone.muted,
+                    tone: AppTone.onAccent,
                   ),
                 ],
               ),
@@ -58,7 +62,7 @@ class GuestBanner extends StatelessWidget {
             Expanded(
               child: AppButton(
                 label: 'Đăng ký',
-                variant: AppButtonVariant.secondary,
+                variant: AppButtonVariant.onAccent,
                 onPressed: onRegister,
               ),
             ),

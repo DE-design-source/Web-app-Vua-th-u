@@ -53,7 +53,7 @@ void main() {
     await _open(tester);
 
     expect(find.text('Logo trên ảnh'), findsOneWidget);
-    expect(find.text('Xem trước'), findsOneWidget);
+    expect(find.text('XEM TRƯỚC'), findsOneWidget);
     expect(find.text('Hùng Phát'), findsWidgets);
     expect(find.text('Vua Thầu xác minh'), findsOneWidget);
     expect(find.text('Mặc định: tên công ty dạng chữ'), findsOneWidget);
@@ -152,7 +152,9 @@ void main() {
     final repo = await _open(tester);
 
     await tester.enterText(find.widgetWithText(TextField, 'Hùng Phát'), 'HP');
-    await tester.tap(find.text('Lớn'));
+    await tester.tapAt(
+      tester.getTopRight(find.byType(Slider)) + const Offset(-24, 24),
+    );
     await tester.tap(find.text('Giữ nhãn "Vua Thầu xác minh"'));
     await tester.pump();
     expect(find.text('Vua Thầu xác minh'), findsNothing);

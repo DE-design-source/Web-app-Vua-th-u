@@ -13,6 +13,7 @@ class AppListTile extends StatelessWidget {
     this.onTap,
     this.tone = AppTone.normal,
     this.large = false,
+    this.leadingTone,
   });
 
   final String title;
@@ -21,6 +22,9 @@ class AppListTile extends StatelessWidget {
   /// Tiêu đề cỡ lớn chữ thường, mũi tên màu chữ chính.
   final bool large;
   final IconData? leading;
+
+  /// Đặt icon [leading] trong ô vuông nền nhạt cùng màu (vàng, xanh, xanh lá, xám).
+  final AppTone? leadingTone;
   final Widget? trailing;
   final VoidCallback? onTap;
   final AppTone tone;
@@ -37,8 +41,11 @@ class AppListTile extends StatelessWidget {
           child: Row(
             spacing: AppSpace.s3,
             children: [
-              if (leading != null)
-                Icon(leading, color: toneColor(context, tone)),
+              if (leading case final icon?)
+                switch (leadingTone) {
+                  final box? => _LeadingBox(icon, box),
+                  null => Icon(icon, color: toneColor(context, tone)),
+                },
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,6 +69,43 @@ class AppListTile extends StatelessWidget {
               if (trailing == null && onTap != null)
                 Icon(AppIcons.next, color: large ? c.text : c.textSubtle),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ô vuông nhỏ bo góc, nền nhạt theo [tone], icon cùng tông.
+class _LeadingBox extends StatelessWidget {
+  const _LeadingBox(this.icon, this.tone);
+
+  final IconData icon;
+  final AppTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final fill = switch (tone) {
+      AppTone.warning || AppTone.accent => c.warningTint,
+      AppTone.success => c.successTint,
+      AppTone.danger => c.dangerTint,
+      AppTone.primary || AppTone.info || AppTone.link => c.infoTint,
+      _ => c.surfaceAlt,
+    };
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: ColoredBox(
+        color: fill,
+        child: SizedBox.square(
+          dimension: AppSize.grid,
+          child: Icon(
+            icon,
+            size: AppFont.lg,
+            color: toneColor(
+              context,
+              tone == AppTone.accent ? AppTone.warning : tone,
+            ),
           ),
         ),
       ),

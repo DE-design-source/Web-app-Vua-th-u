@@ -93,7 +93,7 @@ void main() {
       'Chất lượng ảnh',
       'TÀI KHOẢN',
       'Thông báo',
-      'Bảo mật tài khoản',
+      'Bảo mật & mật khẩu',
       'KHÁC',
       'Ngôn ngữ',
       'Tiếng Việt',
@@ -104,7 +104,7 @@ void main() {
     }
     for (final text in [
       'Hỗ trợ & góp ý',
-      'Bảo mật tài khoản',
+      'Bảo mật & mật khẩu',
       'Thông báo',
       'Logo trên ảnh',
     ]) {
