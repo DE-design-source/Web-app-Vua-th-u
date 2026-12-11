@@ -21,6 +21,7 @@ class ContractorExplorePage extends StatefulWidget {
     required this.repo,
     required this.location,
     this.open = openExternalUrl,
+    this.openPage = openInAppUrl,
     this.refresh,
     this.onChanged,
     this.tileUrl = Env.mapTileUrl,
@@ -30,7 +31,12 @@ class ContractorExplorePage extends StatefulWidget {
 
   final ContractorRepository repo;
   final LocationService location;
+
+  /// Gọi điện, Zalo: app ngoài.
   final NtUrlOpener open;
+
+  /// "Xem hồ sơ" (hồ sơ năng lực `/nt/...`): mở ngay trong app, không bật thẻ mới.
+  final NtUrlOpener openPage;
 
   /// Báo thì tải lại tin mới và bản đồ.
   final Listenable? refresh;
@@ -103,10 +109,11 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
     await _controller.loadMap();
   }
 
-  void _onOpen(Uri uri, String failure) => unawaited(_open(uri, failure));
+  void _onOpen(Uri uri, String failure, {bool inApp = false}) =>
+      unawaited(_open(inApp ? widget.openPage : widget.open, uri, failure));
 
-  Future<void> _open(Uri uri, String failure) async {
-    final opened = await widget.open(uri);
+  Future<void> _open(NtUrlOpener open, Uri uri, String failure) async {
+    final opened = await open(uri);
     if (!opened && mounted) showAppSnackBar(context, failure);
   }
 

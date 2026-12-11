@@ -121,6 +121,18 @@ void main() {
     expect(controller.hasMedia, isFalse);
   });
 
+  test('tạo hồ sơ hết giờ chờ: gửi lại cùng request_id để máy chủ trả hồ sơ đã tạo', () async {
+    final repository = FakeDossierRepository()
+      ..nextError = const ApiException.timeout();
+    final controller = _capture(repository)..addPicked(_shots(2));
+    expect(await controller.upload(), isFalse);
+    expect(controller.shots, hasLength(2));
+    expect(await controller.upload(), isTrue);
+    expect(repository.calls, ['create 2', 'create 2']);
+    expect(repository.createIds.toSet(), hasLength(1));
+    expect(repository.createIds.first, isNotEmpty);
+  });
+
   test('không ảnh nào được nhận thì không tải video', () async {
     final repository = FakeDossierRepository()..rejectAll = true;
     final controller = _capture(repository)

@@ -1,4 +1,5 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/site/public_site_model.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
@@ -93,7 +94,10 @@ class PublicSiteBody extends StatelessWidget {
                 title: 'Số tầng',
                 subtitle: floors == null ? '-' : '$floors',
               ),
-              AppListTile(title: 'Nhà thầu', subtitle: _or(site.contractor)),
+              AppListTile(
+                title: 'Nhà thầu',
+                subtitle: _or(displayCompanyName(site.contractor)),
+              ),
             ],
           ),
         ),

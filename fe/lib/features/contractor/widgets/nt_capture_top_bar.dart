@@ -14,6 +14,10 @@ String ntElapsedText(Duration d) =>
     '${d.inMinutes.toString().padLeft(2, '0')}:'
     '${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+/// "00:45 · còn 02:15": đã quay bao lâu, còn quay được bao lâu.
+String ntRecordingText(CaptureCamera camera) =>
+    '${ntElapsedText(camera.elapsed)} · còn ${ntElapsedText(camera.remaining)}';
+
 /// Hàng trên nổi trên khung ngắm: Đóng, đèn flash, GPS, số ảnh; dưới là lời nhắc.
 class NtCaptureTopBar extends StatelessWidget {
   const NtCaptureTopBar({
@@ -45,6 +49,15 @@ class NtCaptureTopBar extends StatelessWidget {
       'Ảnh nhật ký cần vị trí công trình. '
       'Bật quyền Vị trí cho app trong cài đặt máy.';
 
+  static const String noGpsMessage =
+      'Chưa lấy được vị trí GPS nên chưa chụp ảnh nhật ký được. '
+      'Ra chỗ thoáng rồi chạm để thử lại.';
+
+  bool get _noGps =>
+      controller.location?.problem == LocationProblem.unavailable &&
+      !controller.locating &&
+      camera.mode == CaptureMode.photo;
+
   bool get _blocked => switch (controller.location?.problem) {
     LocationProblem.denied ||
     LocationProblem.deniedForever ||
@@ -55,7 +68,7 @@ class NtCaptureTopBar extends StatelessWidget {
   String get _hint {
     if (!controller.hasPosition) return 'Đang chờ GPS để in vị trí lên ảnh.';
     if (controller.hasMedia) return 'Bấm Xong để xác nhận nhật ký rồi tải lên.';
-    final name = controller.project?.name ?? '';
+    final name = controller.targetName;
     return name.isNotEmpty
         ? 'Nhật ký $name: chụp ảnh / quay video việc làm hôm nay.'
         : 'Chụp ảnh / quay video việc làm hôm nay, chọn dự án sau.';
@@ -104,10 +117,7 @@ class NtCaptureTopBar extends StatelessWidget {
                 flex: 3,
                 child: Center(
                   child: camera.recording
-                      ? AppCameraPill(
-                          ntElapsedText(camera.elapsed),
-                          dot: c.danger,
-                        )
+                      ? AppCameraPill(ntRecordingText(camera), dot: c.danger)
                       : _GpsPill(controller: controller),
                 ),
               ),
@@ -122,6 +132,12 @@ class NtCaptureTopBar extends StatelessWidget {
                     onTap: controller.openSettings,
                   )
                 : const AppCameraBanner(webBlockedMessage)
+          else if (_noGps)
+            AppCameraBanner(
+              noGpsMessage,
+              hint: 'Lấy lại vị trí',
+              onTap: controller.locate,
+            )
           else if (camera.ready)
             Center(child: AppCameraPill(_hint)),
         ],

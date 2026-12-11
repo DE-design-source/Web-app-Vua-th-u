@@ -62,6 +62,12 @@ void main() {
       isA<ContractorCapturePage>().having((p) => p.projectId, 'id', 5),
     );
     expect(
+      page(AppRoutes.ntCaptureForSite(88)),
+      isA<ContractorCapturePage>()
+          .having((p) => p.site?.id, 'công trình', 88)
+          .having((p) => p.projectId, 'chưa có dự án', isNull),
+    );
+    expect(
       page(AppRoutes.ntProject(5)),
       isA<ContractorProjectPage>().having((p) => p.id, 'id', 5),
     );

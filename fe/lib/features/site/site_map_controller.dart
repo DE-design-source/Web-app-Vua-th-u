@@ -49,14 +49,20 @@ class SiteMapController extends ChangeNotifier {
     return result.message;
   }
 
+  /// Hai chip theo ngày đếm cả công trình của tôi (cùng mốc [SiteMapModel.dupDays]) nên
+  /// "Tất cả" = "Chưa quá N ngày" + "Quá N ngày". Mọi công trình đều mới chụp thì "Tất cả"
+  /// bằng "Chưa quá N ngày" và "Quá N ngày" là 0: đúng dữ liệu, không phải lọc hỏng.
   int count(SiteFilter f) {
     final d = data;
     if (d == null) return 0;
+    int byAge({required bool recent}) =>
+        d.mine.where((s) => s.recent == recent).length +
+        d.others.where((s) => s.recent == recent).length;
     return switch (f) {
       SiteFilter.all => d.mine.length + d.others.length,
       SiteFilter.mine => d.mine.length,
-      SiteFilter.recent => d.others.where((s) => s.recent).length,
-      SiteFilter.stale => d.others.where((s) => !s.recent).length,
+      SiteFilter.recent => byAge(recent: true),
+      SiteFilter.stale => byAge(recent: false),
     };
   }
 

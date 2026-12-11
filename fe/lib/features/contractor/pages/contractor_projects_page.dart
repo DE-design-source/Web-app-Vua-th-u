@@ -107,14 +107,14 @@ class _ContractorProjectsPageState extends State<ContractorProjectsPage> {
     await sharePortfolioText(context, text);
   }
 
+  /// Chụp nhật ký cho công trình; công trình chỉ thành dự án khi gửi nhật ký.
   Future<void> _onShoot(NtSite site) async {
-    final projectId = await _controller.claimSite(site.id);
-    if (!mounted) return;
-    if (projectId == null) {
-      showAppSnackBar(context, _controller.actionError);
-      return;
-    }
-    await _push(AppRoutes.ntCaptureFor(projectId));
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.ntCaptureForSite(site.id),
+      arguments: site,
+    );
+    _changed();
   }
 
   @override

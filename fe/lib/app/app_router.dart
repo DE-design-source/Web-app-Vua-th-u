@@ -95,14 +95,9 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       navBar: shellNavBar(mainNavTabs),
     ),
     ['guest-settings'] when deps.session.isGuest => guestSettingsPage(deps),
-    ['public-sites', final id] when int.tryParse(id) != null => Builder(
-      builder: (context) => PublicSitePage(
-        controller: PublicSiteController(deps.sites, int.parse(id)),
-        openUrl: deps.openUrl,
-        onLogin: deps.session.isGuest
-            ? () => unawaited(Navigator.pushNamed(context, AppRoutes.login))
-            : null,
-      ),
+    ['public-sites', final id] when int.tryParse(id) != null => _publicSite(
+      deps,
+      PublicSiteController(deps.sites, int.parse(id)),
     ),
     _ when deps.session.me == null => AppGate(deps: deps),
     ['nt', 'account'] when isContractor => Builder(
@@ -119,16 +114,19 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       settings.arguments,
     ),
     _ when isContractor => AppGate(deps: deps),
+    // Hết phiên giữa chừng thì màn chụp được giữ lại: gửi thì mời đăng nhập lại.
     ['capture'] => _capture(
       deps,
       config,
       null,
+      ensureSignedIn: (context) => guestSignIn(context, deps),
       navBar: shellNavBar(ctvNavTabs),
     ),
     ['dossiers', final id, 'capture'] when int.tryParse(id) != null => _capture(
       deps,
       config,
       int.parse(id),
+      ensureSignedIn: (context) => guestSignIn(context, deps),
     ),
     ['dossiers', final id] when int.tryParse(id) != null => DossierPage(
       controller: DossierDetailController(deps.dossiers, int.parse(id)),
@@ -180,6 +178,28 @@ Widget _capture(
     dossierId: dossierId,
   ),
 );
+
+/// Nút Đăng nhập theo phiên hiện tại: đăng nhập xong thì ẩn, controller giữ nguyên.
+Widget _publicSite(AppDeps deps, PublicSiteController controller) =>
+    ListenableBuilder(
+      listenable: deps.session,
+      builder: (context, _) => PublicSitePage(
+        controller: controller,
+        openUrl: deps.openUrl,
+        onLogin: deps.session.isGuest
+            ? () => unawaited(Navigator.pushNamed(context, AppRoutes.login))
+            : null,
+      ),
+    );
+
+/// Màn chụp của CTV (`/capture`, `/dossiers/<id>/capture`): hết phiên không đóng,
+/// để ảnh chưa gửi còn nguyên và gửi tiếp sau khi đăng nhập lại.
+bool keepsUnsentCapture(String? name) =>
+    switch (Uri.parse(name ?? '/').pathSegments) {
+      ['capture'] => true,
+      ['dossiers', final id, 'capture'] => int.tryParse(id) != null,
+      _ => false,
+    };
 
 /// Trang đầu tiên của app.
 const String initialRoute = AppRoutes.home;

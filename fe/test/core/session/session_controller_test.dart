@@ -69,6 +69,53 @@ void main() {
       expect(session.status, SessionStatus.signedOut);
       expect(session.notice, 'Tài khoản đã bị khoá.');
       expect(store.token, isNull);
+      expect(session.config, isNotNull);
     },
   );
+
+  test(
+    'mở app với token hết hạn (401): vào chế độ khách, có cấu hình',
+    () async {
+      final store = FakeSessionStore(token: 'old');
+      final session = _session(
+        FakeServer()
+          ..on('GET /config', configJson)
+          ..fail('GET /me', 401, error('Phiên hết hạn.')),
+        store,
+      );
+      await session.start();
+      expect(session.status, SessionStatus.signedOut);
+      expect(session.config, isNotNull);
+      expect(session.me, isNull);
+      expect(session.notice, contains('hết hạn'));
+      expect(store.token, isNull);
+    },
+  );
+
+  test('không tải được cấu hình: báo lỗi để thử lại, không quay mãi', () async {
+    final server = FakeServer()
+      ..fail('GET /config', 500, error('Máy chủ bận.'))
+      ..fail('GET /me', 401, error('Phiên hết hạn.'));
+    final session = _session(server, FakeSessionStore(token: 'old'));
+    await session.start();
+    expect(session.status, SessionStatus.failed);
+    expect(session.error, 'Máy chủ bận.');
+    server.on('GET /config', configJson);
+    await session.start();
+    expect(session.status, SessionStatus.signedOut);
+    expect(session.config, isNotNull);
+  });
+
+  test('mở app có phiên hợp lệ: vào phiên', () async {
+    final session = _session(
+      FakeServer()
+        ..on('GET /config', configJson)
+        ..on('GET /me', _contractorMe),
+      FakeSessionStore(token: 'tok'),
+    );
+    await session.start();
+    expect(session.status, SessionStatus.signedIn);
+    expect(session.config, isNotNull);
+    expect(session.role, UserRole.nhathau);
+  });
 }

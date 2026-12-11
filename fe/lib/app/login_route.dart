@@ -42,7 +42,10 @@ class _LoginRouteState extends State<LoginRoute> {
 
   @override
   void dispose() {
-    widget.deps.session.removeListener(_onSession);
+    widget.deps.session
+      ..removeListener(_onSession)
+      // Câu báo (hết phiên, bị khoá) đã hiện ở lần mở này: lần sau không hiện lại.
+      ..clearNotice();
     _auth.dispose();
     super.dispose();
   }

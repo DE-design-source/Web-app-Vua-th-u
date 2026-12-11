@@ -1,5 +1,6 @@
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/features/contractor/contractor_logo_controller.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/account_logo_card.dart';
@@ -14,11 +15,19 @@ import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Cạnh dài tối đa của logo chọn từ thư viện.
+const double logoMaxSide = 1024;
+
 /// Chọn một ảnh logo; null khi người dùng huỷ.
 typedef LogoPicker = Future<UploadFile?> Function();
 
+/// Thu về cạnh dài 1024px (logo chỉ in nhỏ trên ảnh); không đặt imageQuality để logo PNG giữ nền trong suốt.
 Future<UploadFile?> pickLogoFromGallery() async {
-  final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+  final file = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: logoMaxSide,
+    maxHeight: logoMaxSide,
+  );
   if (file == null) return null;
   return UploadFile(name: file.name, bytes: await file.readAsBytes());
 }
@@ -80,7 +89,7 @@ class _ContractorLogoPageState extends State<ContractorLogoPage> {
 
   String get _shownBrand {
     final b = _brand.text.trim();
-    return b.isNotEmpty ? b : _controller.company;
+    return b.isNotEmpty ? b : displayCompanyName(_controller.company);
   }
 
   Future<void> _onPick() async {

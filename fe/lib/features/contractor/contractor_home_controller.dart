@@ -1,5 +1,6 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/utils/format.dart';
+import 'package:buildmap/features/contractor/contractor_capture_model.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
@@ -42,22 +43,21 @@ class ContractorHomeController extends ChangeNotifier {
   bool loading = true;
   String error = '';
 
-  /// Công trình đang được nhận (để khoá nút).
-  int? claiming;
-
-  /// Câu báo lỗi khi nhận công trình.
-  String notice = '';
-
   List<NtProject> get projects => home?.projects ?? const [];
   List<NtSite> get sites => home?.sites ?? const [];
   bool get isEmpty => projects.isEmpty && sites.isEmpty;
 
-  /// Tên hiện trên thẻ công ty: tên công ty, chưa có thì tên người dùng.
+  /// Tên hiện trên thẻ công ty: tên công ty, chưa có thì tên người dùng (bỏ tên chỉ là SĐT).
   String get company {
     final h = home;
     if (h == null) return '';
-    return h.profile.company.isNotEmpty ? h.profile.company : h.userName;
+    if (h.profile.company.isNotEmpty) return h.profile.company;
+    return ntIsPhoneLike(h.userName) ? '' : h.userName.trim();
   }
+
+  /// Chưa có tên để in lên ảnh (cá nhân bấm "Để sau" lúc đăng ký): Trang chủ nhắc thêm tên.
+  bool get needsName =>
+      home != null && company.isEmpty && (home?.profile.brand ?? '').isEmpty;
 
   Future<void> load() async {
     final request = ++_request;
@@ -74,23 +74,6 @@ class ContractorHomeController extends ChangeNotifier {
     }
     loading = false;
     _notify();
-  }
-
-  /// Nhận công trình Vua Thầu ghi nhận thành dự án của mình; lỗi thì đặt [notice], trả null.
-  Future<NtProject?> claim(NtSite site) async {
-    if (claiming != null) return null;
-    claiming = site.id;
-    notice = '';
-    _notify();
-    NtProject? project;
-    try {
-      project = await _repository.claimSite(site.id);
-    } on ApiException catch (e) {
-      notice = e.message;
-    }
-    claiming = null;
-    _notify();
-    return project;
   }
 
   void _notify() {

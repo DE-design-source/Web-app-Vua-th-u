@@ -51,10 +51,8 @@ void main() {
     expect(ntStatusFilters.first, (null, 'Tất cả'));
   });
 
-  test('chữ viết tắt tên công ty bỏ từ chung', () {
-    expect(coInitials('Công ty TNHH Xây dựng Hùng Phát'), 'HP');
-    expect(coInitials('Cty CP Thương mại và Dịch vụ An'), 'A');
-    expect(coInitials('Công ty TNHH'), 'CT');
+  test('chữ viết tắt tên người', () {
+    expect(initials('Nguyễn Văn An'), 'NA');
     expect(initials('  '), '?');
   });
 

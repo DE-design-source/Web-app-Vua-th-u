@@ -50,8 +50,13 @@ class _AppGateState extends State<AppGate> {
     final status = session.status;
     final changed = status != _last;
     _last = status;
-    // Đã qua trạng thái chưa đăng nhập: lần vào CTV sau không phải mở app với phiên sẵn có.
-    if (status == SessionStatus.signedOut) widget.deps.ctvAutoCapture = false;
+    // Đã qua trạng thái chưa đăng nhập: lần vào CTV / nhà thầu sau không phải mở app với phiên sẵn có,
+    // vừa đăng nhập / đăng ký xong thì vào Trang chủ, không tự mở máy ảnh.
+    if (status == SessionStatus.signedOut) {
+      widget.deps
+        ..ctvAutoCapture = false
+        ..ntAutoCapture = false;
+    }
     switch (status) {
       case SessionStatus.signedIn:
         _link = null;

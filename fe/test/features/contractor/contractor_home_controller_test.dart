@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/contractor/contractor_home_controller.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
@@ -62,35 +60,6 @@ void main() {
       expect(controller.home, isNotNull);
       await controller.load();
       expect(controller.error, isEmpty);
-    });
-
-    test('nhận công trình: khoá khi đang gửi, trả về dự án', () async {
-      final gate = Completer<void>();
-      final repo = FakeContractorRepository();
-      final controller = ContractorHomeController(repo);
-      addTearDown(controller.dispose);
-      await controller.load();
-      final site = controller.sites.single;
-      repo.gate = gate.future;
-      final pending = controller.claim(site);
-      expect(controller.claiming, 88);
-      expect(await controller.claim(site), isNull);
-      gate.complete();
-      final project = await pending;
-      expect(project?.id, 5);
-      expect(controller.claiming, isNull);
-      expect(repo.calls.where((c) => c == 'claimSite 88'), hasLength(1));
-    });
-
-    test('nhận công trình lỗi: trả null, có câu báo', () async {
-      final repo = FakeContractorRepository();
-      final controller = ContractorHomeController(repo);
-      addTearDown(controller.dispose);
-      await controller.load();
-      repo.nextError = const ApiException('Công trình đã có nhà thầu khác.');
-      expect(await controller.claim(controller.sites.single), isNull);
-      expect(controller.notice, 'Công trình đã có nhà thầu khác.');
-      expect(controller.claiming, isNull);
     });
   });
 }

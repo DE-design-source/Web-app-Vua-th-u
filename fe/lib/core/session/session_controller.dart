@@ -22,6 +22,9 @@ class SessionController extends ChangeNotifier {
   static const String deletedNotice =
       'Đã xoá tài khoản và thông tin cá nhân của bạn.';
 
+  static const String expiredNotice =
+      'Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.';
+
   final ApiClient _api;
   final SessionRepository _repository;
   final SessionStore _store;
@@ -42,34 +45,60 @@ class SessionController extends ChangeNotifier {
   /// Chưa đăng nhập: vẫn dùng app ở chế độ khách.
   bool get isGuest => status == SessionStatus.signedOut;
 
+  /// Về chế độ khách vì hết phiên (không phải tự đăng xuất).
+  bool get expired => isGuest && notice == expiredNotice;
+
+  /// Mở app: cấu hình và người dùng gọi song song, xử lý riêng từng kết quả.
+  /// Có cấu hình là luôn giữ lại; token hết hạn (401) hoặc tài khoản bị khoá (403)
+  /// thì vào chế độ khách; thiếu cấu hình thì hiện "Thử lại", không quay mãi.
   Future<void> start() async {
     status = SessionStatus.starting;
+    error = '';
     notifyListeners();
     try {
       lastPhone = await _store.readLastPhone();
       lastRole = _known(await _store.readRole());
       _api.token = await _store.readToken();
-      // Cấu hình và người dùng gọi song song (Future.wait ném nguyên lỗi đầu tiên, giữ xử lý 401/403).
-      final config = _repository.config();
-      final me = _api.token == null ? null : _repository.me();
-      await Future.wait<Object?>([config, ?me]);
-      this.config = await config;
-      if (me != null) this.me = await me;
-      status = me == null ? SessionStatus.signedOut : SessionStatus.signedIn;
-    } on ApiException catch (e) {
-      if (e.isUnauthorized) return;
+    } on Exception {
+      return _fail('Không mở được phiên đăng nhập trên máy này, thử lại nhé.');
+    }
+    final configCall = _settle(_repository.config());
+    final meCall = _api.token == null ? null : _settle(_repository.me());
+    final (config, configError) = await configCall;
+    final (me, meError) = meCall == null ? (null, null) : await meCall;
+    if (config != null) this.config = config;
+    switch (meError) {
+      // Token hết hạn: ApiClient đã gọi signOut(expired: true), vào chế độ khách.
+      case null || ApiException(isUnauthorized: true):
+        break;
       // Tài khoản bị khoá / đang xác minh lại: bỏ phiên, vào chế độ khách và báo lý do,
       // không kẹt ở màn "Thử lại" (thử lại vẫn 403).
-      if (e.status == 403 && _api.token != null) {
-        return signOut(notice: e.message);
-      }
-      error = e.message;
-      status = SessionStatus.failed;
-    } on Exception {
-      error = 'Không mở được phiên đăng nhập trên máy này, thử lại nhé.';
-      status = SessionStatus.failed;
+      case ApiException(status: 403, :final message):
+        await signOut(notice: message);
+      case final Object e:
+        return _fail(errorText(e));
     }
+    if (this.config == null) {
+      return _fail(errorText(configError ?? const ApiException.badData()));
+    }
+    if (me != null && _api.token != null) this.me = me;
+    status = this.me == null ? SessionStatus.signedOut : SessionStatus.signedIn;
     notifyListeners();
+  }
+
+  void _fail(String message) {
+    error = message;
+    status = SessionStatus.failed;
+    notifyListeners();
+  }
+
+  /// Chờ một lời gọi, trả về kết quả hoặc lỗi thay vì ném.
+  static Future<(T?, Object?)> _settle<T>(Future<T> call) async {
+    try {
+      return (await call, null);
+    } on Object catch (e) {
+      return (null, e);
+    }
   }
 
   Future<void> signIn(String token, String phone) async {
@@ -105,6 +134,9 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Bỏ câu báo đã hiện (rời trang đăng nhập); không báo listener vì có thể gọi trong dispose.
+  void clearNotice() => notice = '';
+
   void updateMe(MeModel value) {
     me = value;
     notifyListeners();
@@ -119,9 +151,7 @@ class SessionController extends ChangeNotifier {
   }) async {
     _api.token = null;
     me = null;
-    this.notice = expired
-        ? 'Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.'
-        : notice;
+    this.notice = expired ? expiredNotice : notice;
     if (forget) {
       lastPhone = '';
       lastRole = null;

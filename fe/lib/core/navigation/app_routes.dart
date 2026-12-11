@@ -29,6 +29,9 @@ abstract final class AppRoutes {
 
   static String ntProject(int id) => '/nt/projects/$id';
   static String ntSite(int id) => '/nt/sites/$id';
+
+  /// Chụp nhật ký cho công trình Vua Thầu ghi nhận: chỉ nhận thành dự án khi gửi nhật ký.
+  static String ntCaptureForSite(int siteId) => '/nt/sites/$siteId/capture';
   static String ntProjectEdit(int id) => '/nt/projects/$id/edit';
   static String ntCaptureFor(int projectId) =>
       '/nt/projects/$projectId/capture';

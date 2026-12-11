@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:buildmap/core/session/api_mapping.dart';
 import 'package:buildmap/core/utils/json_reader.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
@@ -235,5 +237,12 @@ class NtLogMeta {
     'lat': lat,
     'lng': lng,
     'addr': address,
+  };
+
+  /// Các ô chữ gửi kèm nhật ký; [logId]: thêm file vào nhật ký đã có.
+  Map<String, String> fields(String note, int? logId) => {
+    'note': note,
+    'meta': jsonEncode(toJson()),
+    'log': ?logId?.toString(),
   };
 }

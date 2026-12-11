@@ -6,6 +6,7 @@ import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/home_capture_card.dart';
 import 'package:buildmap/features/contractor/widgets/home_company_card.dart';
+import 'package:buildmap/features/contractor/widgets/home_name_prompt.dart';
 import 'package:buildmap/features/contractor/widgets/home_project_row.dart';
 import 'package:buildmap/features/contractor/widgets/home_site_row.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
@@ -27,6 +28,7 @@ class HomeActions {
     required this.onNewProject,
     required this.onReport,
     required this.onClaim,
+    this.onAddName,
   });
 
   final VoidCallback onCapture;
@@ -35,6 +37,9 @@ class HomeActions {
   final VoidCallback onNewProject;
   final VoidCallback onReport;
   final ValueChanged<NtSite> onClaim;
+
+  /// Mở Hồ sơ để thêm tên (tài khoản chưa có tên); null thì không nhắc.
+  final VoidCallback? onAddName;
 }
 
 /// Nội dung cuộn của Trang chủ, kéo xuống để tải lại.
@@ -83,6 +88,9 @@ class HomeBody extends StatelessWidget {
                       onNewProject: actions.onNewProject,
                       onReport: actions.onReport,
                     ),
+                  if (actions.onAddName case final add?
+                      when controller.needsName)
+                    HomeNamePrompt(onAdd: add),
                   if (home != null && controller.error.isNotEmpty)
                     AppAlert(controller.error, tone: AppStatusTone.bad),
                   Padding(
@@ -171,12 +179,10 @@ class HomeBody extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
         itemBuilder: (context, index) {
           final site = controller.sites[index];
-          final claiming = controller.claiming;
           return HomeSiteRow(
             site: site,
             cover: repo.coverSource(null, site.coverUrl),
-            busy: claiming == site.id,
-            onClaim: claiming == null ? () => actions.onClaim(site) : null,
+            onClaim: () => actions.onClaim(site),
             onClosed: () => unawaited(controller.load()),
           );
         },

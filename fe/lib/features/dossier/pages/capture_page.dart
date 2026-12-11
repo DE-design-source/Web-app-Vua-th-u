@@ -61,6 +61,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
         unawaited(addCaptureVideo(widget.controller, file).then(_showError)),
     onError: _showError,
     listCameras: widget.listCameras,
+    maxVideo: captureVideoLimit(CaptureController.maxVideoBytes),
   );
   late final Listenable _changes = Listenable.merge([
     widget.controller,
@@ -148,7 +149,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
         code: newAppStampCode(),
       );
       final problem = widget.controller.addShot(
-        'camera_${takenAt.millisecondsSinceEpoch}.png',
+        'camera_${takenAt.millisecondsSinceEpoch}.jpg',
         bytes,
         takenAt,
         fingerprint: fingerprint,
@@ -157,7 +158,8 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
       if (problem.isEmpty) {
         unawaited(widget.options?.save(bytes, takenAt).then(_showError));
       }
-    } on Exception {
+    } on Object {
+      // Đọc, in chữ lên ảnh lỗi (kể cả Error trên web): báo, không im lặng.
       _showError('Chưa chụp được, thử lại nhé.');
     }
   }

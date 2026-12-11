@@ -8,11 +8,14 @@ import 'package:buildmap/features/dossier/dossier_model.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 
 abstract interface class DossierRepository {
-  Future<DossierHomeModel> home(String tab);
+  /// [offset]: bỏ qua bao nhiêu hồ sơ đầu (nút "Tải thêm"); 0 là trang đầu.
+  Future<DossierHomeModel> home(String tab, {int offset = 0});
   Future<DossierDetailModel> detail(int id);
   Future<DossierDetailModel> save(int id, DossierFields fields);
   Future<DossierDetailModel> submit(int id, DossierFields fields);
-  Future<UploadResultModel> create(List<ShotModel> shots);
+
+  /// [requestId]: giữ nguyên khi gửi lại cùng lô (hết giờ chờ), máy chủ trả hồ sơ đã tạo.
+  Future<UploadResultModel> create(List<ShotModel> shots, {String requestId});
   Future<UploadResultModel> addPhotos(int id, List<ShotModel> shots);
   Future<void> deletePhoto(int id, int photoId);
   Future<UploadResultModel> addVideo(int id, UploadFile file);
@@ -32,11 +35,14 @@ class ApiDossierRepository implements DossierRepository {
   final ApiClient _api;
 
   @override
-  Future<DossierHomeModel> home(String tab) async {
+  Future<DossierHomeModel> home(String tab, {int offset = 0}) async {
     final key = tabToApi(tab);
     final result = await _api.get(
       '/ctv/home',
-      query: {if (key.isNotEmpty) 'tab': key},
+      query: {
+        if (key.isNotEmpty) 'tab': key,
+        if (offset > 0) 'offset': '$offset',
+      },
     );
     return DossierHomeModel.fromJson(result.map);
   }
@@ -71,8 +77,12 @@ class ApiDossierRepository implements DossierRepository {
   }
 
   @override
-  Future<UploadResultModel> create(List<ShotModel> shots) =>
-      _uploadShots('/houses', shots);
+  Future<UploadResultModel> create(
+    List<ShotModel> shots, {
+    String requestId = '',
+  }) => _uploadShots('/houses', shots, {
+    if (requestId.isNotEmpty) 'request_id': requestId,
+  });
 
   @override
   Future<UploadResultModel> addPhotos(int id, List<ShotModel> shots) =>
@@ -80,12 +90,14 @@ class ApiDossierRepository implements DossierRepository {
 
   Future<UploadResultModel> _uploadShots(
     String path,
-    List<ShotModel> shots,
-  ) async {
+    List<ShotModel> shots, [
+    Map<String, String> fields = const {},
+  ]) async {
     final result = await _api.upload(
       path,
       [for (final s in shots) UploadFile(name: s.name, bytes: s.bytes)],
       fields: {
+        ...fields,
         'meta': jsonEncode([for (final s in shots) s.metaJson()]),
       },
     );

@@ -14,6 +14,11 @@ String captureElapsedText(Duration d) =>
     '${d.inMinutes.toString().padLeft(2, '0')}:'
     '${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+/// "00:45 · còn 02:15": đã quay bao lâu, còn quay được bao lâu.
+String captureRecordingText(CaptureCamera camera) =>
+    '${captureElapsedText(camera.elapsed)} · còn '
+    '${captureElapsedText(camera.remaining)}';
+
 /// Hàng trên nổi trên khung ngắm: Đóng, đèn flash, trạng thái vị trí, số ảnh.
 class CaptureTopBar extends StatelessWidget {
   const CaptureTopBar({
@@ -44,6 +49,13 @@ class CaptureTopBar extends StatelessWidget {
   static const String blockedMessage =
       'Ảnh nghiệm thu bắt buộc có vị trí. '
       'Bật quyền Vị trí cho app trong cài đặt máy.';
+
+  static const String noGpsMessage =
+      'Chưa lấy được vị trí GPS. Ảnh không có vị trí sẽ không được tính tiền. '
+      'Ra chỗ thoáng rồi chạm để thử lại.';
+
+  static const String waitingMessage =
+      'Đang lấy vị trí GPS. Có vị trí rồi mới chụp ảnh được.';
 
   bool get _blocked => switch (controller.location?.problem) {
     LocationProblem.denied ||
@@ -92,7 +104,7 @@ class CaptureTopBar extends StatelessWidget {
                 child: Center(
                   child: camera.recording
                       ? AppCameraPill(
-                          captureElapsedText(camera.elapsed),
+                          captureRecordingText(camera),
                           dot: c.danger,
                         )
                       : _LocationPill(controller: controller),
@@ -114,7 +126,15 @@ class CaptureTopBar extends StatelessWidget {
                     hint: 'Mở cài đặt máy',
                     onTap: controller.openSettings,
                   )
-                : const AppCameraBanner(webBlockedMessage),
+                : const AppCameraBanner(webBlockedMessage)
+          else if (!controller.hasPosition && camera.mode == CaptureMode.photo)
+            controller.locating || controller.location == null
+                ? const AppCameraBanner(waitingMessage)
+                : AppCameraBanner(
+                    noGpsMessage,
+                    hint: 'Lấy lại vị trí',
+                    onTap: controller.locate,
+                  ),
         ],
       ),
     );

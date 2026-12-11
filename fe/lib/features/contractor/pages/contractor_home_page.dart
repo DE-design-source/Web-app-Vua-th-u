@@ -10,7 +10,6 @@ import 'package:buildmap/features/contractor/widgets/home_body.dart';
 import 'package:buildmap/features/contractor/widgets/home_greeting.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
-import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,18 +109,17 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
     ),
   );
 
+  Future<void> _onAddName() async {
+    await Navigator.pushNamed<Object?>(context, AppRoutes.ntProfile);
+    _onRefresh();
+  }
+
+  /// Chụp nhật ký cho công trình; công trình chỉ thành dự án khi gửi nhật ký.
   Future<void> _onClaim(NtSite site) async {
-    final project = await _controller.claim(site);
-    if (!mounted) return;
-    if (project == null) {
-      if (_controller.notice.isNotEmpty) {
-        showAppSnackBar(context, _controller.notice);
-      }
-      return;
-    }
     await Navigator.pushNamed<Object?>(
       context,
-      AppRoutes.ntCaptureFor(project.id),
+      AppRoutes.ntCaptureForSite(site.id),
+      arguments: site,
     );
     _changed();
   }
@@ -158,6 +156,7 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
             onNewProject: () => unawaited(_onNewProject()),
             onReport: () => unawaited(_onReport()),
             onClaim: (site) => unawaited(_onClaim(site)),
+            onAddName: () => unawaited(_onAddName()),
           ),
         ),
       ),

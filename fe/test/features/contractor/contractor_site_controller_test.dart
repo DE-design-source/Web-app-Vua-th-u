@@ -86,27 +86,5 @@ void main() {
       expect(controller.loadError, isEmpty);
       expect(controller.detail, isNotNull);
     });
-
-    test('nhận công trình trả dự án mới', () async {
-      final project = await controller.claim();
-      expect(repo.calls, ['claimSite 88']);
-      expect(project?.id, repo.detailData.project.id);
-      expect(controller.claiming, isFalse);
-      expect(controller.notice, isEmpty);
-    });
-
-    test('nhận lỗi thì trả null và đặt câu báo', () async {
-      repo.nextError = const ApiException('Công trình đã có nhà thầu khác.');
-      expect(await controller.claim(), isNull);
-      expect(controller.notice, 'Công trình đã có nhà thầu khác.');
-    });
-
-    test('đang nhận thì không gửi lần nữa', () async {
-      final first = controller.claim();
-      expect(controller.claiming, isTrue);
-      expect(await controller.claim(), isNull);
-      await first;
-      expect(repo.calls, ['claimSite 88']);
-    });
   });
 }

@@ -1,4 +1,5 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_report_model.dart';
 import 'package:buildmap/features/contractor/widgets/account_icons.dart';
@@ -37,7 +38,9 @@ class AccountReportPreview extends StatelessWidget {
     final c = AppColors.of(context);
     final r = report;
     final day = formatDate(r.takenAt);
-    final company = r.company.isNotEmpty ? r.company.toUpperCase() : 'NHÀ THẦU';
+    final company = r.company.isNotEmpty
+        ? displayCompanyName(r.company).toUpperCase()
+        : 'NHÀ THẦU';
     final thumbs = photoUrls.skip(1).take(4).toList();
     final hidden = photoUrls.length - 1 - thumbs.length;
     return AppCard(

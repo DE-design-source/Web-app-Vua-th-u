@@ -6,6 +6,7 @@ import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
+import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_camera_view.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_project_sheet.dart';
@@ -18,14 +19,14 @@ import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chụp nhật ký thi công: vào máy ảnh ngay, chụp xong mới chọn dự án (khi chưa có [projectId]);
-/// tải lên xong mở báo cáo gửi chủ nhà và trả về true.
+/// Chụp nhật ký: vào máy ảnh ngay, chọn dự án sau (chưa có [projectId] / [site]); tải xong mở báo cáo, trả true.
 class ContractorCapturePage extends StatefulWidget {
   const ContractorCapturePage({
     super.key,
     required this.repo,
     required this.location,
     this.projectId,
+    this.site,
     this.controller,
     this.settings = const DeviceContractorSettingsStore(),
     this.gallery = const DeviceGallerySaver(),
@@ -38,11 +39,11 @@ class ContractorCapturePage extends StatefulWidget {
   final ContractorRepository repo;
   final LocationService location;
   final int? projectId;
+  final NtSite? site;
   final ContractorSettingsStore settings;
   final GallerySaver gallery;
 
-  /// Bản web: mở máy ảnh xong mới hỏi vị trí, lỗi thì chạm để mở lại;
-  /// chỉ đóng máy ảnh khi trang ẩn (xem [ntShouldCloseCamera]).
+  /// Web: mở máy ảnh xong mới hỏi vị trí; chỉ đóng máy ảnh khi trang ẩn ([ntShouldCloseCamera]).
   final bool isWeb;
 
   /// Dựng sẵn (dùng trong test); null thì trang tự tạo. Trang luôn giải phóng.
@@ -71,11 +72,13 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
         settings: widget.settings,
         gallery: widget.gallery,
         projectId: widget.projectId,
+        site: widget.site,
       );
   late final CaptureCamera _camera = CaptureCamera(
     onVideo: (file) =>
         unawaited(addNtCaptureVideo(_controller, file).then(_showError)),
     onError: _showError,
+    maxVideo: captureVideoLimit(ContractorCaptureController.maxVideoBytes),
   );
   late final Listenable _changes = Listenable.merge([_controller, _camera]);
   final TextEditingController _note = TextEditingController();
@@ -138,12 +141,12 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
       );
       if (!mounted) return;
       final problem = _controller.addShot(
-        'nhat-ky-${takenAt.millisecondsSinceEpoch}.png',
+        'nhat-ky-${takenAt.millisecondsSinceEpoch}.jpg',
         bytes,
         takenAt,
       );
       if (problem.isNotEmpty) _showError(problem);
-    } on Exception {
+    } on Object {
       _showError('In giờ, vị trí lên ảnh không được, chụp lại nhé.');
     } finally {
       if (mounted) setState(() => _stamping--);
@@ -169,9 +172,9 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   }
 
   Future<void> _onUpload() async {
-    if (_controller.projectId == null && !await _onPick()) return;
-    final projectId = _controller.projectId;
+    if (_controller.needsProject && !await _onPick()) return;
     final result = await _controller.upload(_note.text);
+    final projectId = _controller.projectId;
     if (!mounted) return;
     final notice = ntUploadNotice(_controller.saveError, result);
     if (notice.isNotEmpty) showAppSnackBar(context, notice);
@@ -219,7 +222,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
               controller: _controller,
               note: _note,
               noteAnchor: _noteAnchor,
-              onPick: widget.projectId == null
+              onPick: widget.projectId == null && widget.site == null
                   ? () => unawaited(_onPick())
                   : null,
               onBack: () => setState(() => _reviewing = false),
@@ -228,7 +231,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
           : NtCaptureCameraView(
               controller: _controller,
               camera: _camera,
-              stamping: _stamping > 0,
+              stamping: _stamping > 0 || _controller.brandLoading,
               onClose: () => unawaited(_onLeave()),
               onShoot: () => unawaited(_onShoot()),
               onDone: () => unawaited(_onDone()),

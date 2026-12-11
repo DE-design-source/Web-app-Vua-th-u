@@ -64,7 +64,7 @@ class RegisterPersonalController extends ChangeNotifier {
     _notify();
   }
 
-  /// [later]: bấm "Để sau", tạo tài khoản không kèm thông tin (máy chủ tạm lấy SĐT làm tên).
+  /// [later]: bấm "Để sau", tạo tài khoản chưa có tên; Trang chủ nhà thầu nhắc thêm tên sau.
   Future<bool> submit({required String name, bool later = false}) async {
     if (busy) return false;
     error = '';

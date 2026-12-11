@@ -1,6 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/core/utils/format.dart';
-import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/widgets/project_icons.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
@@ -51,7 +51,7 @@ class ProjectCompanyCard extends StatelessWidget {
                   dimension: AppSize.control,
                   child: Center(
                     child: AppText(
-                      company.isEmpty ? 'NT' : coInitials(company),
+                      company.isEmpty ? 'NT' : companyInitials(company),
                       size: AppTextSize.large,
                       bold: true,
                     ),
@@ -67,7 +67,9 @@ class ProjectCompanyCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: AppText(
-                            company.isEmpty ? 'Công ty của bạn' : company,
+                            company.isEmpty
+                                ? 'Công ty của bạn'
+                                : displayCompanyName(company),
                             size: AppTextSize.title,
                             bold: true,
                             maxLines: 2,

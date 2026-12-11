@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
+import 'package:buildmap/core/utils/request_id.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/dossier/photo_similarity.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
@@ -28,6 +29,7 @@ class CaptureController extends ChangeNotifier {
   final int minPhotos;
   final int maxVideos;
   bool _disposed = false;
+  final String _createId = newRequestId(); // gửi lại lô tạo hồ sơ cùng mã
 
   int? dossierId;
   List<ShotModel> shots = const [];
@@ -45,6 +47,9 @@ class CaptureController extends ChangeNotifier {
   bool get full => shots.length >= maxPhotos;
   bool get videosFull => videos.length >= maxVideos;
   bool get hasMedia => shots.isNotEmpty || videos.isNotEmpty;
+
+  /// Đã có GPS: chỉ khi đó mới chụp ảnh được (ảnh không vị trí không được tính).
+  bool get hasPosition => location?.position != null;
 
   /// Đã đủ số ảnh tối thiểu để gửi.
   bool get enough => shots.length >= minPhotos;
@@ -219,7 +224,7 @@ class CaptureController extends ChangeNotifier {
     final id = dossierId;
     try {
       final result = id == null
-          ? await _repository.create(batch)
+          ? await _repository.create(batch, requestId: _createId)
           : await _repository.addPhotos(id, batch);
       dossierId = result.dossierId ?? id;
       if (result.added == 0 && result.messages.isEmpty) {

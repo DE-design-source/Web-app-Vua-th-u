@@ -1,6 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/core/utils/format.dart';
-import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/widgets/account_icons.dart';
@@ -39,14 +39,16 @@ class HomeCompanyCard extends StatelessWidget {
         Row(
           spacing: AppSpace.s3,
           children: [
-            _Monogram(coInitials(company)),
+            _Monogram(companyInitials(company)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: AppSpace.s2,
                 children: [
                   AppText(
-                    company.isNotEmpty ? company : 'Công ty của bạn',
+                    company.isNotEmpty
+                        ? displayCompanyName(company)
+                        : 'Công ty của bạn',
                     size: AppTextSize.large,
                     bold: true,
                     maxLines: 2,

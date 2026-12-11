@@ -43,7 +43,7 @@ class HomeSiteRow extends StatelessWidget {
     super.key,
     required this.site,
     required this.cover,
-    required this.busy,
+    this.busy = false,
     required this.onClaim,
     this.onClosed,
   });

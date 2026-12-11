@@ -25,8 +25,8 @@ class _Repo extends FakeDossierRepository {
   List<Map<String, Object?>> items;
 
   @override
-  Future<DossierHomeModel> home(String tab) async {
-    await super.home(tab);
+  Future<DossierHomeModel> home(String tab, {int offset = 0}) async {
+    await super.home(tab, offset: offset);
     return DossierHomeModel.fromJson({...summaryData, 'rows': items});
   }
 }
@@ -173,5 +173,24 @@ void main() {
     final stage = tester.getRect(find.textContaining('Thi công móng'));
     expect(money.left, greaterThan(stage.right));
     expect(money.center.dy, moreOrLessEquals(stage.center.dy, epsilon: 4));
+  });
+
+  testWidgets('còn hồ sơ trên máy chủ: bấm Tải thêm hồ sơ để tải trang sau', (
+    tester,
+  ) async {
+    final repo = _Repo(summaryData: {..._summary(), 'has_more': true});
+    await _open(tester, repo);
+    expect(find.text('Tải thêm hồ sơ'), findsOneWidget);
+
+    repo
+      ..summaryData = _summary()
+      ..items = [dossierJson(id: 99, address: 'Hồ sơ trang sau')];
+    await tester.ensureVisible(find.text('Tải thêm hồ sơ'));
+    await tester.tap(find.text('Tải thêm hồ sơ'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, contains('home  +1'));
+    expect(find.text('Hồ sơ trang sau'), findsOneWidget);
+    expect(find.text('Tải thêm hồ sơ'), findsNothing);
   });
 }

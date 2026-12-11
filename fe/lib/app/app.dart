@@ -15,6 +15,7 @@ class BuildMapApp extends StatefulWidget {
 
 class _BuildMapAppState extends State<BuildMapApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+  SessionStatus? _last;
 
   @override
   void initState() {
@@ -30,9 +31,20 @@ class _BuildMapAppState extends State<BuildMapApp> {
   }
 
   /// Đăng xuất hoặc hết phiên khi đang ở trang con: về trang gốc (chế độ khách).
+  /// Hết phiên giữa chừng thì giữ màn chụp CTV để không mất ảnh chưa gửi:
+  /// bấm Xong sẽ mời đăng nhập lại rồi gửi tiếp.
   void _onSession() {
-    if (widget.deps.session.status != SessionStatus.signedOut) return;
-    _navigator.currentState?.popUntil((route) => route.isFirst);
+    final session = widget.deps.session;
+    final status = session.status;
+    final changed = status != _last;
+    _last = status;
+    if (!changed || status != SessionStatus.signedOut) return;
+    final keepCapture = session.expired;
+    _navigator.currentState?.popUntil(
+      (route) =>
+          route.isFirst ||
+          (keepCapture && keepsUnsentCapture(route.settings.name)),
+    );
   }
 
   @override

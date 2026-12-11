@@ -13,7 +13,7 @@ Không đổi hành vi endpoint có sẵn: web và app Android thật đang dùn
 - Thời gian `*_at`: RFC 3339 giờ Việt Nam (`2026-12-02T14:49:05.449258+07:00`). `exif_time` của ảnh: chuỗi `YYYY-MM-DD HH:MM` giờ Việt Nam. `at` trong `/ctv/map`: `dd/MM/yyyy`.
 - Tiền: số nguyên đồng.
 - Thao tác ghi thường trả `data.message` (câu báo hiện cho người dùng). Có thao tác "không đạt" vẫn trả 200: tải ảnh không ảnh nào được nhận (`house_id: null`), gửi duyệt khi còn thiếu (`submitted: false`).
-- Không có phân trang ở `/ctv/home` (tối đa 500 hồ sơ mỗi mục).
+- `/ctv/home` trả tối đa 500 hồ sơ mỗi lần; `has_more: true` thì gọi lại với `?offset=<số hồ sơ đã có>` để tải thêm (nút "Tải thêm hồ sơ").
 
 ## Trạng thái hồ sơ
 
@@ -31,8 +31,8 @@ Mục lọc (`tab`) của `/ctv/home`: `""` Tất cả · `can_lam` Cần xử l
 | GET | `/me` | CTV | `{user, bank, money, todo}` |
 | PUT | `/me/bank` | CTV | Chỉ lưu được lần đầu; đã có thì 403 |
 | DELETE | `/me` | CTV | Ẩn danh tài khoản, 200 `{message}` |
-| GET | `/ctv/home?tab=` | CTV | `{rows, tabs, total, money, todo}` |
-| POST | `/houses` | CTV | multipart `files` (nhiều) + `meta`; tạo hồ sơ |
+| GET | `/ctv/home?tab=&offset=` | CTV | `{rows, tabs, total, money, todo, has_more}` |
+| POST | `/houses` | CTV | multipart `files` (nhiều) + `meta` (+ `request_id` tuỳ chọn); tạo hồ sơ |
 | GET | `/houses/{id}` | CTV chủ hồ sơ | Chi tiết, xem dưới |
 | PUT | `/houses/{id}` | CTV | Lưu thông tin; `submit: true` để gửi duyệt |
 | GET | `/houses/{id}/state` | CTV | `{ai_state, status}` (hỏi lại khi AI đang đọc) |
@@ -75,7 +75,7 @@ Không có endpoint nào app cần mà backend thiếu: chưa phải thêm gì v
 | POST | `/nt/projects` | Nhà thầu | Tạo dự án |
 | GET / PUT / DELETE | `/nt/projects/{id}` | Nhà thầu | Chi tiết, sửa, xoá dự án |
 | POST | `/nt/projects/{id}/photos` | Nhà thầu | multipart `files`: ảnh dự án |
-| POST | `/nt/projects/{id}/logs` | Nhà thầu | multipart `note`, `meta` `{t: "YYYY-MM-DD HH:MM", lat, lng, addr}`, `files` |
+| POST | `/nt/projects/{id}/logs` | Nhà thầu | multipart `note`, `meta` `{t: "YYYY-MM-DD HH:MM", lat, lng, addr}`, `files`; `log` (id nhật ký, gửi trước `files`): thêm file vào nhật ký đã có (app gửi ảnh trước rồi từng video) |
 | DELETE | `/nt/projects/{id}/logs/{lid}` | Nhà thầu | Xoá nhật ký |
 | GET | `/nt/projects/{id}/logs/{lid}/report` | Nhà thầu | `{code, path}`: link báo cáo `/bc/<mã>` gửi chủ nhà |
 | GET | `/public/bc/{code}` | - | Nội dung báo cáo (xem trước trong app) |
@@ -136,17 +136,18 @@ Chưa có ngân hàng: `bank` là `{"name":"","no":"","owner":""}`. Số tài kh
 ```
 Sai: 400 "Chưa lưu: cần đủ ngân hàng, số tài khoản (6-20 chữ số) và tên chủ tài khoản." · Đã có: 403 "Tài khoản ngân hàng đã lưu. Muốn đổi, liên hệ admin Vua Thầu để đổi giúp."
 
-### `GET /ctv/home?tab=`
+### `GET /ctv/home?tab=&offset=`
 ```json
 {"success":true,"data":{
  "rows":[{"id":1,"ctv_id":3,"ctv_name":"CTV Thử","ctv_phone":"0900000001","ctv_bank":"...","status":"cho_duyet","address":"12 Lê Lợi, Quận 1","lat":10.775,"lng":106.7,"contractor_name":"Nhà thầu A","contractor_phone":"0912345678","floors":3,"stage":"Thi công móng","note":"","dup":"","amount":50000,"ai_state":"","batch_id":null,"created_at":"...","source":"app","dup_of":null,"submitted_at":"2026-12-02T14:49:06.331655+07:00","province":"VN79","scope":"","scope_ai":"","province_name":"TP. Hồ Chí Minh","cover_id":1,"photos_total":6,"photos_valid":6,"vip":true}],
  "tabs":[{"key":"","label":"Tất cả","count":1},{"key":"can_lam","label":"Cần xử lý","count":0},{"key":"dang_duyet","label":"Đang duyệt","count":1},{"key":"da_duyet","label":"Đã duyệt","count":0},{"key":"da_nhan","label":"Đã nhận tiền","count":0},{"key":"tu_choi","label":"Từ chối","count":0}],
- "total":1,"money":{"paid":0,"owed":0,"approved":0,"reviewing":50000},"todo":0}}
+ "total":1,"money":{"paid":0,"owed":0,"approved":0,"reviewing":50000},"todo":0,"has_more":false}}
 ```
 Mã hiển thị "HS-00001" do app tự ghép từ `id` (5 chữ số).
 
 ### `POST /houses` (multipart)
 - `files`: nhiều file ảnh (JPG/PNG/WebP, mỗi file < 20 MB, tối đa 20 ảnh/hồ sơ).
+- `request_id` (tuỳ chọn): mã ngẫu nhiên app tạo cho lô tạo hồ sơ. Gửi lại đúng mã đó (hết giờ chờ trong khi máy chủ đã tạo xong) trong 30 phút, cùng CTV: trả hồ sơ đã tạo (`house_id`, `added: 0`, "Hồ sơ đã được tạo từ lần gửi trước."), không thêm ảnh. Không có mã / mã khác: ảnh trùng vẫn bị từ chối như cũ.
 - `meta`: chuỗi JSON mảng cùng thứ tự `files`, do camera trong app gửi; chỉ dùng khi ảnh không có EXIF: `[{"t":"2026-12-02 14:49","lat":10.776,"lng":106.7,"acc":8,"addr":"..."}]` (`t` giờ Việt Nam `YYYY-MM-DD HH:MM`, `addr` điền sẵn địa chỉ hồ sơ).
 
 → 201:

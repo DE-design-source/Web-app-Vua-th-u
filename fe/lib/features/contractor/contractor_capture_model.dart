@@ -1,4 +1,5 @@
 import 'package:buildmap/core/device/location_service.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
@@ -20,6 +21,31 @@ String ntComposeNote(Set<String> categories, String text) => [
   ].join(', '),
   text.trim(),
 ].where((s) => s.isNotEmpty).join('. ');
+
+/// Tên in trên ảnh: thương hiệu, tên công ty (cách hiển thị chuẩn), họ tên. Bỏ giá trị chỉ là số điện thoại
+/// (tài khoản cá nhân bấm "Để sau" từng lấy SĐT làm tên); không có tên thì ảnh không in tên.
+String ntStampBrandName(String brand, String company, String userName) => [
+  brand.trim(),
+  displayCompanyName(company),
+  userName.trim(),
+].firstWhere((s) => s.isNotEmpty && !ntIsPhoneLike(s), orElse: () => '');
+
+/// Chuỗi chỉ gồm số (có thể kèm +, khoảng trắng, dấu chấm): là SĐT, không phải tên.
+bool ntIsPhoneLike(String value) =>
+    RegExp(r'^\+?[\d .]{8,}$').hasMatch(value.trim());
+
+/// Lý do chưa tải được nhật ký; rỗng khi gửi được.
+String ntUploadProblem({required bool hasMedia, required bool hasTarget}) {
+  if (!hasMedia) {
+    return 'Chụp ít nhất 1 ảnh hoặc quay 1 video cho nhật ký hôm nay.';
+  }
+  return hasTarget ? '' : 'Chọn dự án cho nhật ký này rồi bấm Tải lên.';
+}
+
+/// Câu báo khi tải lỗi: ảnh đã lưu ([started]) thì chỉ còn [videos] video phải gửi tiếp.
+String ntUploadRetryText(String message, bool started, int videos) => started
+    ? '$message Ảnh đã lưu vào nhật ký, còn $videos video chưa gửi: bấm Tải lên để gửi tiếp.'
+    : '$message Ảnh, video vẫn còn đây, bấm Tải lên để thử lại.';
 
 /// Ảnh nhật ký đã in chữ, kèm giờ chụp (UTC), vị trí và địa chỉ lúc chụp.
 class NtShot {

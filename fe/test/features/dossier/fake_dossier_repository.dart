@@ -9,6 +9,9 @@ import '../../support/fakes.dart';
 
 class FakeDossierRepository implements DossierRepository {
   final List<String> calls = [];
+
+  /// request_id gửi kèm mỗi lần tạo hồ sơ.
+  final List<String> createIds = [];
   ApiException? nextError;
   bool rejectAll = false;
 
@@ -23,8 +26,8 @@ class FakeDossierRepository implements DossierRepository {
   }
 
   @override
-  Future<DossierHomeModel> home(String tab) async {
-    _call('home $tab');
+  Future<DossierHomeModel> home(String tab, {int offset = 0}) async {
+    _call(offset > 0 ? 'home $tab +$offset' : 'home $tab');
     return DossierHomeModel.fromJson(homeJson());
   }
 
@@ -53,8 +56,12 @@ class FakeDossierRepository implements DossierRepository {
   }
 
   @override
-  Future<UploadResultModel> create(List<ShotModel> shots) async {
+  Future<UploadResultModel> create(
+    List<ShotModel> shots, {
+    String requestId = '',
+  }) async {
     _call('create ${shots.length}');
+    createIds.add(requestId);
     if (rejectAll) {
       return const UploadResultModel(
         dossierId: null,

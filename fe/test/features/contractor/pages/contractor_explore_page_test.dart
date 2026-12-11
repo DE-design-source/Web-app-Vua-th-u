@@ -20,6 +20,7 @@ Future<List<Uri>> _open(
   Listenable? refresh,
   bool initialMap = false,
   VoidCallback? onChanged,
+  List<Uri>? pages,
 }) async {
   final opened = <Uri>[];
   await pumpHomePage(
@@ -33,6 +34,10 @@ Future<List<Uri>> _open(
       initialMap: initialMap,
       open: (uri) async {
         opened.add(uri);
+        return true;
+      },
+      openPage: (uri) async {
+        (pages ?? opened).add(uri);
         return true;
       },
     ),
@@ -70,11 +75,12 @@ void main() {
     expect(find.text('Liên hệ'), findsOneWidget);
   });
 
-  testWidgets('Xem hồ sơ; Liên hệ chọn Gọi hoặc Zalo mở link ngoài', (
+  testWidgets('Xem hồ sơ mở trong app; Gọi hoặc Zalo mở link ngoài', (
     tester,
   ) async {
     final repo = FakeContractorRepository();
-    final opened = await _open(tester, repo);
+    final pages = <Uri>[];
+    final opened = await _open(tester, repo, pages: pages);
 
     await tester.tap(find.text('Xem hồ sơ'));
     await tester.tap(find.text('Liên hệ'));
@@ -87,11 +93,28 @@ void main() {
     await tester.tap(find.text('Nhắn Zalo'));
     await tester.pumpAndSettle();
 
+    expect(pages.map((u) => u.toString()), ['http://test/nt/9-abc']);
     expect(opened.map((u) => u.toString()), [
-      'http://test/nt/9-abc',
       'tel:0905000111',
       'https://zalo.me/0905000111',
     ]);
+  });
+
+  testWidgets('tên công ty thô hiện gọn, viết tắt bỏ chữ loại hình', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository()
+      ..exploreData = [
+        NtExploreItem.fromJson({
+          ...ntExploreJson(),
+          'company': 'cty TNHH THIẾT KẾ AN PHÚ MSDN 3703029336',
+        }),
+      ];
+    await _open(tester, repo);
+
+    expect(find.text('Công Ty TNHH Thiết Kế An Phú'), findsOneWidget);
+    expect(find.text('AP'), findsOneWidget);
+    expect(find.textContaining('3703029336'), findsNothing);
   });
 
   testWidgets('tin của mình có nhãn, không có Liên hệ', (tester) async {

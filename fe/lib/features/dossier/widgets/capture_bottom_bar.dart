@@ -7,7 +7,8 @@ import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Nút chụp / quay video: icon, nhãn và có bấm được không (đang tải, đủ ảnh thì khoá).
+/// Nút chụp / quay video: icon, nhãn và có bấm được không
+/// (đang tải, đủ ảnh, ảnh chưa có GPS thì khoá).
 AppShellCenter captureShutter(
   CaptureController controller,
   CaptureCamera camera,
@@ -19,7 +20,9 @@ AppShellCenter captureShutter(
   final canShoot =
       camera.ready &&
       idle &&
-      (camera.recording || !(video ? controller.videosFull : controller.full));
+      (video
+          ? camera.recording || !controller.videosFull
+          : controller.hasPosition && !controller.full);
   final (icon, label) = video
       ? camera.recording
             ? (AppCameraIcons.stop, 'Dừng quay')

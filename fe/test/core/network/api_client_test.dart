@@ -85,4 +85,14 @@ void main() {
     final result = await server.client().get('/me');
     expect(() => result.map, throwsA(isA<ApiException>()));
   });
+
+  test('giờ chờ tải lên tăng theo dung lượng, có trần', () {
+    const mb = 1024 * 1024;
+    expect(ApiClient.uploadTimeout(500 * 1024), const Duration(minutes: 3));
+    expect(
+      ApiClient.uploadTimeout(30 * mb),
+      greaterThan(const Duration(minutes: 8)),
+    );
+    expect(ApiClient.uploadTimeout(200 * mb), const Duration(minutes: 20));
+  });
 }

@@ -37,7 +37,15 @@ class ApiClient {
     : _client = client ?? http.Client();
 
   static const Duration _timeout = Duration(seconds: 20);
-  static const Duration _uploadTimeout = Duration(minutes: 3);
+
+  /// Giờ chờ tải lên theo dung lượng: ít nhất 3 phút, cộng thêm theo tốc độ mạng yếu
+  /// (khoảng 64 KB/s, 3G chập chờn), tối đa 20 phút.
+  static Duration uploadTimeout(int bytes) {
+    const min = Duration(minutes: 3);
+    const max = Duration(minutes: 20);
+    final scaled = Duration(seconds: 60 + bytes ~/ (64 * 1024));
+    return scaled < min ? min : (scaled > max ? max : scaled);
+  }
 
   final String baseUrl;
   final http.Client _client;
@@ -80,7 +88,8 @@ class ApiClient {
           (f) => http.MultipartFile.fromBytes(field, f.bytes, filename: f.name),
         ),
       );
-    return _send(request, _uploadTimeout);
+    final bytes = files.fold<int>(0, (sum, f) => sum + f.bytes.length);
+    return _send(request, uploadTimeout(bytes));
   }
 
   /// Nội dung thô (ảnh, logo), không có phong bì.

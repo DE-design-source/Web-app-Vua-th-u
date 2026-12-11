@@ -72,4 +72,56 @@ void main() {
     expect(location.opened, 0);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'chưa có vị trí: báo đang lấy GPS; lấy hụt: báo ảnh không được tính',
+    (tester) async {
+      final location = _CountingLocation();
+      final controller = CaptureController(
+        repository: FakeDossierRepository(),
+        location: location,
+        maxPhotos: 20,
+        minPhotos: 5,
+        maxVideos: 5,
+      );
+      final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {});
+      addTearDown(controller.dispose);
+      addTearDown(camera.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: controller,
+              builder: (_, _) =>
+                  CaptureTopBar(controller: controller, camera: camera),
+            ),
+          ),
+        ),
+      );
+      expect(find.text(CaptureTopBar.waitingMessage), findsOneWidget);
+
+      await controller.locate();
+      await tester.pump();
+      expect(find.text(CaptureTopBar.noGpsMessage), findsOneWidget);
+      expect(CaptureTopBar.noGpsMessage, contains('không được tính tiền'));
+
+      await tester.tap(find.text(CaptureTopBar.noGpsMessage));
+      await tester.pump();
+      expect(location.calls, 2);
+    },
+  );
+}
+
+class _CountingLocation extends FakeLocationService {
+  _CountingLocation()
+    : super(const LocationResult.failed(LocationProblem.unavailable));
+
+  int calls = 0;
+
+  @override
+  Future<LocationResult> current() async {
+    calls++;
+    return result;
+  }
 }

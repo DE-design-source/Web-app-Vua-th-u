@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -115,4 +117,22 @@ void main() {
       expect(fake.settingsCalls, 1);
     },
   );
+
+  test(
+    'hộp hỏi quyền vị trí bị bỏ ngỏ: hết giờ thì coi như chưa cho phép',
+    () async {
+      final asked = askLocationPermission(
+        () => Completer<LocationPermission>().future,
+        timeout: const Duration(milliseconds: 10),
+      );
+      expect(await asked, LocationPermission.denied);
+    },
+  );
+
+  test('người dùng trả lời kịp thì giữ câu trả lời', () async {
+    final asked = askLocationPermission(
+      () async => LocationPermission.whileInUse,
+    );
+    expect(await asked, LocationPermission.whileInUse);
+  });
 }

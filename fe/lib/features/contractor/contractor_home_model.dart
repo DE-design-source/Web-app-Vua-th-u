@@ -47,6 +47,14 @@ class NtSite {
   final double? lng;
 
   bool get hasLocation => lat != null && lng != null;
+
+  /// Tên dự án khi nhận công trình (như máy chủ đặt): phần đầu địa chỉ.
+  String get name {
+    final first = address.split(',').first.trim();
+    return first.isNotEmpty
+        ? first
+        : 'Công trình HS-${id.toString().padLeft(5, '0')}';
+  }
 }
 
 class NtStats {

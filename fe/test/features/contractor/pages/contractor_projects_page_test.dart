@@ -40,7 +40,7 @@ void main() {
 
       expect(find.text('Dự án'), findsWidgets);
       expect(find.text('Hồ sơ năng lực của bạn'), findsOneWidget);
-      expect(find.text('Công ty TNHH Xây dựng Hùng Phát'), findsOneWidget);
+      expect(find.text('Công Ty TNHH Xây Dựng Hùng Phát'), findsOneWidget);
       expect(find.text('HP'), findsOneWidget);
       expect(find.text('Tất cả'), findsOneWidget);
       expect(find.text('Đang thi công'), findsWidgets);
@@ -173,7 +173,7 @@ void main() {
     expect(repo.calls, ['home', 'home']);
   });
 
-  testWidgets('chụp nhật ký công trình ghi nhận: nhận về rồi mở camera', (
+  testWidgets('chụp nhật ký công trình ghi nhận: mở camera, chưa nhận về', (
     tester,
   ) async {
     final routes = <String>[];
@@ -186,8 +186,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(repo.calls, contains('claimSite 88'));
-    expect(routes, ['/nt/projects/5/capture']);
+    expect(repo.calls, isNot(contains('claimSite 88')));
+    expect(routes, ['/nt/sites/88/capture']);
   });
 
   testWidgets('chia sẻ hồ sơ năng lực: chép link, mở Zalo', (tester) async {

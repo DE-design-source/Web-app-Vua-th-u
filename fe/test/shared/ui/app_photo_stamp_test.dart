@@ -70,6 +70,21 @@ void main() {
     });
   });
 
+  testWidgets('ảnh in chữ là JPEG, nhẹ hơn hẳn PNG cùng cỡ', (tester) async {
+    await tester.runAsync(() async {
+      final source = await _photo(1200, 900);
+      final stamped = await stampAppPhoto(
+        source,
+        lines: const ['Thứ Tư, 02 Tháng 12,2026 11:53'],
+        code: 'ABC',
+      );
+      expect(stamped.sublist(0, 3), [0xFF, 0xD8, 0xFF]);
+      final image = await _decode(stamped);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      expect(stamped.length, lessThan(png?.lengthInBytes ?? 0));
+    });
+  });
+
   testWidgets('ảnh lớn được thu về cạnh dài tối đa', (tester) async {
     await tester.runAsync(() async {
       final stamped = await stampAppPhoto(

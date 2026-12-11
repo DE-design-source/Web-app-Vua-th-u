@@ -50,7 +50,7 @@ void main() {
     await h.open(tester);
 
     expect(find.text('Cài đặt hồ sơ'), findsOneWidget);
-    expect(find.text('Công ty TNHH Xây dựng Hùng Phát'), findsWidgets);
+    expect(find.text('Công Ty TNHH Xây Dựng Hùng Phát'), findsWidgets);
     expect(find.text('HP'), findsOneWidget);
     expect(find.text('Nhà thầu · Xem hồ sơ cá nhân'), findsOneWidget);
     expect(find.text('ẢNH & THƯƠNG HIỆU'), findsOneWidget);

@@ -1,5 +1,5 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
-import 'package:buildmap/features/contractor/contractor_format.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
@@ -20,12 +20,17 @@ class AccountHeaderCard extends StatelessWidget {
       child: Row(
         spacing: AppSpace.s3,
         children: [
-          _Monogram(name.isEmpty ? 'N' : coInitials(name)),
+          _Monogram(name.isEmpty ? 'N' : companyInitials(name)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppText(name, size: AppTextSize.large, bold: true, maxLines: 2),
+                AppText(
+                  displayCompanyName(name),
+                  size: AppTextSize.large,
+                  bold: true,
+                  maxLines: 2,
+                ),
                 const AppText(
                   'Nhà thầu · Xem hồ sơ cá nhân',
                   size: AppTextSize.small,

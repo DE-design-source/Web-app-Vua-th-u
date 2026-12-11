@@ -14,6 +14,7 @@ import 'package:buildmap/features/auth/login_link_model.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
 import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
 import 'package:buildmap/features/auth/pages/role_page.dart';
+import 'package:buildmap/features/contractor/pages/contractor_capture_page.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,6 +198,31 @@ void main() {
     _expectContractorShell();
     expect(store.token, 'tok');
     expect(store.role, 'nhathau');
+  });
+
+  testWidgets('nhà thầu vừa đăng nhập: vào Trang chủ, không tự mở máy ảnh', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final server = _contractorServer()..on('POST /auth/phone', _signedIn());
+    final deps = AppDeps(
+      api: server.client(),
+      store: FakeSessionStore(),
+      location: const FakeLocationService(),
+      contractorSettings: FakeContractorSettingsStore(),
+    );
+    await tester.pumpWidget(BuildMapApp(deps: deps));
+    await _pumpFrames(tester);
+    await _closeCapture(tester);
+    await _openLogin(tester);
+    await tester.enterText(find.byType(TextField), '0900000001');
+    await _tapContinue(tester);
+    await _pumpFrames(tester);
+    _expectContractorShell();
+    expect(deps.ntAutoCapture, isFalse);
+    expect(find.byType(ContractorCapturePage), findsNothing);
   });
 
   testWidgets('đã có token nhà thầu: mở thẳng khung nhà thầu', (tester) async {

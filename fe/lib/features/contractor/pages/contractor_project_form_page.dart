@@ -24,13 +24,17 @@ import 'package:material_ui/material_ui.dart';
 /// Chọn ảnh từ thư viện; [room] là số ảnh còn thêm được.
 typedef FormPhotoPicker = Future<List<Uint8List>> Function(int room);
 
+/// Thư viện chỉ cho chọn tối đa [room] ảnh (web không giới hạn được: đọc thêm 1 ảnh để màn hình
+/// biết là chọn quá và báo "Chỉ thêm được ... ảnh nữa", không đọc hết ảnh thừa vào bộ nhớ).
 Future<List<Uint8List>> pickGalleryPhotos(int room) async {
+  if (room <= 0) return const [];
   final files = await ImagePicker().pickMultiImage(
     maxWidth: 2000,
     maxHeight: 2000,
     imageQuality: 85,
+    limit: room,
   );
-  return [for (final f in files) await f.readAsBytes()];
+  return [for (final f in files.take(room + 1)) await f.readAsBytes()];
 }
 
 /// Đăng tải dự án mới / Sửa dự án. Trả NtProject đã lưu, null nếu thoát.

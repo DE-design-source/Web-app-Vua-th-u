@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:buildmap/core/network/api_client.dart';
@@ -78,11 +77,12 @@ class ApiContractorRepository implements ContractorRepository {
     required String note,
     required NtLogMeta meta,
     required List<UploadFile> files,
+    int? logId,
   }) async {
     final result = await _api.upload(
       '/nt/projects/$projectId/logs',
       files,
-      fields: {'note': note, 'meta': jsonEncode(meta.toJson())},
+      fields: meta.fields(note, logId),
     );
     return NtUploadResult.fromJson(result.map);
   }
@@ -173,14 +173,12 @@ class ApiContractorRepository implements ContractorRepository {
   }
 
   @override
-  Future<String> geocode(double lat, double lng) async {
-    final result = await _api.get(
+  Future<String> geocode(double lat, double lng) async => _text(
+    (await _api.get(
       '/geocode',
       query: {'lat': '$lat', 'lng': '$lng'},
-    );
-    final address = result.map['address'];
-    return address is String ? address : '';
-  }
+    )).map['address'],
+  );
 
   @override
   Future<NtPlace?> searchPlace(String query) async {

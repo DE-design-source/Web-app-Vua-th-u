@@ -6,6 +6,7 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_card.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_load_more.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -171,6 +172,8 @@ class _DossierListPageState extends State<DossierListPage> {
           },
         ),
       ),
+      if (controller.hasMore)
+        SliverToBoxAdapter(child: DossierLoadMore(controller: controller)),
     ];
   }
 }

@@ -93,7 +93,7 @@ void main() {
     final text = await c.portfolioText();
 
     expect(repo.calls.last, 'portfolio');
-    expect(text, contains('Hồ sơ năng lực Công ty TNHH Xây dựng Hùng Phát'));
+    expect(text, contains('Hồ sơ năng lực Công Ty TNHH Xây Dựng Hùng Phát'));
     expect(text, endsWith('\nhttp://test/nt/9-abc'));
   });
 
@@ -105,14 +105,5 @@ void main() {
     expect(await c.portfolioText(), isNull);
     expect(c.actionError, 'Hết phiên');
     expect(c.busy, isFalse);
-  });
-
-  test('nhận công trình ghi nhận trả mã dự án để chụp nhật ký', () async {
-    final repo = _repo();
-    final c = ContractorProjectsController(repo);
-    addTearDown(c.dispose);
-
-    expect(await c.claimSite(88), 5);
-    expect(repo.calls, ['claimSite 88']);
   });
 }

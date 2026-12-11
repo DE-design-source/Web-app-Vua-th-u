@@ -54,7 +54,7 @@ void main() {
     expect(find.text('Hôm nay bạn đang thi công ở đâu?'), findsOneWidget);
     expect(find.text('Chụp nhật ký hôm nay'), findsOneWidget);
     expect(find.text('Tự động lưu ngày giờ & GPS'), findsOneWidget);
-    expect(find.text('Công ty TNHH Xây dựng Hùng Phát'), findsOneWidget);
+    expect(find.text('Công Ty TNHH Xây Dựng Hùng Phát'), findsOneWidget);
     expect(find.text('Vua Thầu Map'), findsOneWidget);
     expect(find.text('HP'), findsOneWidget);
     expect(find.text('Đã xác minh'), findsOneWidget);
@@ -126,23 +126,38 @@ void main() {
     expect(homeCalls(), 2);
   });
 
-  testWidgets('Nhận công trình: mở chụp nhật ký cho dự án', (tester) async {
+  testWidgets('Nhận công trình: mở chụp nhật ký, chưa nhận thành dự án', (
+    tester,
+  ) async {
     await open(tester);
     await tester.tap(find.text('Nhận'));
     await tester.pumpAndSettle();
-    expect(repo.calls, contains('claimSite 88'));
-    expect(pushed, ['/nt/projects/5/capture']);
+    expect(repo.calls, isNot(contains('claimSite 88')));
+    expect(pushed, ['/nt/sites/88/capture']);
     await popStub(tester);
     expect(homeCalls(), 2);
   });
 
-  testWidgets('Nhận công trình lỗi: báo lỗi, không mở camera', (tester) async {
+  testWidgets('tài khoản chưa có tên: nhắc thêm tên, mở Hồ sơ', (tester) async {
+    final json = {
+      ...ntHomeJson(),
+      'profile': {...ntProfileJson(), 'brand': '', 'company': ''},
+    };
+    if (json['user'] case final Map<String, Object?> user) {
+      user['name'] = '0905000111';
+    }
+    repo.homeData = NtHome.fromJson(json);
     await open(tester);
-    repo.nextError = const ApiException('Công trình đã có nhà thầu khác.');
-    await tester.tap(find.text('Nhận'));
+    expect(find.textContaining('Thêm họ tên hoặc tên công ty'), findsOneWidget);
+    await tester.ensureVisible(find.text('Thêm tên'));
+    await tester.tap(find.text('Thêm tên'));
     await tester.pumpAndSettle();
-    expect(find.text('Công trình đã có nhà thầu khác.'), findsOneWidget);
-    expect(pushed, isEmpty);
+    expect(pushed, ['/nt/profile']);
+  });
+
+  testWidgets('có tên công ty thì không nhắc thêm tên', (tester) async {
+    await open(tester);
+    expect(find.text('Thêm tên'), findsNothing);
   });
 
   testWidgets('có nút Tài khoản & cài đặt khi khung truyền vào', (

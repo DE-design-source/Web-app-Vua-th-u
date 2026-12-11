@@ -25,6 +25,16 @@ class _FakeController extends Fake implements CameraController {
   @override
   Future<void> dispose() async => isDisposed = true;
 
+  /// Lỗi khi chụp; null thì chụp được.
+  Object? pictureError;
+
+  @override
+  Future<XFile> takePicture() async {
+    final error = pictureError;
+    if (error != null) throw error;
+    return XFile('photo.jpg');
+  }
+
   @override
   Future<void> setFlashMode(FlashMode mode) async {}
 
@@ -75,13 +85,34 @@ class _Harness {
 }
 
 void main() {
-  test(
-    'chụp ảnh dùng độ phân giải cao nhất (4:3 đủ cảm biến), video 1080p',
-    () {
-      expect(capturePreset(CaptureMode.photo), ResolutionPreset.max);
-      expect(capturePreset(CaptureMode.video), ResolutionPreset.veryHigh);
-    },
-  );
+  test('chụp ảnh dùng độ phân giải cao nhất (4:3 đủ cảm biến), video 720p', () {
+    expect(capturePreset(CaptureMode.photo), ResolutionPreset.max);
+    expect(capturePreset(CaptureMode.video), ResolutionPreset.high);
+  });
+
+  test('thời lượng quay tối đa không để video vượt giới hạn dung lượng', () {
+    const mb = 1024 * 1024;
+    for (final limit in [100 * mb, 200 * mb]) {
+      final d = captureVideoLimit(limit);
+      expect(d, lessThanOrEqualTo(const Duration(minutes: 3)));
+      final bytes =
+          d.inSeconds * (captureVideoBitrate + captureAudioBitrate) / 8;
+      expect(bytes, lessThan(limit * 0.9));
+    }
+    expect(captureVideoLimit(20 * mb), lessThan(const Duration(minutes: 1)));
+  });
+
+  test('thời gian còn quay được giảm dần, không âm', () {
+    final camera = CaptureCamera(
+      onVideo: (_) {},
+      onError: (_) {},
+      maxVideo: const Duration(seconds: 90),
+    )..elapsed = const Duration(seconds: 30);
+    expect(camera.remaining, const Duration(seconds: 60));
+    camera.elapsed = const Duration(seconds: 95);
+    expect(camera.remaining, Duration.zero);
+    camera.dispose();
+  });
 
   test('mở máy ảnh xong thì gán controller', () async {
     final h = _Harness();
@@ -201,4 +232,19 @@ void main() {
     expect(h.camera.camera, same(h.controllers.last));
     expect(h.camera.error, isEmpty);
   });
+
+  test(
+    'chụp lỗi không phải CameraException (web): vẫn báo, nhả nút chụp',
+    () async {
+      final h = _Harness();
+      await h.openReady();
+      h.controllers.single.pictureError = StateError('DOMException');
+
+      final shot = await h.camera.takePicture();
+
+      expect(shot, isNull);
+      expect(h.errors, ['Chưa chụp được, thử lại nhé.']);
+      expect(h.camera.busy, isFalse);
+    },
+  );
 }

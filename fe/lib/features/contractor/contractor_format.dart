@@ -110,7 +110,8 @@ const List<String> ntSpecialties = [
   'Văn phòng',
 ];
 
-/// Hai chữ đầu: chữ đầu của từ đầu và từ cuối, viết hoa.
+/// Hai chữ đầu của tên người: chữ đầu của từ đầu và từ cuối, viết hoa.
+/// Tên công ty dùng `companyInitials` (core/utils/company_name.dart).
 String initials(String name) {
   final words = name
       .trim()
@@ -120,35 +121,6 @@ String initials(String name) {
   if (words.isEmpty) return '?';
   final first = words.first[0];
   return (words.length > 1 ? first + words.last[0] : first).toUpperCase();
-}
-
-const List<String> _companyWords = [
-  'công ty',
-  'cty',
-  'tnhh',
-  'cổ phần',
-  'cp',
-  'xây dựng',
-  'thương mại',
-  'dịch vụ',
-  'kiến trúc',
-  'nội thất',
-  'thiết kế',
-  'một thành viên',
-  'mtv',
-  'và',
-  '&',
-];
-
-/// Chữ viết tắt tên công ty, bỏ "Công ty, TNHH, Xây dựng..."
-/// (vd "Công ty TNHH Xây dựng Hùng Phát" -> "HP").
-String coInitials(String name) {
-  var n = ' ${name.toLowerCase()} ';
-  for (final w in _companyWords) {
-    n = n.replaceAll(' $w ', ' ');
-  }
-  n = n.trim();
-  return initials(n.isNotEmpty ? n : name).toUpperCase();
 }
 
 /// "5 phút trước", "3 giờ trước", "Hôm qua", "4 ngày trước" (màn Khám phá).

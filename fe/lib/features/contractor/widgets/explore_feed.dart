@@ -11,8 +11,9 @@ import 'package:buildmap/features/contractor/widgets/explore_contact_sheet.dart'
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Mở link ngoài; [failure] là câu báo khi không mở được.
-typedef ExploreOpen = void Function(Uri uri, String failure);
+/// Mở link; [failure] là câu báo khi không mở được. [inApp]: trang web Vua Thầu
+/// (hồ sơ năng lực) mở ngay trong app; còn lại (gọi điện, Zalo) mở bằng app ngoài.
+typedef ExploreOpen = void Function(Uri uri, String failure, {bool inApp});
 
 /// Danh sách tin Khám phá: đang tải, lỗi, rỗng, không tìm thấy, có dữ liệu; kéo để tải lại.
 class ExploreFeed extends StatelessWidget {
@@ -85,6 +86,7 @@ class ExploreFeed extends StatelessWidget {
               onPortfolio: () => onOpen(
                 Uri.parse(repo.webUrl(item.portfolio)),
                 'Không mở được hồ sơ năng lực.',
+                inApp: true,
               ),
               onContact: () => unawaited(_contact(context, item)),
             ),

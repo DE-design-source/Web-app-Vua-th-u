@@ -49,7 +49,7 @@ class AppDeps {
   /// Lưới căn khung, lưu ảnh vào máy ở màn chụp CTV và khách.
   final CaptureSettingsStore captureSettings;
 
-  /// Nhà thầu: còn tự mở máy ảnh lần đầu vào app không (1 lần mỗi lần mở app).
+  /// Nhà thầu: còn tự mở máy ảnh lần đầu vào app không (1 lần, chỉ khi mở app đã sẵn phiên đăng nhập).
   bool ntAutoCapture;
 
   /// Khách: còn tự mở máy ảnh không; chỉ lần mở app đầu tiên, đã đăng nhập thì thôi.

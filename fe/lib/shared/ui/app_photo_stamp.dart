@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/jpeg_encoder.dart';
 import 'package:buildmap/shared/ui/app_photo_brand_stamp.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +17,8 @@ class AppPhotoStampException implements Exception {
 }
 
 /// In chữ xác thực vào ảnh vừa chụp, như app Vua Thầu: góc dưới trái giờ và vị trí có vạch vàng,
-/// góc dưới phải logo "100% Chân thực", mép phải dòng dọc "mã Vua Thầu Verified". Trả về PNG.
+/// góc dưới phải logo "100% Chân thực", mép phải dòng dọc "mã Vua Thầu Verified".
+/// Trả về JPEG chất lượng [quality] (PNG cùng cỡ nặng gấp 5-8 lần, tải chậm khi mạng yếu).
 /// Có máy đôi khi trả ảnh gần như trong suốt: kiểm tra rồi làm lại, vẫn hỏng thì báo [AppPhotoStampException].
 /// Có [brand] (nhật ký nhà thầu): in dải chữ logo / tên công ty thay cho logo Vua Thầu và mã dọc.
 Future<Uint8List> stampAppPhoto(
@@ -23,12 +26,13 @@ Future<Uint8List> stampAppPhoto(
   required List<String> lines,
   required String code,
   int maxSide = 1920,
+  int quality = 85,
   int attempts = 3,
   AppStampBrand? brand,
 }) async {
   for (var i = 0; i < attempts; i++) {
-    final png = await _stampOnce(source, lines, code, maxSide, brand);
-    if (png != null) return png;
+    final jpeg = await _stampOnce(source, lines, code, maxSide, brand, quality);
+    if (jpeg != null) return jpeg;
   }
   throw const AppPhotoStampException();
 }
@@ -53,6 +57,7 @@ Future<Uint8List?> _stampOnce(
   String code,
   int maxSide,
   AppStampBrand? brand,
+  int quality,
 ) async {
   final buffer = await ui.ImmutableBuffer.fromUint8List(source);
   final codec = await ui.instantiateImageCodecWithSize(
@@ -97,12 +102,20 @@ Future<Uint8List?> _stampOnce(
   try {
     final raw = await stamped.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (raw == null || isBrokenRgba(raw)) return null;
-    final data = await stamped.toByteData(format: ui.ImageByteFormat.png);
-    return data?.buffer.asUint8List();
+    // máy thật: nén ở isolate riêng cho khung ngắm không khựng; web chạy ngay tại chỗ
+    return await compute(_jpeg, (
+      raw.buffer.asUint8List(raw.offsetInBytes, raw.lengthInBytes),
+      stamped.width,
+      stamped.height,
+      quality,
+    ));
   } finally {
     stamped.dispose();
   }
 }
+
+Uint8List _jpeg((Uint8List, int, int, int) image) =>
+    encodeJpeg(image.$1, image.$2, image.$3, quality: image.$4);
 
 /// Mã ngẫu nhiên 14 ký tự in dọc mép ảnh.
 String newAppStampCode() {

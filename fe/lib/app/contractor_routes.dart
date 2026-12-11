@@ -14,6 +14,7 @@ import 'package:buildmap/features/contractor/pages/contractor_project_form_page.
 import 'package:buildmap/features/contractor/pages/contractor_project_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_report_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_site_page.dart';
+import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,10 +63,17 @@ Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
         settings: deps.contractorSettings,
         gallery: deps.gallery,
         navBar: shellNavBar(mainNavTabs),
-        onExit: (context, exit) {
-          Navigator.popUntil(context, (route) => route.isFirst);
-          deps.ntTab.value = exit.index;
-        },
+        onExit: _exitTo(deps),
+      ),
+    ['nt', 'sites', final id, 'capture'] when int.tryParse(id) != null =>
+      ContractorCapturePage(
+        repo: repo,
+        location: deps.location,
+        site: arguments is NtSite ? arguments : _site(int.parse(id)),
+        settings: deps.contractorSettings,
+        gallery: deps.gallery,
+        navBar: shellNavBar(mainNavTabs),
+        onExit: _exitTo(deps),
       ),
     ['nt', 'projects', final pid, 'logs', final lid, 'report']
         when int.tryParse(pid) != null && int.tryParse(lid) != null =>
@@ -84,6 +92,13 @@ Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
     _ => AppGate(deps: deps),
   };
 }
+
+/// Bấm tab ở màn chụp mở từ trang con: đóng hết trang con rồi chuyển tab.
+void Function(BuildContext, AppShellExit) _exitTo(AppDeps deps) =>
+    (context, exit) {
+      Navigator.popUntil(context, (route) => route.isFirst);
+      deps.ntTab.value = exit.index;
+    };
 
 /// Mở bằng đường dẫn (không có tham số): trang tự tải chi tiết theo [id].
 NtSite _site(int id) => NtSite(

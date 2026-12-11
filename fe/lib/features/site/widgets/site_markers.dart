@@ -81,8 +81,10 @@ class _SiteMarkersState extends State<SiteMarkers>
             site: null,
             otherId: s.id,
           ),
-      if (widget.showMine)
-        for (final s in widget.data.mine)
+      // chip theo ngày cũng gồm công trình của tôi (khớp số trên chip)
+      for (final s in widget.data.mine)
+        if (widget.showMine ||
+            (s.recent ? widget.showRecent : widget.showStale))
           (lat: s.lat, lng: s.lng, kind: _Kind.mine, site: s, otherId: null),
     ];
     Color color(_Kind kind) => switch (kind) {

@@ -1,36 +1,51 @@
+import 'dart:async';
+
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
+import 'package:buildmap/features/contractor/contractor_capture_media.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_gallery_backup.dart';
+import 'package:buildmap/features/contractor/contractor_home_model.dart';
+import 'package:buildmap/features/contractor/contractor_log_upload.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:flutter/foundation.dart';
 
-/// Chụp nhật ký thi công: in thương hiệu nhà thầu lên ảnh, chọn dự án, tải một lần (mô tả + ảnh + video).
-class ContractorCaptureController extends ChangeNotifier {
+/// Chụp nhật ký thi công: in thương hiệu nhà thầu lên ảnh, chọn dự án, tải lên (ảnh trước, rồi từng video).
+class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
   ContractorCaptureController({
     required this._repository,
     required this._location,
     required this._settings,
     required this._gallery,
     this._projectId,
+    this.site,
+    this.brandWait = const Duration(seconds: 3),
   });
 
-  static const int maxPhotos = 30;
-  static const int maxVideos = 5;
-  static const int maxVideoBytes = 200 * 1024 * 1024;
+  static const int maxPhotos = NtCaptureMedia.maxPhotos;
+  static const int maxVideos = NtCaptureMedia.maxVideos;
+  static const int maxVideoBytes = NtCaptureMedia.maxVideoBytes;
 
   final ContractorRepository _repository;
   final LocationService _location;
   final ContractorSettingsStore _settings;
   final GallerySaver _gallery;
   late final NtGalleryBackup _backup = NtGalleryBackup(_gallery, _settings);
+  late final NtLogUpload _log = NtLogUpload(_repository);
   int? _projectId;
+
+  /// Công trình Vua Thầu ghi nhận: chỉ nhận thành dự án lúc gửi nhật ký đầu tiên.
+  final NtSite? site;
+
+  /// Chờ tên / logo in lên ảnh tối đa chừng này rồi mới cho chụp (mạng chậm thì chụp không tên).
+  final Duration brandWait;
+  Timer? _brandTimer;
   bool _disposed = false;
 
   /// Dự án của nhật ký; null khi chưa chọn (chụp trước, chọn dự án sau).
@@ -40,16 +55,17 @@ class ContractorCaptureController extends ChangeNotifier {
   int logoSize = 2;
   bool badge = true;
 
+  /// Đang tải tên / logo in lên ảnh; khoá nút chụp để ảnh đầu không thiếu thương hiệu.
+  bool brandLoading = true;
+
   /// Lưới căn khung chia ba trên khung ngắm (bật ở Tài khoản).
   bool grid = false;
 
   LocationResult? location;
   bool locating = false;
+  @override
   String address = '';
 
-  List<NtShot> shots = const [];
-  List<UploadFile> videos = const [];
-  Set<String> categories = const {};
   bool uploading = false;
   String error = '';
 
@@ -57,9 +73,11 @@ class ContractorCaptureController extends ChangeNotifier {
   String saveError = '';
 
   int? get projectId => project?.id ?? _projectId;
-  bool get full => shots.length >= maxPhotos;
-  bool get videosFull => videos.length >= maxVideos;
-  bool get hasMedia => shots.isNotEmpty || videos.isNotEmpty;
+  bool get hasSite => projectId == null && site != null;
+  bool get needsProject => projectId == null && site == null;
+  String get targetName => project?.name ?? (hasSite ? site?.name ?? '' : '');
+  @override
+  DevicePosition? get position => location?.position;
   bool get hasPosition => location?.position != null;
 
   double get brandScale => ntBrandScale(logoSize);
@@ -69,17 +87,14 @@ class ContractorCaptureController extends ChangeNotifier {
 
   /// Lưới căn khung, hồ sơ nhà thầu (tên in trên ảnh, logo) và dự án đã chọn sẵn; lỗi thì in tên trống.
   Future<void> load() async {
+    _brandTimer = Timer(brandWait, _brandDone);
     grid = await _settings.readCameraGrid();
     await _backup.load();
     _notify();
     try {
       final home = await _repository.home();
       final profile = home.profile;
-      brand = [
-        profile.brand,
-        profile.company,
-        home.userName,
-      ].map((s) => s.trim()).firstWhere((s) => s.isNotEmpty, orElse: () => '');
+      brand = ntStampBrandName(profile.brand, profile.company, home.userName);
       logoSize = profile.logoSize > 0 ? profile.logoSize : 2;
       badge = profile.showBadge;
       final id = _projectId;
@@ -92,11 +107,18 @@ class ContractorCaptureController extends ChangeNotifier {
       if (profile.hasLogo) {
         final bytes = await _repository.logoBytes();
         logo = bytes.isEmpty ? null : bytes;
-        _notify();
       }
     } on ApiException {
-      _notify();
+      logo = null;
     }
+    _brandDone();
+  }
+
+  void _brandDone() {
+    _brandTimer?.cancel();
+    if (!brandLoading) return;
+    brandLoading = false;
+    _notify();
   }
 
   Future<void> locate() async {
@@ -129,51 +151,6 @@ class ContractorCaptureController extends ChangeNotifier {
     }
   }
 
-  /// Thêm ảnh vừa chụp kèm vị trí hiện tại; trả về lý do khi không nhận.
-  String addShot(String name, Uint8List bytes, DateTime takenAt) {
-    if (full) return 'Mỗi nhật ký tối đa $maxPhotos ảnh.';
-    final p = location?.position;
-    shots = [
-      ...shots,
-      NtShot(
-        name: name,
-        bytes: bytes,
-        takenAt: takenAt,
-        lat: p?.lat,
-        lng: p?.lng,
-        address: address,
-      ),
-    ];
-    _notify();
-    return '';
-  }
-
-  void removeAt(int index) {
-    shots = [...shots]..removeAt(index);
-    _notify();
-  }
-
-  /// Thêm video chờ tải; trả về lý do khi không nhận.
-  String addVideo(UploadFile video) {
-    if (videosFull) return 'Tối đa $maxVideos video.';
-    if (video.bytes.length > maxVideoBytes) return 'Video tối đa 200 MB.';
-    videos = [...videos, video];
-    _notify();
-    return '';
-  }
-
-  void removeVideoAt(int index) {
-    videos = [...videos]..removeAt(index);
-    _notify();
-  }
-
-  void toggleCategory(String category) {
-    categories = categories.contains(category)
-        ? ({...categories}..remove(category))
-        : {...categories, category};
-    _notify();
-  }
-
   void selectProject(NtProject value) {
     project = value;
     _projectId = value.id;
@@ -185,41 +162,42 @@ class ContractorCaptureController extends ChangeNotifier {
 
   NtLogMeta get meta => ntLogMeta(shots, location?.position, address);
 
-  /// Tải nhật ký lên dự án đã chọn; lỗi thì giữ ảnh, video để thử lại.
+  /// Tải nhật ký: ảnh trước rồi từng video; lỗi thì giữ phần chưa gửi để bấm Tải lên gửi tiếp.
   Future<NtUploadResult?> upload(String text) async {
-    final id = projectId;
     if (uploading) return null;
     saveError = '';
-    if (!hasMedia) {
-      error = 'Chụp ít nhất 1 ảnh hoặc quay 1 video cho nhật ký hôm nay.';
-      _notify();
-      return null;
-    }
-    if (id == null) {
-      error = 'Chọn dự án cho nhật ký này rồi bấm Tải lên.';
+    error = ntUploadProblem(
+      hasMedia: hasMedia,
+      hasTarget: projectId != null || hasSite,
+    );
+    if (error.isNotEmpty) {
       _notify();
       return null;
     }
     uploading = true;
-    error = '';
     _notify();
     saveError = await _backup.save(shots);
     try {
-      final result = await _repository.addLog(
-        id,
+      return await _log.send(
+        projectId ?? await _claimSite(),
         note: ntComposeNote(categories, text),
         meta: meta,
-        files: [
+        photos: [
           for (var k = 0; k < shots.length; k++)
             UploadFile(name: 'nhat-ky-${k + 1}.jpg', bytes: shots[k].bytes),
-          ...videos,
         ],
+        videos: videos,
+        onPhotos: () {
+          shots = const [];
+          _notify();
+        },
+        onVideo: () {
+          videos = videos.skip(1).toList();
+          _notify();
+        },
       );
-      shots = const [];
-      videos = const [];
-      return result;
     } on ApiException catch (e) {
-      error = '${e.message} Ảnh, video vẫn còn đây, bấm Tải lên để thử lại.';
+      error = ntUploadRetryText(e.message, _log.started, videos.length);
       return null;
     } finally {
       uploading = false;
@@ -227,11 +205,16 @@ class ContractorCaptureController extends ChangeNotifier {
     }
   }
 
-  /// Số ảnh, video đang chờ: "3 ảnh + 1 video".
-  String get mediaLabel => [
-    if (shots.isNotEmpty) '${shots.length} ảnh',
-    if (videos.isNotEmpty) '${videos.length} video',
-  ].join(' + ');
+  /// Nhận công trình thành dự án (máy chủ trả dự án đã có nếu nhận rồi).
+  Future<int> _claimSite() async {
+    final claimed = await _repository.claimSite(site?.id ?? 0);
+    project = claimed;
+    _projectId = claimed.id;
+    return claimed.id;
+  }
+
+  @override
+  void notifyMedia() => _notify();
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -240,6 +223,7 @@ class ContractorCaptureController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _brandTimer?.cancel();
     super.dispose();
   }
 }

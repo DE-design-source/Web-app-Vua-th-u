@@ -1,5 +1,6 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
@@ -98,7 +99,7 @@ class ContractorAccountController extends ChangeNotifier {
 
   /// Lời giới thiệu kèm link, để dán vào Zalo / Messenger.
   String portfolioText(String url) {
-    final company = profile?.company.trim() ?? '';
+    final company = displayCompanyName(profile?.company);
     return 'Hồ sơ năng lực ${company.isNotEmpty ? company : 'của chúng tôi'}: '
         'các công trình đã và đang thi công, ảnh thực tế có giờ chụp + GPS.\n$url';
   }

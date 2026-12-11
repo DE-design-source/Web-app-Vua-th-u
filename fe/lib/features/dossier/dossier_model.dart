@@ -94,15 +94,23 @@ class DossierSummaryModel {
 }
 
 class DossierHomeModel {
-  const DossierHomeModel({required this.summary, required this.items});
+  const DossierHomeModel({
+    required this.summary,
+    required this.items,
+    this.hasMore = false,
+  });
 
   factory DossierHomeModel.fromJson(Json json) => DossierHomeModel(
     summary: DossierSummaryModel.fromJson(json),
     items: json.listOf('rows', DossierModel.fromJson),
+    hasMore: json['has_more'] == true,
   );
 
   final DossierSummaryModel summary;
   final List<DossierModel> items;
+
+  /// Còn hồ sơ sau trang này (máy chủ trả mỗi lần tối đa 500).
+  final bool hasMore;
 }
 
 /// Kết quả tải ảnh, video lên; [messages] là lý do các file không nhận được.

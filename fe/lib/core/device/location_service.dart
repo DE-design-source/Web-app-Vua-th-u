@@ -39,6 +39,13 @@ class LocationResult {
   };
 }
 
+/// Hỏi quyền vị trí; người dùng bỏ ngỏ hộp hỏi (web hay gặp) quá [timeout]
+/// thì coi như chưa cho phép để màn hình báo "Chưa cho phép vị trí", không chờ mãi.
+Future<LocationPermission> askLocationPermission(
+  Future<LocationPermission> Function() request, {
+  Duration timeout = const Duration(seconds: 15),
+}) => request().timeout(timeout, onTimeout: () => LocationPermission.denied);
+
 abstract interface class LocationService {
   Future<LocationResult> current();
 
@@ -61,7 +68,7 @@ class DeviceLocationService implements LocationService {
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+        permission = await askLocationPermission(Geolocator.requestPermission);
       }
       if (permission == LocationPermission.deniedForever) {
         return const LocationResult.failed(LocationProblem.deniedForever);

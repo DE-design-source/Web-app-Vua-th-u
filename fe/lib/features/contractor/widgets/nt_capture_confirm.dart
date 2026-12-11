@@ -107,8 +107,8 @@ class _ProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final missing = controller.projectId == null;
-    final name = controller.project?.name ?? '';
+    final missing = controller.projectId == null && !controller.hasSite;
+    final name = controller.targetName;
     final d = controller.distance;
     final near = d != null && d <= 200;
     return AppCard(

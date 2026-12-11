@@ -85,6 +85,7 @@ Future<void> _search(WidgetTester tester, String query) async {
 }
 
 void main() {
+  _ageChipPageTests();
   testWidgets('lỗi tải hiện câu báo, bấm Thử lại thì tải lại', (tester) async {
     final repository = FakeSiteRepository(sampleSites, failures: 1);
     await _open(tester, repository);
@@ -108,7 +109,7 @@ void main() {
     expect(find.text('© VIETMAP · © OpenStreetMap'), findsOneWidget);
     expect(_count(tester, 'Tất cả'), 5);
     expect(_count(tester, 'Của bạn'), 2);
-    expect(_count(tester, 'Chưa quá 30 ngày'), 2);
+    expect(_count(tester, 'Chưa quá 30 ngày'), 4);
     expect(_count(tester, 'Quá 30 ngày'), 1);
     expect(find.byTooltip('Thu nhập'), findsOneWidget);
     expect(find.byTooltip('Đăng nhập'), findsNothing);
@@ -286,5 +287,48 @@ void main() {
           find.byType(AppMapPin).evaluate().length,
       greaterThan(1),
     );
+  });
+}
+
+void _ageChipPageTests() {
+  testWidgets('chọn Quá 30 ngày vẫn thấy công trình cũ của tôi', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      FakeSiteRepository(
+        SiteMapModel(
+          mine: [
+            MySiteModel(
+              id: 7,
+              lat: 16,
+              lng: 108,
+              status: 'draft',
+              address: 'Nhà cũ',
+              lastAt: DateTime.utc(2026, 10),
+              recent: false,
+            ),
+          ],
+          others: const [],
+          dupDays: 30,
+        ),
+      ),
+    );
+    expect(_count(tester, 'Quá 30 ngày'), 1);
+    expect(_count(tester, 'Chưa quá 30 ngày'), 0);
+
+    await tester.ensureVisible(
+      find.widgetWithText(AppFilterChip, 'Chưa quá 30 ngày'),
+    );
+    await tester.tap(find.widgetWithText(AppFilterChip, 'Chưa quá 30 ngày'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Công trình của tôi: Nhà cũ'), findsNothing);
+
+    await tester.ensureVisible(
+      find.widgetWithText(AppFilterChip, 'Quá 30 ngày'),
+    );
+    await tester.tap(find.widgetWithText(AppFilterChip, 'Quá 30 ngày'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Công trình của tôi: Nhà cũ'), findsOneWidget);
   });
 }

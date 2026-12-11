@@ -39,8 +39,12 @@ class FakeContractorRepository implements ContractorRepository {
   final List<String> logNotes = [];
   final List<List<UploadFile>> uploads = [];
 
+  /// Gọi ở mỗi lời gọi (sau khi ghi vào [calls]); ném lỗi để giả lời gọi hỏng.
+  void Function(String name)? onCall;
+
   Future<void> _call(String name) async {
     calls.add(name);
+    onCall?.call(name);
     final e = nextError;
     nextError = null;
     if (e != null) throw e;
@@ -117,8 +121,11 @@ class FakeContractorRepository implements ContractorRepository {
     required String note,
     required NtLogMeta meta,
     required List<UploadFile> files,
+    int? logId,
   }) async {
-    await _call('addLog $projectId ${files.length}');
+    await _call(
+      'addLog $projectId ${files.length}${logId == null ? '' : ' log $logId'}',
+    );
     logNotes.add(note);
     logMetas.add(meta);
     uploads.add(files);

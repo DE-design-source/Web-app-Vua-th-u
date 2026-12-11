@@ -14,9 +14,11 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
     required this.onError,
     this._listCameras = availableCameras,
     this._newController = newCaptureController,
+    this.maxVideo = const Duration(minutes: 3),
   });
 
-  static const Duration maxVideo = Duration(minutes: 3);
+  /// Quay tới đây thì tự dừng (xem [captureVideoLimit]).
+  final Duration maxVideo;
 
   /// Nhận video vừa quay xong (bấm dừng hoặc tự dừng ở [maxVideo]).
   final void Function(XFile file) onVideo;
@@ -33,6 +35,10 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   bool busy = false;
   bool recording = false;
   Duration elapsed = Duration.zero;
+
+  /// Thời gian còn quay được, hiện trên khung ngắm lúc quay.
+  Duration get remaining =>
+      elapsed >= maxVideo ? Duration.zero : maxVideo - elapsed;
   Future<void>? _opening;
   int _openGeneration = 0;
 
@@ -149,7 +155,9 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
     try {
       final takenAt = DateTime.now().toUtc();
       return (await c.takePicture(), takenAt);
-    } on CameraException {
+    } on Object {
+      // Web có thể ném lỗi khác CameraException (DOMException, StateError):
+      // vẫn báo người dùng, không im lặng.
       onError('Chưa chụp được, thử lại nhé.');
       return null;
     } finally {

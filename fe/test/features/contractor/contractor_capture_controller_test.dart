@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:buildmap/core/device/location_service.dart';
@@ -18,6 +19,7 @@ import 'fake_gallery_saver.dart';
 ContractorCaptureController _controller(
   FakeContractorRepository repo, {
   int? projectId,
+  NtSite? site,
   LocationService location = const FakeLocationService(),
   FakeContractorSettingsStore? settings,
   FakeGallerySaver? gallery,
@@ -27,6 +29,7 @@ ContractorCaptureController _controller(
   settings: settings ?? FakeContractorSettingsStore(),
   gallery: gallery ?? FakeGallerySaver(),
   projectId: projectId,
+  site: site,
 );
 
 final _bytes = Uint8List.fromList([1, 2, 3]);
@@ -55,7 +58,7 @@ void main() {
         ..logoData = Uint8List.fromList([9, 9]);
       final c = _controller(repo);
       await c.load();
-      expect(c.brand, 'Công ty TNHH Xây dựng Hùng Phát');
+      expect(c.brand, 'Công Ty TNHH Xây Dựng Hùng Phát');
       expect(c.logo, [9, 9]);
       expect(repo.calls, ['home', 'logoBytes']);
     },
@@ -159,19 +162,102 @@ void main() {
       ..toggleCategory('Cốp pha');
     final result = await c.upload(' Lắp cốp pha cột tầng 2 ');
     expect(result?.logId, 70);
-    expect(repo.calls, contains('addLog 5 2'));
-    expect(repo.logNotes.single, 'Cốp pha, Cốt thép. Lắp cốp pha cột tầng 2');
-    expect(repo.logMetas.single.toJson(), {
+    // ảnh trước (tạo nhật ký), video gửi riêng vào nhật ký đó
+    expect(repo.calls, containsAllInOrder(['addLog 5 1', 'addLog 5 1 log 70']));
+    expect(repo.logNotes.first, 'Cốp pha, Cốt thép. Lắp cốp pha cột tầng 2');
+    expect(repo.logMetas.first.toJson(), {
       't': '2026-12-05 09:30',
       'lat': 16.05,
       'lng': 108.2,
       'addr': '12 Lê Lợi, Hải Châu, Đà Nẵng',
     });
-    expect(repo.uploads.single.map((f) => f.name), [
-      'nhat-ky-1.jpg',
-      'clip.mp4',
-    ]);
+    expect(
+      [for (final u in repo.uploads) u.map((f) => f.name).join()],
+      ['nhat-ky-1.jpg', 'clip.mp4'],
+    );
+    expect(result?.photos, 4);
     expect(c.hasMedia, isFalse);
+  });
+
+  test(
+    'video lỗi giữa chừng: ảnh đã lưu, lần sau chỉ gửi video còn lại',
+    () async {
+      final repo = FakeContractorRepository();
+      final c = _controller(repo, projectId: 5)
+        ..addShot('a.jpg', _bytes, _at)
+        ..addVideo(UploadFile(name: 'v1.mp4', bytes: _bytes))
+        ..addVideo(UploadFile(name: 'v2.mp4', bytes: _bytes));
+      var calls = 0;
+      repo.onCall = (name) {
+        if (name.startsWith('addLog') && ++calls == 3) {
+          throw const ApiException('Mất mạng.');
+        }
+      };
+      expect(await c.upload(''), isNull);
+      expect(c.shots, isEmpty);
+      expect(c.videos.map((v) => v.name), ['v2.mp4']);
+      expect(c.error, contains('còn 1 video chưa gửi'));
+      repo.onCall = null;
+      final result = await c.upload('');
+      expect(result?.logId, 70);
+      expect(repo.calls.where((x) => x.startsWith('addLog')), [
+        'addLog 5 1',
+        'addLog 5 1 log 70',
+        'addLog 5 1 log 70',
+        'addLog 5 1 log 70',
+      ]);
+      expect(c.hasMedia, isFalse);
+    },
+  );
+
+  test('công trình ghi nhận: chỉ nhận thành dự án lúc gửi nhật ký', () async {
+    final repo = FakeContractorRepository();
+    final site = NtSite.fromJson(ntSiteJson());
+    final c = _controller(repo, site: site);
+    await c.load();
+    c.addShot('a.jpg', _bytes, _at);
+    expect(repo.calls.where((x) => x.startsWith('claimSite')), isEmpty);
+    expect(c.needsProject, isFalse);
+    expect(c.targetName, site.name);
+    final result = await c.upload('');
+    expect(result, isNotNull);
+    expect(repo.calls, containsAllInOrder(['claimSite 88', 'addLog 5 1']));
+    expect(c.projectId, 5);
+  });
+
+  test('chưa tải xong tên / logo thì khoá chụp, quá hạn thì mở', () async {
+    final gate = Completer<void>();
+    final repo = FakeContractorRepository()..gate = gate.future;
+    final c = ContractorCaptureController(
+      repository: repo,
+      location: const FakeLocationService(),
+      settings: FakeContractorSettingsStore(),
+      gallery: FakeGallerySaver(),
+      brandWait: const Duration(milliseconds: 20),
+    );
+    addTearDown(c.dispose);
+    expect(c.brandLoading, isTrue);
+    final loading = c.load();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(c.brandLoading, isFalse);
+    gate.complete();
+    await loading;
+    expect(c.brand, 'Hùng Phát');
+  });
+
+  test('tên chỉ là SĐT (cá nhân "Để sau") thì không in lên ảnh', () async {
+    final json = {
+      ...ntHomeJson(),
+      'profile': {...ntProfileJson(), 'brand': '', 'company': ''},
+    };
+    if (json['user'] case final Map<String, Object?> user) {
+      user['name'] = '0905000111';
+    }
+    final repo = FakeContractorRepository()..homeData = NtHome.fromJson(json);
+    final c = _controller(repo);
+    await c.load();
+    expect(c.brand, '');
+    expect(c.brandLoading, isFalse);
   });
 
   test('tải lỗi thì giữ ảnh, báo thử lại', () async {

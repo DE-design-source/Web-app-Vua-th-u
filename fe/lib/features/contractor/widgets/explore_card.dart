@@ -1,4 +1,5 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_format.dart';
@@ -56,7 +57,7 @@ class ExploreCard extends StatelessWidget {
             child: Row(
               spacing: AppSpace.s3,
               children: [
-                AccountInitials(initials(item.company)),
+                AccountInitials(companyInitials(item.company)),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +67,7 @@ class ExploreCard extends StatelessWidget {
                         children: [
                           Flexible(
                             child: AppText(
-                              item.company,
+                              displayCompanyName(item.company),
                               bold: true,
                               maxLines: 1,
                             ),

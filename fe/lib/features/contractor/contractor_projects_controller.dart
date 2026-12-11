@@ -86,10 +86,6 @@ class ContractorProjectsController extends ChangeNotifier {
     return portfolioMessage(company, _repo.webUrl(link.path));
   });
 
-  /// Nhận công trình Vua Thầu ghi nhận thành dự án; trả mã dự án để chụp nhật ký.
-  Future<int?> claimSite(int siteId) =>
-      _act(() async => (await _repo.claimSite(siteId)).id);
-
   Future<T?> _act<T>(Future<T> Function() job) async {
     if (busy) return null;
     busy = true;

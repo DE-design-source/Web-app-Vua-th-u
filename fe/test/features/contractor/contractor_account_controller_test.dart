@@ -87,7 +87,7 @@ void main() {
     expect(url, 'http://test/nt/9-abc');
     expect(
       controller.portfolioText('http://test/nt/9-abc'),
-      'Hồ sơ năng lực Công ty TNHH Xây dựng Hùng Phát: các công trình đã và '
+      'Hồ sơ năng lực Công Ty TNHH Xây Dựng Hùng Phát: các công trình đã và '
       'đang thi công, ảnh thực tế có giờ chụp + GPS.\nhttp://test/nt/9-abc',
     );
   });

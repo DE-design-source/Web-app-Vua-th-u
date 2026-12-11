@@ -14,8 +14,8 @@ import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chi tiết công trình Vua Thầu ghi nhận (CTV chụp, bảng hiệu ghi SĐT nhà thầu); nhận để chụp nhật ký.
-/// Chụp xong trả `true` (công trình đã thành dự án của nhà thầu).
+/// Chi tiết công trình Vua Thầu ghi nhận (CTV chụp, bảng hiệu ghi SĐT nhà thầu); chụp nhật ký cho công trình.
+/// Công trình chỉ thành dự án khi gửi nhật ký đầu tiên; gửi xong trả `true`.
 class ContractorSitePage extends StatefulWidget {
   const ContractorSitePage({
     super.key,
@@ -51,17 +51,10 @@ class _ContractorSitePageState extends State<ContractorSitePage> {
   }
 
   Future<void> _onShoot() async {
-    final project = await _controller.claim();
-    if (!mounted) return;
-    if (project == null) {
-      if (_controller.notice.isNotEmpty) {
-        showAppSnackBar(context, _controller.notice);
-      }
-      return;
-    }
     final shot = await Navigator.pushNamed<Object?>(
       context,
-      AppRoutes.ntCaptureFor(project.id),
+      AppRoutes.ntCaptureForSite(widget.site.id),
+      arguments: widget.site,
     );
     if (shot == true && mounted) Navigator.pop(context, true);
   }
@@ -104,8 +97,7 @@ class _ContractorSitePageState extends State<ContractorSitePage> {
           label: 'Chụp nhật ký hôm nay',
           icon: AppIcons.camera,
           variant: AppButtonVariant.accent,
-          loading: _controller.claiming,
-          onPressed: _controller.claiming ? null : _onShoot,
+          onPressed: _onShoot,
         ),
         body: _controller.loading
             ? const AppLoading()

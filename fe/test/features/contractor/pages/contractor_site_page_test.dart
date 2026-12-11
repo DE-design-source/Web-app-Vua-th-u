@@ -76,14 +76,15 @@ void main() {
     expect(find.text('Thông tin công trình'), findsOneWidget);
   });
 
-  testWidgets('chụp nhật ký: nhận công trình rồi mở máy ảnh, chụp xong '
+  testWidgets('chụp nhật ký: mở máy ảnh cho công trình (chưa nhận), gửi xong '
       'thì đóng trang', (tester) async {
     final routes = <String>[];
     await openProjectPage(tester, page, routes: routes, result: true);
     await tester.tap(find.text('Chụp nhật ký hôm nay'));
     await tester.pumpAndSettle();
-    expect(repo.calls, contains('claimSite 88'));
-    expect(routes, ['/nt/projects/5/capture']);
+    // chỉ nhận công trình thành dự án khi gửi nhật ký (ở màn chụp), không nhận lúc mở máy ảnh
+    expect(repo.calls, isNot(contains('claimSite 88')));
+    expect(routes, ['/nt/sites/88/capture']);
     expect(find.byType(ContractorSitePage), findsNothing);
   });
 
@@ -94,17 +95,8 @@ void main() {
     await openProjectPage(tester, page, routes: routes);
     await tester.tap(find.text('Chụp nhật ký hôm nay'));
     await tester.pumpAndSettle();
-    expect(routes, ['/nt/projects/5/capture']);
+    expect(routes, ['/nt/sites/88/capture']);
     expect(find.byType(ContractorSitePage), findsOneWidget);
-  });
-
-  testWidgets('nhận lỗi thì báo, không mở máy ảnh', (tester) async {
-    final routes = <String>[];
-    await openProjectPage(tester, page, routes: routes);
-    repo.nextError = const ApiException('Công trình đã có nhà thầu khác.');
-    await tester.tap(find.text('Chụp nhật ký hôm nay'));
-    await tester.pumpAndSettle();
-    expect(find.text('Công trình đã có nhà thầu khác.'), findsOneWidget);
-    expect(routes, isEmpty);
+    expect(repo.calls, isNot(contains('claimSite 88')));
   });
 }

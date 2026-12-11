@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -10,6 +11,20 @@ typedef NtClipboard = Future<void> Function(String text);
 Future<bool> openExternalUrl(Uri uri) async {
   try {
     return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on PlatformException {
+    return false;
+  }
+}
+
+/// Mở trang web của Vua Thầu (hồ sơ năng lực `/nt/...`) ngay trong app: bản web mở ở
+/// chính thẻ đang dùng (không bật thẻ mới), điện thoại mở trình duyệt nhúng trong app.
+Future<bool> openInAppUrl(Uri uri) async {
+  try {
+    return await launchUrl(
+      uri,
+      mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView,
+      webOnlyWindowName: '_self',
+    );
   } on PlatformException {
     return false;
   }

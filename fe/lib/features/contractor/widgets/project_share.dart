@@ -1,3 +1,4 @@
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,8 @@ Future<void> sharePortfolioText(BuildContext context, String text) async {
 }
 
 /// Lời nhắn kèm link hồ sơ năng lực `/nt/<mã>`.
-String portfolioMessage(String company, String url) =>
-    'Hồ sơ năng lực ${company.isNotEmpty ? company : 'của chúng tôi'}: '
-    'các công trình đã và đang thi công, ảnh thực tế có giờ chụp + GPS.\n$url';
+String portfolioMessage(String company, String url) {
+  final name = displayCompanyName(company);
+  return 'Hồ sơ năng lực ${name.isNotEmpty ? name : 'của chúng tôi'}: '
+      'các công trình đã và đang thi công, ảnh thực tế có giờ chụp + GPS.\n$url';
+}

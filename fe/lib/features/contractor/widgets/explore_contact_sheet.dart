@@ -1,3 +1,4 @@
+import 'package:buildmap/core/utils/company_name.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/widgets/account_icons.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
@@ -17,7 +18,7 @@ Future<ExploreContact?> showExploreContact(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AppSectionHeader('Liên hệ ${item.company}'),
+      AppSectionHeader('Liên hệ ${displayCompanyName(item.company)}'),
       AppListTile(
         leading: AccountIcons.call,
         title: 'Gọi điện',
