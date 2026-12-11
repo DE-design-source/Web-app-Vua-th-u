@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
-import 'package:buildmap/features/dossier/pages/customer_report_page.dart';
 import 'package:buildmap/features/dossier/widgets/capture_layout.dart';
 import 'package:buildmap/features/dossier/widgets/capture_photo.dart';
 import 'package:buildmap/features/dossier/widgets/capture_review.dart';
@@ -11,7 +10,6 @@ import 'package:buildmap/features/dossier/widgets/capture_web_rules.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
@@ -144,7 +142,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     if (!widget.controller.uploading) setState(() => _review = false);
   }
 
-  /// Tải lên; có ảnh lên hồ sơ thì bước cuối là báo cáo gửi chủ nhà (bỏ qua được).
+  /// Tải lên xong thì đóng màn chụp; khung ngoài mở Chi tiết hồ sơ.
   Future<void> _onUpload() async {
     final controller = widget.controller;
     final ensureSignedIn = widget.ensureSignedIn;
@@ -159,22 +157,6 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     final messages = controller.messages;
     if (messages.isNotEmpty) showAppSnackBar(context, messages.join('\n'));
     final id = controller.dossierId;
-    if (controller.photosSent && id != null) {
-      final repository = controller.repository;
-      await Navigator.push(
-        context,
-        CustomerReportPage.route(
-          dossierId: id,
-          load: () => repository.detail(id),
-          photo: (photo) => AppPhotoSource(
-            repository.photoUrl(photo, card: true),
-            repository.photoHeaders,
-          ),
-          uploaded: true,
-        ),
-      );
-      if (!mounted) return;
-    }
     Navigator.pop(context, id);
   }
 

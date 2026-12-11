@@ -204,7 +204,7 @@ void main() {
   });
 
   testWidgets(
-    'có ảnh: Xong mở màn xác nhận, Tải lên rồi sang báo cáo cho khách, Bỏ qua trả về mã hồ sơ',
+    'có ảnh: Xong mở màn xác nhận, Tải lên xong trả mã hồ sơ để mở Chi tiết hồ sơ',
     (tester) async {
       final repository = FakeDossierRepository();
       final results = <Object?>[];
@@ -225,18 +225,8 @@ void main() {
       expect(repository.calls, isEmpty);
       await tester.tap(find.text('Tải lên 2 ảnh'));
       await _settle(tester);
-      expect(repository.calls, ['create 2', 'detail']);
-      expect(find.text('Báo cáo cho khách hàng'), findsOneWidget);
-      expect(
-        find.text(
-          'Đã tải ảnh lên hồ sơ HS-00012\n'
-          'Gửi cập nhật cho chủ nhà qua Zalo, hoặc bấm Bỏ qua.',
-        ),
-        findsOneWidget,
-      );
-      expect(results, isEmpty);
-      await tester.tap(find.text('Bỏ qua'));
-      await _settle(tester);
+      expect(repository.calls.first, 'create 2');
+      expect(find.text('Báo cáo cho khách hàng'), findsNothing);
       expect(results, [12]);
     },
   );
@@ -320,9 +310,7 @@ void main() {
     controller.addPicked(_shots(2));
     await _settle(tester);
     await _upload(tester, 'Tải lên 2 ảnh');
-    expect(repository.calls, ['create 2', 'detail']);
-    await tester.tap(find.text('Bỏ qua'));
-    await _settle(tester);
+    expect(repository.calls, ['create 2']);
     expect(results, [12]);
   });
 

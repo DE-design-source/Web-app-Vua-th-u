@@ -1,3 +1,4 @@
+import 'package:buildmap/shared/ui/app_keyboard_done.dart';
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_router.dart';
 import 'package:buildmap/core/session/session_controller.dart';
@@ -46,5 +47,8 @@ class _BuildMapAppState extends State<BuildMapApp> {
     initialRoute: initialRoute,
     onGenerateInitialRoutes: (_) => buildInitialRoutes(widget.deps),
     onGenerateRoute: (settings) => buildRoute(widget.deps, settings),
+    // Ô số, số điện thoại: thanh "Xong" trên bàn phím số để đóng bàn phím.
+    builder: (context, child) =>
+        AppKeyboardDone(child: child ?? const SizedBox.shrink()),
   );
 }

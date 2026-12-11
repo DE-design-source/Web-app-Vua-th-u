@@ -56,7 +56,6 @@ class GuestSettingsSections extends StatelessWidget {
               leadingTone: AppTone.warning,
               title: 'Dấu thời gian & vị trí',
               subtitle: 'Ngày giờ, địa chỉ, tọa độ GPS',
-              trailing: const _Value('Luôn bật'),
               onTap: () => showAppSnackBar(
                 context,
                 'Ảnh chụp bằng camera Vua Thầu luôn in ngày giờ, địa chỉ '
