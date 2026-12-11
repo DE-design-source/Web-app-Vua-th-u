@@ -88,12 +88,6 @@ class NtCaptureTopBar extends StatelessWidget {
                   label: 'Đóng máy ảnh',
                   onPressed: close,
                 ),
-              if (onAccount case final open?)
-                AppCameraRoundButton(
-                  icon: AppIcons.account,
-                  label: 'Tài khoản và cài đặt',
-                  onPressed: camera.recording ? null : open,
-                ),
               if (camera.ready)
                 AppCameraRoundButton(
                   icon: flashIcon,
@@ -112,6 +106,12 @@ class NtCaptureTopBar extends StatelessWidget {
                 ),
               ),
               Flexible(flex: 2, child: AppCameraPill(count)),
+              if (onAccount case final open?)
+                AppCameraRoundButton(
+                  icon: AppIcons.account,
+                  label: 'Tài khoản và cài đặt',
+                  onPressed: camera.recording ? null : open,
+                ),
             ],
           ),
           if (_blocked)

@@ -75,12 +75,6 @@ class CaptureTopBar extends StatelessWidget {
                   label: 'Đóng',
                   onPressed: close,
                 ),
-              if (onAccount case final open?)
-                AppCameraRoundButton(
-                  icon: AppIcons.account,
-                  label: 'Tài khoản và cài đặt',
-                  onPressed: camera.recording ? null : open,
-                ),
               if (camera.ready)
                 AppCameraRoundButton(
                   icon: flashIcon,
@@ -105,6 +99,12 @@ class CaptureTopBar extends StatelessWidget {
                   background: controller.enough ? c.success : null,
                 ),
               ),
+              if (onAccount case final open?)
+                AppCameraRoundButton(
+                  icon: AppIcons.account,
+                  label: 'Tài khoản và cài đặt',
+                  onPressed: camera.recording ? null : open,
+                ),
             ],
           ),
           if (_blocked)
