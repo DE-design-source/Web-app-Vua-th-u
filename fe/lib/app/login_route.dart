@@ -24,6 +24,8 @@ class _LoginRouteState extends State<LoginRoute> {
     widget.deps.auth,
     widget.deps.session,
     role: widget.link?.role ?? widget.deps.session.lastRole,
+    // Nhập SĐT tay: luôn qua màn chọn vai trò (link web đã chọn sẵn thì vào luôn).
+    confirmRole: widget.link == null,
   );
   ModalRoute<Object?>? _route;
   bool _closed = false;

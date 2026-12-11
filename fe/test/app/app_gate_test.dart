@@ -72,6 +72,14 @@ Future<void> _tapContinue(WidgetTester tester) async {
   await tester.tap(find.text('Tiếp tục'));
 }
 
+/// Số đã có tài khoản: chọn vai trò ở bước 1 rồi mới vào app.
+Future<void> _pickRole(WidgetTester tester, String role) async {
+  await tester.tap(find.text(role));
+  await tester.pumpAndSettle();
+  await _tapContinue(tester);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _openLogin(WidgetTester tester) async {
   unawaited(_navigator(tester).pushNamed(AppRoutes.login));
   await tester.pumpAndSettle();
@@ -189,6 +197,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '0900000001');
     await _tapContinue(tester);
     await tester.pumpAndSettle();
+    await _pickRole(tester, 'Doanh nghiệp');
     expect(bodies, [
       {'phone': '0900000001', 'as': 'ctv'},
       {'phone': '0900000001', 'as': 'nhathau'},
@@ -220,6 +229,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '900000001');
     await _tapContinue(tester);
     await tester.pumpAndSettle();
+    await _pickRole(tester, 'Doanh nghiệp');
     expect(bodies, [
       {'phone': '0900000001', 'as': 'nhathau'},
     ]);
@@ -236,6 +246,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '0900000001');
     await _tapContinue(tester);
     await tester.pumpAndSettle();
+    await _pickRole(tester, 'Doanh nghiệp');
     expect(bodies, hasLength(2));
     expect(find.textContaining('Chuyển sang Nhà thầu'), findsNothing);
     expect(find.byType(LoginPage), findsNothing);

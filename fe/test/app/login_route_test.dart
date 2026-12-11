@@ -85,6 +85,8 @@ void main() {
     final deps = await _open(tester, server);
     await tester.enterText(find.byType(TextField), '0900000001');
     await _tap(tester, 'Tiếp tục');
+    await _tap(tester, 'Cá nhân');
+    await _tap(tester, 'Tiếp tục');
     expect(find.byType(LoginPage), findsNothing);
     expect(find.text('Mở đã về'), findsOneWidget);
     expect(deps.session.status, SessionStatus.signedIn);

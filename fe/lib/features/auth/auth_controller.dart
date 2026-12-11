@@ -8,7 +8,17 @@ import 'package:buildmap/features/auth/auth_repository.dart';
 import 'package:flutter/foundation.dart';
 
 class AuthController extends ChangeNotifier {
-  AuthController(this._repository, this._session, {this.role});
+  AuthController(
+    this._repository,
+    this._session, {
+    this.role,
+    this.confirmRole = false,
+  });
+
+  /// Số đã có tài khoản: chưa vào app ngay mà trả [PhoneRegistered] để
+  /// người dùng chọn vai trò trước (giống app cũ), rồi gọi [finishSignIn].
+  final bool confirmRole;
+  ({String token, String phone})? _pending;
 
   final AuthRepository _repository;
   final SessionController _session;
@@ -77,6 +87,10 @@ class AuthController extends ChangeNotifier {
       final result = await _repository.phone(phone, as: as);
       final session = result.session;
       if (session != null) {
+        if (confirmRole) {
+          _pending = (token: session.accessToken, phone: result.phone);
+          return PhoneRegistered(result.phone, as);
+        }
         await _session.signIn(session.accessToken, result.phone);
         return const PhoneSignedIn();
       }
@@ -102,6 +116,25 @@ class AuthController extends ChangeNotifier {
       // Kho bảo mật trên máy lỗi khi lưu phiên (PlatformException...).
       error = 'Không lưu được phiên đăng nhập trên máy này, thử lại nhé.';
       return const PhoneFailed();
+    }
+  }
+
+  /// Chọn vai trò khớp tài khoản xong: vào app bằng phiên đã lấy ở bước SĐT.
+  Future<bool> finishSignIn() async {
+    final pending = _pending;
+    if (pending == null || busy) return false;
+    busy = true;
+    _notify();
+    try {
+      await _session.signIn(pending.token, pending.phone);
+      _pending = null;
+      return true;
+    } on Exception {
+      error = 'Không lưu được phiên đăng nhập trên máy này, thử lại nhé.';
+      return false;
+    } finally {
+      busy = false;
+      _notify();
     }
   }
 

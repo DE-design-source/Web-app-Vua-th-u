@@ -45,6 +45,33 @@ final class PhoneSignedIn extends PhoneOutcome {
   const PhoneSignedIn();
 }
 
+/// SĐT đã có tài khoản [role]: chờ chọn vai trò rồi mới vào app.
+final class PhoneRegistered extends PhoneOutcome {
+  const PhoneRegistered(this.phone, this.role);
+
+  final String phone;
+  final UserRole role;
+}
+
+/// Màn chọn vai trò cho số đã có tài khoản: vai trò chọn phải khớp [role].
+class RoleAccount {
+  const RoleAccount({
+    required this.phone,
+    required this.role,
+    required this.signIn,
+  });
+
+  final String phone;
+  final UserRole role;
+
+  /// Vào app; false khi lỗi (câu báo ở màn đăng nhập).
+  final Future<bool> Function() signIn;
+
+  /// Nhà thầu: Doanh nghiệp. Cộng tác viên: Cá nhân hoặc Cộng tác viên.
+  bool matches(SignupRole picked) =>
+      (role == UserRole.nhathau) == (picked == SignupRole.business);
+}
+
 /// SĐT chưa có tài khoản với vai trò đã chọn.
 final class PhoneNotRegistered extends PhoneOutcome {
   const PhoneNotRegistered(this.phone, {this.ntPending = false});

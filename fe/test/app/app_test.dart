@@ -110,6 +110,9 @@ void main() {
     // Ô có sẵn "+84 ": gõ thiếu số 0 vẫn thành 0900000001.
     await tester.enterText(find.byType(TextField), '900000001');
     await _tapContinue(tester);
+    await tester.tap(find.text('Cộng tác viên'));
+    await tester.pumpAndSettle();
+    await _tapContinue(tester);
     expect(bodies, [
       {'phone': '0900000001', 'as': 'ctv'},
     ]);

@@ -1,5 +1,7 @@
 import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
+import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/pages/role_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,10 +82,51 @@ void main() {
     expect(pushed, ['${AppRoutes.register} 0912345678']);
   });
 
-  testWidgets('không hứa đổi vai trò trong Cài đặt', (tester) async {
+  testWidgets('nói rõ đổi được vai trò trong Cài đặt (có Chuyển vai trò)', (
+    tester,
+  ) async {
     await _open(tester);
-    expect(find.textContaining('Cài đặt'), findsNothing);
+    expect(find.textContaining('bất cứ lúc nào trong Cài đặt'), findsOneWidget);
   });
+
+  testWidgets(
+    'số đã có tài khoản: chọn sai vai trò thì nhắc, đúng thì vào app',
+    (tester) async {
+      var signedIn = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: RolePage(
+            phone: '0912345678',
+            account: RoleAccount(
+              phone: '0912345678',
+              role: UserRole.nhathau,
+              signIn: () async {
+                signedIn++;
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Cộng tác viên'));
+      await tester.pump();
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pump();
+      expect(signedIn, 0);
+      expect(
+        find.textContaining('đã có tài khoản Doanh nghiệp'),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Doanh nghiệp'));
+      await tester.pump();
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pumpAndSettle();
+      expect(signedIn, 1);
+    },
+  );
 
   testWidgets('không tràn ở 360 khi cỡ chữ 1.3', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;

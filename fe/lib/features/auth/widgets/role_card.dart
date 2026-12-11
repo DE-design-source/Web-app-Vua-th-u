@@ -34,7 +34,7 @@ class RolePicker extends StatelessWidget {
       RoleCard(
         icon: AppIcons.partner,
         title: 'Cộng tác viên',
-        subtitle: 'Tham gia hợp tác cùng Vua Thầu: chụp công trình, nhận tiền',
+        subtitle: 'Tham gia hợp tác cùng Vua Thầu',
         selected: selected == SignupRole.ctv,
         onTap: _tap(SignupRole.ctv),
         warm: true,

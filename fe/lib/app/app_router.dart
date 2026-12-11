@@ -15,6 +15,7 @@ import 'package:buildmap/features/account/account_controller.dart';
 import 'package:buildmap/features/account/pages/account_page.dart';
 import 'package:buildmap/features/account/pages/bank_page.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
+import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/login_link_model.dart';
 import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
 import 'package:buildmap/features/auth/pages/register_page.dart';
@@ -57,12 +58,14 @@ Widget _page(AppDeps deps, RouteSettings settings) {
       config: config,
       phone: settings.arguments is String ? settings.arguments! as String : '',
     ),
-    ['register-role'] => RolePage(
-      phone: switch (settings.arguments) {
-        final String phone => phone,
-        _ => '',
-      },
-    ),
+    ['register-role'] => switch (settings.arguments) {
+      final RoleAccount account => RolePage(
+        phone: account.phone,
+        account: account,
+      ),
+      final String phone => RolePage(phone: phone),
+      _ => const RolePage(phone: ''),
+    },
     ['register-contractor'] => RegisterContractorPage(
       controller: RegisterContractorController(
         deps.auth,

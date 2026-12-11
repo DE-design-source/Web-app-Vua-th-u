@@ -77,6 +77,18 @@ class _LoginPageState extends State<LoginPage> {
       withVietnamCode(_phone.text),
     );
     if (!mounted) return;
+    if (outcome case PhoneRegistered(:final phone, :final role)) {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.registerRole,
+        arguments: RoleAccount(
+          phone: phone,
+          role: role,
+          signIn: widget.controller.finishSignIn,
+        ),
+      );
+      return;
+    }
     if (outcome case PhoneNotRegistered(:final phone, ntPending: false)) {
       await Navigator.pushNamed(
         context,
