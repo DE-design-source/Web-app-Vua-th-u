@@ -5,6 +5,8 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
+export 'app_notice.dart' show showAppSnackBar;
+
 /// Tông của nhãn, hộp báo; khớp `tone` của máy chủ.
 enum AppStatusTone {
   draft,
@@ -201,10 +203,4 @@ class AppEmptyState extends StatelessWidget {
       child: content,
     );
   }
-}
-
-void showAppSnackBar(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
 }

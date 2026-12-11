@@ -142,6 +142,7 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
               const SizedBox(height: AppSpace.s5),
               AccountSettingsSections(
                 controller: controller,
+                session: widget.session,
                 onLogo: () => _onOpen(AppRoutes.ntLogo),
                 onShare: controller.isSharing ? null : _onSharePortfolio,
                 onFeedback: widget.onFeedback,

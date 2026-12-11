@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_logo_controller.dart';
-import 'package:buildmap/features/contractor/widgets/account_logo_preview.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
@@ -44,22 +43,6 @@ class AccountLogoCard extends StatelessWidget {
           Row(
             spacing: AppSpace.s3,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                child: ColoredBox(
-                  color: c.brand,
-                  child: SizedBox(
-                    width: AppSize.thumb,
-                    height: AppSize.control,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpace.s1),
-                      child: Center(
-                        child: AccountBrandMark(brand: shownBrand, logo: logo),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

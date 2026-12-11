@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/core/session/user_model.dart';
@@ -71,4 +74,62 @@ void main() {
       expect(store.token, isNull);
     },
   );
+
+  test('chuyển vai trò: đổi token, vai trò mới, không đăng xuất', () async {
+    final store = FakeSessionStore();
+    final server = FakeServer()..on('GET /me', _contractorMe);
+    final session = _session(server, store);
+    await session.signIn('tok', '0900000009');
+    server
+      ..routes['POST /auth/switch-role'] = (request) {
+        expect(jsonDecode(request.body), {'role': 'ctv'});
+        return (
+          200,
+          ok({
+            'access_token': 'tok2',
+            'message': 'Đã chuyển sang Cộng tác viên.',
+          }),
+        );
+      }
+      ..on('GET /me', {
+        ..._contractorMe,
+        'user': {
+          'id': 9,
+          'username': '0900000009',
+          'name': 'Công ty B',
+          'role': 'ctv',
+        },
+      });
+    final message = await session.switchRole(UserRole.ctv);
+    expect(message, 'Đã chuyển sang Cộng tác viên.');
+    expect(session.status, SessionStatus.signedIn);
+    expect(session.role, UserRole.ctv);
+    expect(store.token, 'tok2');
+    expect(store.role, 'ctv');
+  });
+
+  test('chuyển vai trò bị từ chối (409): giữ phiên và vai trò cũ', () async {
+    final store = FakeSessionStore();
+    final server = FakeServer()
+      ..on('GET /me', _contractorMe)
+      ..fail(
+        'POST /auth/switch-role',
+        409,
+        error('Còn hồ sơ CTV chưa xong, chưa chuyển được.'),
+      );
+    final session = _session(server, store);
+    await session.signIn('tok', '0900000009');
+    await expectLater(
+      session.switchRole(UserRole.ctv),
+      throwsA(
+        isA<ApiException>().having(
+          (e) => e.message,
+          'message',
+          'Còn hồ sơ CTV chưa xong, chưa chuyển được.',
+        ),
+      ),
+    );
+    expect(session.role, UserRole.nhathau);
+    expect(store.token, 'tok');
+  });
 }

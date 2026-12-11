@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 /// Icon thêm cho Tài khoản, Logo, Khám phá, Báo cáo của nhà thầu.
 abstract final class AccountIcons {
   static const IconData branding = Icons.branding_watermark_outlined;
+  static const IconData payment = Icons.credit_card_rounded;
+  static const IconData notifications = Icons.notifications_none_rounded;
+  static const IconData security = Icons.lock_outline_rounded;
   static const IconData share = Icons.ios_share;
   static const IconData grid = Icons.tag;
   static const IconData download = Icons.file_download_outlined;

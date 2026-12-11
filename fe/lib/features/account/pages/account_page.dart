@@ -12,6 +12,7 @@ import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
+import 'package:buildmap/shared/ui/app_role_switch_tile.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,6 +93,7 @@ class _AccountPageState extends State<AccountPage> {
             line,
             const AppSectionHeader('Tài khoản'),
             const SizedBox(height: AppSpace.s3),
+            AppRoleSwitchTile(session: widget.session, large: true),
             AppListTile(
               large: true,
               leading: AppIcons.delete,

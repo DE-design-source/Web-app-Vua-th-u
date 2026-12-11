@@ -100,6 +100,28 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Chuyển giữa CTV và nhà thầu trên cùng SĐT, không đăng xuất; trả câu báo để hiện.
+  Future<String> switchRole(UserRole target) async {
+    final result = await _repository.switchRole(target);
+    final old = _api.token;
+    _api.token = result.token;
+    try {
+      me = await _repository.me();
+      await _store.writeToken(result.token);
+    } on Exception {
+      _api.token = old;
+      rethrow;
+    }
+    final role = me?.user.role;
+    if (role != null && role != UserRole.other) {
+      await _store.writeRole(role.api);
+      lastRole = role;
+    }
+    notifyListeners();
+    if (result.message.isNotEmpty) return result.message;
+    return 'Đã chuyển sang tài khoản ${role == UserRole.nhathau ? 'Doanh nghiệp' : 'Cộng tác viên'}.';
+  }
+
   Future<void> refresh() async {
     me = await _repository.me();
     notifyListeners();

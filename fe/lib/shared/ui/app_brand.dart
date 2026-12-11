@@ -1,6 +1,22 @@
+import 'dart:typed_data';
+
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+
+/// Logo Vua Thầu Map (ô vàng), in bên trái dải chữ nhà thầu trên ảnh nhật ký.
+const String appMapLogoAsset = 'assets/images/logo_map.png';
+
+/// Đọc logo Vua Thầu Map; lỗi thì null (dải chữ dùng logo công ty hoặc tên).
+Future<Uint8List?> loadAppMapLogo() async {
+  try {
+    return (await rootBundle.load(appMapLogoAsset)).buffer.asUint8List();
+  } on Object {
+    // Không có tài sản hoặc chưa khởi động Flutter (test đơn vị): dùng logo công ty.
+    return null;
+  }
+}
 
 /// Logo VUA THẦU | MAP (chữ trắng, chỉ dùng trên nền xanh đậm).
 class AppLogo extends StatelessWidget {

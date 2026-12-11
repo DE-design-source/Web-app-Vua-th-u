@@ -15,11 +15,12 @@ class _Harness {
   final List<String> pushed = [];
   final List<Uri> opened = [];
   final List<String> copied = [];
+  final FakeServer server = signedInServer();
   late final SessionController session;
   int feedback = 0;
 
   Future<void> open(WidgetTester tester, {bool withFeedback = true}) async {
-    final api = signedInServer().client();
+    final api = server.client();
     session = SessionController(
       api: api,
       repository: SessionRepository(api),
@@ -210,5 +211,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Logo trên ảnh'), findsOneWidget);
     expect(find.byType(ContractorAccountPage), findsOneWidget);
+  });
+
+  testWidgets('nhóm Tài khoản: chuyển vai trò cùng SĐT, báo kết quả', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await h.open(tester);
+    h.server.on('POST /auth/switch-role', {
+      'access_token': 'tok2',
+      'message': 'Đã chuyển sang tài khoản Doanh nghiệp.',
+    });
+    final row = find.text('Chuyển sang vai trò Doanh nghiệp');
+    await tester.scrollUntilVisible(row, 200);
+    expect(
+      find.text('Dùng cùng số điện thoại, không cần đăng xuất'),
+      findsOneWidget,
+    );
+    expect(find.text('Thanh toán & tài khoản ngân hàng'), findsOneWidget);
+
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(h.server.calls, contains('POST /auth/switch-role'));
+    expect(find.text('Đã chuyển sang tài khoản Doanh nghiệp.'), findsOneWidget);
+    expect(h.session.status, SessionStatus.signedIn);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 }

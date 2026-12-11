@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppIcons {
+  static const IconData switchRole = Icons.swap_horiz_rounded;
+  static const IconData notice = Icons.notifications_none_rounded;
   static const IconData dossier = Icons.home_work_outlined;
   static const IconData dossierActive = Icons.home_work;
   static const IconData map = Icons.map_outlined;

@@ -95,7 +95,7 @@ class _NtCaptureStampState extends State<NtCaptureStamp> {
           final logo? => Image.memory(
             logo,
             height: AppSize.iconLg,
-            semanticLabel: 'Logo công ty',
+            semanticLabel: 'Logo Vua Thầu Map',
           ),
           null when brand.isNotEmpty => AppCameraBrandName(brand),
           null => null,

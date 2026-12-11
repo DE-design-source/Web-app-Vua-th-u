@@ -8,6 +8,7 @@ import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_gallery_backup.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
+import 'package:buildmap/shared/ui/app_brand.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:flutter/foundation.dart';
 
@@ -89,11 +90,13 @@ class ContractorCaptureController extends ChangeNotifier {
         }
       }
       _notify();
-      if (profile.hasLogo) {
+      // Dải chữ trên ảnh luôn in logo Vua Thầu Map; thiếu file mới dùng logo công ty.
+      logo = await loadAppMapLogo();
+      if (logo == null && profile.hasLogo) {
         final bytes = await _repository.logoBytes();
         logo = bytes.isEmpty ? null : bytes;
-        _notify();
       }
+      _notify();
     } on ApiException {
       _notify();
     }
