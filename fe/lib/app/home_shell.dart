@@ -174,7 +174,7 @@ class _HomeShellState extends State<HomeShell> {
         centerIcon: AppIcons.camera,
         onCenter: () => unawaited(_onCapture()),
         tabs: me == null
-            ? guestTabs(deps: widget.deps, onLogin: _onLogin, map: map)
+            ? guestTabs(deps: widget.deps, map: map)
             : [
                 ctvNavTabs[0].withPage(
                   DossierListPage(

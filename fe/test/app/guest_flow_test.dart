@@ -1,6 +1,7 @@
 import 'package:buildmap/app/app.dart';
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/home_shell.dart';
+import 'package:buildmap/features/auth/pages/guest_settings_page.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +43,13 @@ Future<void> _openApp(WidgetTester tester, FakeServer server) async {
   await tester.pumpAndSettle();
 }
 
+/// Cài đặt hồ sơ có vòng chờ đọc cài đặt máy ảnh: bơm vài khung thay vì chờ yên.
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   testWidgets(
     'khách: 4 tab như thiết kế, Trang chủ là danh sách công khai, mở trang đăng nhập',
@@ -56,16 +64,15 @@ void main() {
       expect(find.text('0 công trình, mới chụp trước'), findsOneWidget);
       expect(server.calls, contains('GET /public/map'));
 
-      await tester.tap(find.byTooltip('Đăng nhập'));
-      await tester.pumpAndSettle();
-      expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Bạn là'), findsNothing);
+      // Nút người khi chưa đăng nhập: mở Cài đặt hồ sơ (mời đăng nhập ở đó).
+      await tester.tap(find.byTooltip('Tài khoản và cài đặt'));
+      await _frames(tester);
+      expect(find.byType(GuestSettingsPage), findsOneWidget);
+      expect(find.byType(LoginPage), findsNothing);
 
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(LoginPage), findsNothing);
+      await _frames(tester);
+      expect(find.text('Cài đặt hồ sơ'), findsNothing);
       expect(find.byType(HomeShell), findsOneWidget);
       expect(
         server.calls.where((c) => c.contains('/ctv/') || c.contains('/houses')),
@@ -74,22 +81,22 @@ void main() {
     },
   );
 
-  testWidgets('khách: tab Bản đồ lấy dữ liệu công khai, có nút Đăng nhập', (
-    tester,
-  ) async {
-    final server = _guestServer();
-    await _openApp(tester, server);
+  testWidgets(
+    'khách: tab Bản đồ lấy dữ liệu công khai, nút người mở Cài đặt hồ sơ',
+    (tester) async {
+      final server = _guestServer();
+      await _openApp(tester, server);
 
-    await tester.tap(find.text('Bản đồ').last);
-    await tester.pumpAndSettle();
-    expect(server.calls, contains('GET /public/map'));
-    expect(server.calls, isNot(contains('GET /ctv/map')));
-    expect(find.byTooltip('Đăng nhập'), findsOneWidget);
-    expect(find.byTooltip('Thu nhập'), findsNothing);
+      await tester.tap(find.text('Bản đồ').last);
+      await tester.pumpAndSettle();
+      expect(server.calls, contains('GET /public/map'));
+      expect(server.calls, isNot(contains('GET /ctv/map')));
+      expect(find.byTooltip('Tài khoản và cài đặt'), findsOneWidget);
+      expect(find.byTooltip('Thu nhập'), findsNothing);
 
-    await tester.tap(find.byTooltip('Đăng nhập'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
-  });
+      await tester.tap(find.byTooltip('Tài khoản và cài đặt'));
+      await _frames(tester);
+      expect(find.byType(GuestSettingsPage), findsOneWidget);
+    },
+  );
 }

@@ -110,26 +110,27 @@ void main() {
     expect(_count(tester, 'Chưa quá 30 ngày'), 2);
     expect(_count(tester, 'Cần cập nhật'), 1);
     expect(find.byTooltip('Thu nhập'), findsOneWidget);
-    expect(find.byTooltip('Đăng nhập'), findsNothing);
+    expect(find.byTooltip('Tài khoản và cài đặt'), findsNothing);
   });
 
-  testWidgets('khách: bản đồ công khai, nút Đăng nhập thay Thu nhập', (
-    tester,
-  ) async {
-    final repository = FakeSiteRepository(sampleSites);
-    await _open(tester, repository, guest: true);
+  testWidgets(
+    'khách: bản đồ công khai, nút người (Cài đặt hồ sơ) thay Thu nhập',
+    (tester) async {
+      final repository = FakeSiteRepository(sampleSites);
+      await _open(tester, repository, guest: true);
 
-    expect((repository.publicCalls, repository.calls), (1, 0));
-    expect(find.text('Công trình đã có người chụp'), findsOneWidget);
-    expect(find.byTooltip('Đăng nhập'), findsOneWidget);
-    expect(find.byTooltip('Thu nhập'), findsNothing);
-    expect(find.byTooltip('Tài khoản'), findsNothing);
-    expect(find.text('Tìm địa chỉ, công ty, nhà thầu…'), findsNothing);
-    expect(find.widgetWithText(AppFilterChip, 'Của bạn'), findsNothing);
-    expect(_count(tester, 'Tất cả'), 2);
-    expect(_count(tester, 'Chưa quá 30 ngày'), 1);
-    expect(_count(tester, 'Cần cập nhật'), 1);
-  });
+      expect((repository.publicCalls, repository.calls), (1, 0));
+      expect(find.text('Công trình đã có người chụp'), findsOneWidget);
+      expect(find.byTooltip('Tài khoản và cài đặt'), findsOneWidget);
+      expect(find.byTooltip('Thu nhập'), findsNothing);
+      expect(find.byTooltip('Tài khoản'), findsNothing);
+      expect(find.text('Tìm địa chỉ, công ty, nhà thầu…'), findsNothing);
+      expect(find.widgetWithText(AppFilterChip, 'Của bạn'), findsNothing);
+      expect(_count(tester, 'Tất cả'), 2);
+      expect(_count(tester, 'Chưa quá 30 ngày'), 1);
+      expect(_count(tester, 'Cần cập nhật'), 1);
+    },
+  );
 
   testWidgets('khách: bấm ghim công trình mở chi tiết công khai', (
     tester,

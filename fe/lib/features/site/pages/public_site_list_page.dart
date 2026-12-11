@@ -17,7 +17,7 @@ class PublicSiteListPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onOpen,
-    required this.onLogin,
+    required this.onAccount,
     this.now = _clock,
   });
 
@@ -25,7 +25,9 @@ class PublicSiteListPage extends StatefulWidget {
 
   /// Mở chi tiết công trình công khai theo mã.
   final ValueChanged<int> onOpen;
-  final VoidCallback onLogin;
+
+  /// Nút người: Cài đặt hồ sơ của khách (mời đăng nhập ở đó).
+  final VoidCallback onAccount;
   final DateTime Function() now;
 
   static DateTime _clock() => DateTime.now().toUtc();
@@ -62,8 +64,8 @@ class _PublicSiteListPageState extends State<PublicSiteListPage> {
         actions: [
           AppIconButton(
             icon: AppIcons.account,
-            label: 'Đăng nhập',
-            onPressed: widget.onLogin,
+            label: 'Tài khoản và cài đặt',
+            onPressed: widget.onAccount,
           ),
         ],
         body: controller.loading

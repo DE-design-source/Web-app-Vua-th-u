@@ -25,7 +25,7 @@ Future<_Opened> _open(WidgetTester tester, {int failures = 0}) async {
       home: PublicSiteListPage(
         controller: PublicSiteListController(repo),
         onOpen: opened.add,
-        onLogin: () => events.add('login'),
+        onAccount: () => events.add('account'),
         now: () => DateTime.utc(2026, 12, 9, 5),
       ),
     ),
@@ -51,8 +51,8 @@ void main() {
     await tester.tap(find.text('44E Võ Thị Sáu'));
     expect(opened, [41]);
 
-    await tester.tap(find.byTooltip('Đăng nhập'));
-    expect(events, ['login']);
+    await tester.tap(find.byTooltip('Tài khoản và cài đặt'));
+    expect(events, ['account']);
   });
 
   testWidgets('lỗi mạng: báo lỗi, thử lại thì có danh sách', (tester) async {

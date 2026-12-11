@@ -3,7 +3,7 @@ import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Nút trên thanh tiêu đề bản đồ: Thu nhập, Tài khoản; chưa đăng nhập thì chỉ Đăng nhập.
+/// Nút trên thanh tiêu đề bản đồ: Thu nhập, Tài khoản; chưa đăng nhập thì chỉ nút người mở Cài đặt hồ sơ.
 class SiteMapActions extends StatelessWidget {
   const SiteMapActions({super.key, required this.guest});
 
@@ -20,8 +20,8 @@ class SiteMapActions extends StatelessWidget {
         ? [
             AppIconButton(
               icon: AppIcons.account,
-              label: 'Đăng nhập',
-              onPressed: () => _onRoute(context, AppRoutes.login),
+              label: 'Tài khoản và cài đặt',
+              onPressed: () => _onRoute(context, AppRoutes.guestSettings),
             ),
           ]
         : [

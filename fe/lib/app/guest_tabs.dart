@@ -18,12 +18,8 @@ const Set<int> guestLockedTabs = {1, 2};
 
 /// 4 tab của khách giống app cũ: Trang chủ (công trình CTV đã chụp) và Bản đồ xem tự do;
 /// Dự án, Khám phá cần đăng nhập (xem [guestLockedTabs], không bao giờ hiện trang).
-List<AppTab> guestTabs({
-  required AppDeps deps,
-  required VoidCallback onLogin,
-  required Widget map,
-}) => [
-  mainNavTabs[0].withPage(GuestHomeTab(deps: deps, onLogin: onLogin)),
+List<AppTab> guestTabs({required AppDeps deps, required Widget map}) => [
+  mainNavTabs[0].withPage(GuestHomeTab(deps: deps)),
   mainNavTabs[1].withPage(const SizedBox.shrink()),
   mainNavTabs[2].withPage(const SizedBox.shrink()),
   mainNavTabs[3].withPage(map),
@@ -40,10 +36,9 @@ Future<void> showGuestLocked(BuildContext context, VoidCallback onLogin) async {
 
 /// Trang chủ của khách; giữ controller qua các lần khung dựng lại.
 class GuestHomeTab extends StatefulWidget {
-  const GuestHomeTab({super.key, required this.deps, required this.onLogin});
+  const GuestHomeTab({super.key, required this.deps});
 
   final AppDeps deps;
-  final VoidCallback onLogin;
 
   @override
   State<GuestHomeTab> createState() => _GuestHomeTabState();
@@ -57,7 +52,8 @@ class _GuestHomeTabState extends State<GuestHomeTab> {
   @override
   Widget build(BuildContext context) => PublicSiteListPage(
     controller: _controller,
-    onLogin: widget.onLogin,
+    onAccount: () =>
+        unawaited(Navigator.pushNamed(context, AppRoutes.guestSettings)),
     onOpen: (id) =>
         unawaited(Navigator.pushNamed(context, AppRoutes.publicSite(id))),
   );

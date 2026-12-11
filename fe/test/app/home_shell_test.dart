@@ -122,9 +122,9 @@ void main() {
       expect(find.text('Hồ sơ'), findsNothing);
       expect(find.text('0 công trình, mới chụp trước'), findsOneWidget);
       expect(server.calls, contains('GET /public/map'));
-      await tester.tap(find.byTooltip('Đăng nhập'));
+      await tester.tap(find.byTooltip('Tài khoản và cài đặt'));
       await tester.pumpAndSettle();
-      expect(pushed.last, AppRoutes.login);
+      expect(pushed.last, AppRoutes.guestSettings);
       expect(server.calls.where((c) => c.startsWith('GET /ctv')), isEmpty);
       expect(server.calls.where((c) => c.startsWith('GET /houses')), isEmpty);
       expect(server.calls, isNot(contains('GET /feedback/ask')));
