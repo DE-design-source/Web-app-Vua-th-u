@@ -4,9 +4,11 @@ import 'package:buildmap/core/config/env.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/features/contractor/contractor_explore_controller.dart';
+import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
+import 'package:buildmap/features/contractor/pages/contractor_owner_report_page.dart';
 import 'package:buildmap/features/contractor/widgets/explore_map.dart';
 import 'package:buildmap/features/contractor/widgets/explore_panel.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
@@ -103,6 +105,20 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
     await _controller.loadMap();
   }
 
+  void _onPortfolio(NtExploreItem item) => unawaited(
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ContractorOwnerReportPage(
+          repo: widget.repo,
+          portfolio: item.portfolio,
+          project: item.project,
+          open: widget.open,
+        ),
+      ),
+    ),
+  );
+
   void _onOpen(Uri uri, String failure) => unawaited(_open(uri, failure));
 
   Future<void> _open(Uri uri, String failure) async {
@@ -117,16 +133,18 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
       final controller = _controller;
       return AppPage(
         title: widget.initialMap ? 'Bản đồ' : 'Khám phá',
-        subtitle: widget.initialMap
-            ? 'Dự án của bạn trên bản đồ'
-            : 'Hoạt động gần bạn',
+        subtitle: !widget.initialMap
+            ? 'Hoạt động gần bạn'
+            : controller.mapLoaded
+            ? '${controller.located.length} dự án có vị trí GPS'
+            : 'Các dự án của bạn',
         showLogo: true,
         // Thiết kế "App - Khám phá": ô tìm nằm trong dải xanh đầu trang.
         header: controller.showMap
             ? null
             : AppMapSearchBar(
                 controller: _query,
-                hint: 'Tìm thợ hồ, điện nước, sơn…',
+                hint: 'Tìm nhà thầu, dự án, khu vực…',
                 onSearch: controller.submit,
                 onBrand: true,
               ),
@@ -137,6 +155,7 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
               controller: controller,
               repo: widget.repo,
               onOpen: _onOpen,
+              onPortfolio: _onPortfolio,
               showMapLink: !widget.guest,
             ),
             if (controller.showMap || controller.mapLoaded)

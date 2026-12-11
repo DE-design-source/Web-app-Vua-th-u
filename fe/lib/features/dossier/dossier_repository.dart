@@ -10,6 +10,9 @@ import 'package:buildmap/features/dossier/shot_model.dart';
 abstract interface class DossierRepository {
   Future<DossierHomeModel> home(String tab);
   Future<DossierDetailModel> detail(int id);
+
+  /// `GET /houses/{id}/state`: true khi AI còn đang đọc ảnh (hỏi nhẹ, không tải cả hồ sơ).
+  Future<bool> aiReading(int id);
   Future<DossierDetailModel> save(int id, DossierFields fields);
   Future<DossierDetailModel> submit(int id, DossierFields fields);
   Future<UploadResultModel> create(List<ShotModel> shots);
@@ -44,6 +47,10 @@ class ApiDossierRepository implements DossierRepository {
   @override
   Future<DossierDetailModel> detail(int id) async =>
       DossierDetailModel.fromJson((await _api.get('/houses/$id')).map);
+
+  @override
+  Future<bool> aiReading(int id) async =>
+      (await _api.get('/houses/$id/state')).map['ai_state'] == 'dang_doc';
 
   @override
   Future<DossierDetailModel> save(int id, DossierFields fields) async {

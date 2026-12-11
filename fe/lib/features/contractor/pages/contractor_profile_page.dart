@@ -115,7 +115,6 @@ class _ContractorProfilePageState extends State<ContractorProfilePage> {
         dirty: _dirty && !controller.isSaving,
         child: AppPage(
           title: 'Hồ sơ công ty',
-          subtitle: 'In trên ảnh và hồ sơ năng lực',
           bottom: loaded
               ? AppButton(
                   label: 'Lưu hồ sơ công ty',
@@ -141,6 +140,7 @@ class _ContractorProfilePageState extends State<ContractorProfilePage> {
                       label: 'Tên công ty',
                       controller: _company,
                       placeholder: 'Công ty TNHH Xây dựng ...',
+                      hint: 'In trên ảnh nhật ký và hồ sơ năng lực.',
                     ),
                     const SizedBox(height: AppSpace.s4),
                     AppTextField(

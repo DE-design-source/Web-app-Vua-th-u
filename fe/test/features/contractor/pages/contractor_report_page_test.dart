@@ -56,14 +56,14 @@ void main() {
     expect(find.text('HÙNG PHÁT · NHẬT KÝ THI CÔNG'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu · 04/12'), findsOneWidget);
     expect(find.text('1 ảnh · 1 video'), findsOneWidget);
-    expect(find.text('Xác minh GPS & giờ chụp'), findsOneWidget);
+    expect(find.text('✓ Xác minh GPS & giờ chụp'), findsOneWidget);
     expect(find.text('test/bc/70-abc'), findsOneWidget);
     expect(find.text('Tên chủ nhà'), findsOneWidget);
     expect(
       find.textContaining('Chào anh chị, hôm nay đội thi công'),
       findsOneWidget,
     );
-    expect(find.text('Gửi khách hàng'), findsOneWidget);
+    expect(find.text('Chia sẻ'), findsOneWidget);
     expect(find.text('Bỏ qua'), findsOneWidget);
   });
 
@@ -91,7 +91,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Chào Anh Hưng, hôm nay'), findsOneWidget);
     await tester.enterText(_field('SĐT Zalo của chủ nhà'), '0912 345 678');
-    await tester.tap(find.text('Gửi khách hàng'));
+    await tester.tap(find.text('Chia sẻ'));
     await tester.pumpAndSettle();
 
     expect(h.copied.single, endsWith('\nhttp://test/bc/70-abc'));
@@ -107,7 +107,7 @@ void main() {
     await h.open(tester);
 
     await tester.enterText(_field('SĐT Zalo của chủ nhà'), '123');
-    await tester.tap(find.text('Gửi khách hàng'));
+    await tester.tap(find.text('Chia sẻ'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('SĐT chưa đúng'), findsOneWidget);

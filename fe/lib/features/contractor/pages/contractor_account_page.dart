@@ -162,8 +162,11 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
                 onPressed: controller.isDeleting ? null : _onDelete,
               ),
               const SizedBox(height: AppSpace.s4),
-              const AppText(
-                'Vua Thầu Map · phiên bản ${Env.appVersion}',
+              AppText(
+                [
+                  'Vua Thầu Map · phiên bản ${Env.appVersion}',
+                  ?widget.session.me?.user.phone,
+                ].where((s) => s.isNotEmpty).join(' · '),
                 size: AppTextSize.caption,
                 tone: AppTone.subtle,
                 align: TextAlign.center,

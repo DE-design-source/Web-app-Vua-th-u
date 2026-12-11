@@ -47,6 +47,53 @@ void main() {
     expect(detail.videos.single.url, '/api/v1/videos/5?e=1&s=x');
   });
 
+  test('hỏi nhẹ AI: GET /houses/{id}/state', () async {
+    final server = signedInServer()
+      ..on('GET /houses/12/state', {'ai_state': 'dang_doc', 'status': 'nhap'});
+    final repository = ApiDossierRepository(server.client());
+    expect(await repository.aiReading(12), isTrue);
+    server.on('GET /houses/12/state', {'ai_state': '', 'status': 'nhap'});
+    expect(await repository.aiReading(12), isFalse);
+  });
+
+  test('chi tiết: ảnh lỗi, ô sai, tỉnh, toạ độ, giờ AI đọc', () async {
+    final json = detailJson();
+    final house = {...json['house']! as Map<String, Object?>};
+    final photo = {...(json['photos']! as List).first as Map<String, Object?>};
+    final server = signedInServer()
+      ..on('GET /houses/12', {
+        ...json,
+        'house': {
+          ...house,
+          'province_name': 'TP. Đà Nẵng',
+          'lat': 16.05,
+          'lng': 108.2,
+          'ai_state': 'loi',
+        },
+        'photos': [
+          {...photo, 'exif_time': '', 'ai_time': '2026-12-01 10:30'},
+        ],
+        'issues': [
+          {
+            'index': 1,
+            'problems': ['Ảnh mờ'],
+          },
+        ],
+        'bad_fields': ['contractor_phone'],
+      });
+    final detail = await ApiDossierRepository(server.client()).detail(12);
+    expect(detail.provinceName, 'TP. Đà Nẵng');
+    expect(
+      detail.mapUrl,
+      'https://www.google.com/maps/search/?api=1&query=16.05,108.2',
+    );
+    expect(detail.aiFailed, isTrue);
+    expect(detail.photos.single.takenAt, DateTime.utc(2026, 12, 1, 3, 30));
+    expect(detail.issues.single.problems, ['Ảnh mờ']);
+    expect(detail.badFields, {'contractorPhone'});
+    expect(detail.clean, isFalse);
+  });
+
   test('lưu nháp: PUT kèm submit false rồi tải lại chi tiết', () async {
     final server = signedInServer();
     Map<String, dynamic>? body;

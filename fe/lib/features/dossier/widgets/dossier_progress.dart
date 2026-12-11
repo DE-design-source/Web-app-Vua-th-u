@@ -24,7 +24,7 @@ class DossierSteps extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s3,
       children: [
-        const AppSectionHeader('Tiến trình duyệt', small: true),
+        const AppSectionHeader('TIẾN TRÌNH DUYỆT', small: true),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,18 +85,22 @@ class DossierLogs extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpace.s3,
           children: [
-            for (final log in logs)
+            for (final log in logs.reversed)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText(log.action, strong: true),
                   AppText(
-                    '${log.actor} · ${formatDateTime(log.at)}',
+                    formatDateTime(log.at),
                     size: AppTextSize.caption,
                     tone: AppTone.muted,
                   ),
+                  AppText('${log.action} · ${log.actor}'),
                   if (log.note.isNotEmpty)
-                    AppText(log.note, size: AppTextSize.small),
+                    AppText(
+                      log.note,
+                      size: AppTextSize.small,
+                      tone: AppTone.muted,
+                    ),
                 ],
               ),
           ],

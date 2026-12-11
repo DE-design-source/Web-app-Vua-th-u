@@ -1,18 +1,19 @@
 import 'dart:async';
 
 import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
+import 'package:buildmap/features/contractor/contractor_photo_download.dart';
 import 'package:buildmap/features/contractor/contractor_project_controller.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/log_item.dart';
-import 'package:buildmap/features/contractor/widgets/log_viewer.dart';
-import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/project_detail_bar.dart';
 import 'package:buildmap/features/contractor/widgets/project_detail_body.dart';
 import 'package:buildmap/features/contractor/widgets/project_icons.dart';
+import 'package:buildmap/features/contractor/widgets/project_log_viewer.dart';
 import 'package:buildmap/features/contractor/widgets/project_menu.dart';
 import 'package:buildmap/shared/layout/app_cover_page.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
@@ -28,10 +29,14 @@ class ContractorProjectPage extends StatefulWidget {
     super.key,
     required this.repo,
     required this.id,
+    this.gallery = const DeviceGallerySaver(),
   });
 
   final ContractorRepository repo;
   final int id;
+
+  /// Thư viện ảnh cho "Tải ảnh về máy".
+  final GallerySaver gallery;
 
   @override
   State<ContractorProjectPage> createState() => _ContractorProjectPageState();
@@ -40,6 +45,10 @@ class ContractorProjectPage extends StatefulWidget {
 class _ContractorProjectPageState extends State<ContractorProjectPage> {
   late final ContractorProjectController _controller =
       ContractorProjectController(widget.repo, widget.id);
+  late final NtPhotoDownload _download = NtPhotoDownload(
+    widget.repo,
+    widget.gallery,
+  );
   String _shownLoadError = '';
 
   @override
@@ -159,30 +168,16 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
     if (!opened && mounted) showAppSnackBar(context, 'Không mở được video.');
   }
 
-  void _onOpen(List<NtMedia> media, int start, NtLog? log) {
-    final name = _controller.detail?.project.name ?? '';
-    final takenAt = log?.takenAt;
-    unawaited(
-      showLogViewer(
-        context,
-        photos: [for (final m in media) _controller.photo(m.id, small: false)],
-        thumbs: [for (final m in media) _controller.photo(m.id)],
-        start: start,
-        subtitle: [
-          name,
-          if (takenAt != null) logDay(takenAt),
-        ].where((x) => x.isNotEmpty).join(' · '),
-        info: switch (log) {
-          final l? => LogViewerInfo(
-            gps: l.hasGps,
-            when: ntReviewClock(l.takenAt),
-            place: l.address,
-          ),
-          null => null,
-        },
-      ),
-    );
-  }
+  void _onOpen(List<NtMedia> media, int start, NtLog? log) => unawaited(
+    showProjectLogViewer(
+      context,
+      controller: _controller,
+      download: _download,
+      media: media,
+      start: start,
+      log: log,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

@@ -1,6 +1,7 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/auth/guest_settings_controller.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
@@ -16,6 +17,9 @@ abstract final class _Icons {
   static const IconData language = Icons.language;
   static const IconData support = Icons.help_outline;
 }
+
+/// Mục chưa làm (giống app cũ).
+const String _soon = 'Sắp có';
 
 /// Các mục Cài đặt của khách theo thiết kế: Ảnh & thương hiệu, Tài khoản, Khác.
 /// Việc cần tài khoản (logo, thông báo, bảo mật, góp ý) gọi [onNeedAccount].
@@ -47,19 +51,25 @@ class GuestSettingsSections extends StatelessWidget {
               onTap: onNeedAccount,
             ),
             const Divider(height: 1),
-            const AppListTile(
+            AppListTile(
               leading: _Icons.stamp,
               leadingTone: AppTone.warning,
               title: 'Dấu thời gian & vị trí',
               subtitle: 'Ngày giờ, địa chỉ, tọa độ GPS',
-              trailing: _Value('Luôn bật'),
+              trailing: const _Value('Luôn bật'),
+              onTap: () => showAppSnackBar(
+                context,
+                'Ảnh chụp bằng camera Vua Thầu luôn in ngày giờ, địa chỉ '
+                'và toạ độ GPS.',
+              ),
             ),
             const Divider(height: 1),
-            const AppListTile(
+            AppListTile(
               leading: AppIcons.camera,
               leadingTone: AppTone.info,
               title: 'Chất lượng ảnh',
-              trailing: _Value('Cao'),
+              trailing: const _Value('Cao'),
+              onTap: () => showAppSnackBar(context, _soon),
             ),
             const Divider(height: 1),
             _SwitchTile(
@@ -108,11 +118,12 @@ class GuestSettingsSections extends StatelessWidget {
       AppCard(
         child: Column(
           children: [
-            const AppListTile(
+            AppListTile(
               leading: _Icons.language,
               leadingTone: AppTone.muted,
               title: 'Ngôn ngữ',
-              trailing: _Value('Tiếng Việt'),
+              trailing: const _Value('Tiếng Việt'),
+              onTap: () => showAppSnackBar(context, _soon),
             ),
             const Divider(height: 1),
             AppListTile(

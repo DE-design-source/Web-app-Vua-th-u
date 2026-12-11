@@ -5,7 +5,6 @@ import 'package:buildmap/features/contractor/widgets/account_icons.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
@@ -104,9 +103,8 @@ class AccountReportPreview extends StatelessWidget {
                     ),
                     if (r.gps)
                       const AppPill(
-                        'Xác minh GPS & giờ chụp',
+                        '✓ Xác minh GPS & giờ chụp',
                         tone: AppStatusTone.ok,
-                        icon: AppIcons.done,
                       ),
                   ],
                 ),

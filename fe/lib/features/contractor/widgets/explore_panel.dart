@@ -1,5 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_explore_controller.dart';
+import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/explore_feed.dart';
@@ -15,12 +16,14 @@ class ExplorePanel extends StatelessWidget {
     required this.controller,
     required this.repo,
     required this.onOpen,
+    required this.onPortfolio,
     this.showMapLink = true,
   });
 
   final ContractorExploreController controller;
   final ContractorRepository repo;
   final ExploreOpen onOpen;
+  final ValueChanged<NtExploreItem> onPortfolio;
 
   /// "Xem bản đồ" dự án của tôi; khách không có.
   final bool showMapLink;
@@ -63,7 +66,13 @@ class ExplorePanel extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Expanded(child: AppSectionHeader('Đang hoạt động gần bạn')),
+            Expanded(
+              child: AppSectionHeader(
+                controller.filter == 'near' || controller.position != null
+                    ? 'Đang hoạt động gần bạn'
+                    : 'Hoạt động mới nhất',
+              ),
+            ),
             if (showMapLink)
               AppLinkButton(
                 label: 'Xem bản đồ',
@@ -73,7 +82,12 @@ class ExplorePanel extends StatelessWidget {
         ),
       ),
       Expanded(
-        child: ExploreFeed(controller: controller, repo: repo, onOpen: onOpen),
+        child: ExploreFeed(
+          controller: controller,
+          repo: repo,
+          onOpen: onOpen,
+          onPortfolio: onPortfolio,
+        ),
       ),
     ],
   );

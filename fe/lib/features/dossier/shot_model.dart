@@ -25,6 +25,16 @@ class ShotModel {
   /// dHash của ảnh chụp trong app để chặn chụp lặp; null với ảnh chọn từ máy hoặc khi không tính được.
   final Uint8List? fingerprint;
 
+  /// Bản sao có địa chỉ [value] (khách vừa đăng nhập mới lấy được địa chỉ).
+  ShotModel withAddress(String value) => ShotModel(
+    name: name,
+    bytes: bytes,
+    takenAt: takenAt,
+    position: position,
+    address: value,
+    fingerprint: fingerprint,
+  );
+
   /// Một phần tử của trường `meta` khi tải ảnh: {t, lat, lng, addr}, t là giờ Việt Nam.
   Map<String, Object?> metaJson() {
     final p = position;

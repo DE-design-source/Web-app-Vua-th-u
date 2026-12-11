@@ -139,6 +139,14 @@ class _PhotoInfo extends StatelessWidget {
 
   final DossierPhotoModel photo;
 
+  /// Như app cũ: địa chỉ, không có thì toạ độ, không có nữa thì "Không có vị trí".
+  static String where(DossierPhotoModel photo) {
+    final (lat, lng) = (photo.lat, photo.lng);
+    if (photo.address.isNotEmpty) return photo.address;
+    if (lat == null || lng == null) return 'Không có vị trí';
+    return '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final takenAt = photo.takenAt;
@@ -148,11 +156,13 @@ class _PhotoInfo extends StatelessWidget {
       children: [
         _InfoLine(
           AppIcons.clock,
-          takenAt == null ? 'Chưa rõ giờ chụp' : formatDateTime(takenAt),
+          takenAt == null ? 'Không đọc được giờ chụp' : formatDateTime(takenAt),
         ),
-        if (photo.address.isNotEmpty) _InfoLine(AppIcons.place, photo.address),
+        _InfoLine(AppIcons.place, where(photo)),
         for (final problem in photo.problems)
           _InfoLine(AppIcons.failed, problem, tone: AppTone.danger),
+        if (photo.problems.isEmpty)
+          const _InfoLine(AppIcons.check, 'Ảnh đạt', tone: AppTone.success),
       ],
     );
   }

@@ -29,7 +29,7 @@ final class NtFreshDone extends NtFreshness {
   const NtFreshDone();
 
   @override
-  String get label => 'Đã bàn giao';
+  String get label => 'Đã hoàn thành';
 }
 
 /// Chưa có nhật ký nào (cảnh báo).
@@ -48,14 +48,18 @@ final class NtFreshToday extends NtFreshness {
   String get label => 'Cập nhật hôm nay';
 }
 
-/// Lần cuối cách đây [days] ngày (cảnh báo).
+/// Lần cuối cách đây [days] ngày: hôm qua (thành công), lâu hơn (cảnh báo).
 final class NtFreshStale extends NtFreshness {
   const NtFreshStale(this.days);
 
   final int days;
 
+  bool get isYesterday => days == 1;
+
   @override
-  String get label => 'Cập nhật ${days == 1 ? 'hôm qua' : '$days ngày trước'}';
+  String get label => isYesterday
+      ? 'Cập nhật hôm qua'
+      : 'Chưa cập nhật hôm nay · lần cuối $days ngày trước';
 }
 
 NtFreshness freshness(NtProject project, DateTime now) {
@@ -150,6 +154,11 @@ String coInitials(String name) {
   n = n.trim();
   return initials(n.isNotEmpty ? n : name).toUpperCase();
 }
+
+/// Điểm đánh giá: 5 -> "5", 4.8 -> "4.8".
+String ratingText(double rating) => rating == rating.truncateToDouble()
+    ? rating.toInt().toString()
+    : rating.toString();
 
 /// "5 phút trước", "3 giờ trước", "Hôm qua", "4 ngày trước" (màn Khám phá).
 String timeAgo(DateTime value, DateTime now) {

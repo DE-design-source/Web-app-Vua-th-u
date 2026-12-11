@@ -34,6 +34,18 @@ class FakeDossierRepository implements DossierRepository {
     return DossierDetailModel.fromJson(detailData());
   }
 
+  /// Kết quả `aiReading`; mặc định đọc `ai_state` của [detailData].
+  bool Function()? stateReading;
+
+  @override
+  Future<bool> aiReading(int id) async {
+    _call('state');
+    final reading = stateReading;
+    if (reading != null) return reading();
+    final house = detailData()['house'];
+    return house is Map && house['ai_state'] == 'dang_doc';
+  }
+
   /// Khi khác null, `save` chờ tới khi future này xong (giữ trạng thái bận).
   Future<void>? saveGate;
 

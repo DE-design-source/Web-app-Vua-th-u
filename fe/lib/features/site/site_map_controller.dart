@@ -2,10 +2,15 @@ import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/site/site_model.dart';
 import 'package:buildmap/features/site/site_repository.dart';
+import 'package:buildmap/features/site/site_search_model.dart';
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 
 /// Nhóm ghim đang hiện trên bản đồ.
 enum SiteFilter { all, mine, recent, stale }
+
+/// Bán kính chọn được ở ô tìm (mét), giống app cũ.
+const List<int> searchRadii = [500, 1000, 2000, 5000];
 
 class SiteMapController extends ChangeNotifier {
   SiteMapController(this._repository, this._location, {this.guest = false});
@@ -65,17 +70,74 @@ class SiteMapController extends ChangeNotifier {
     _notify();
   }
 
-  /// Công trình của tôi có địa chỉ chứa [query], không phân biệt dấu và hoa thường.
-  List<MySiteModel> search(String query) {
-    final key = foldVietnamese(query).trim();
+  /// Ô tìm: kết quả của máy chủ; null khi chưa tìm.
+  List<SitePlaceModel>? hits;
+
+  /// Địa điểm đang khoanh vùng; null khi chưa chọn.
+  SitePlaceModel? place;
+
+  /// Bán kính vùng khoanh (mét), một trong [searchRadii].
+  int radius = 1000;
+  bool finding = false;
+
+  /// Tìm địa điểm (từ 3 chữ); một kết quả thì chọn luôn. Trả câu báo, rỗng là được.
+  Future<String> find(String query) async {
+    final q = query.trim();
+    if (q.length < 3 || finding) return '';
+    finding = true;
+    _notify();
+    var message = '';
+    try {
+      final found = await _repository.searchPlaces(q);
+      hits = found;
+      place = found.length == 1 ? found.first : null;
+      if (found.isEmpty) {
+        message = 'Không thấy địa điểm này. Ghi rõ hơn: số nhà, tên đường, phường, tỉnh.';
+      }
+    } on ApiException catch (e) {
+      message = e.message;
+    }
+    finding = false;
+    _notify();
+    return message;
+  }
+
+  void pick(SitePlaceModel? value) {
+    place = value;
+    _notify();
+  }
+
+  void setRadius(int value) {
+    radius = value;
+    _notify();
+  }
+
+  void clearSearch() {
+    hits = null;
+    place = null;
+    _notify();
+  }
+
+  /// Số công trình trong vùng khoanh: (tổng, cần cập nhật).
+  ({int total, int stale}) countAround() {
+    final p = place;
     final d = data;
-    if (key.isEmpty || d == null) return const [];
-    final found = [
-      for (final site in d.mine)
-        if (foldVietnamese(site.address).contains(key)) site,
-    ];
-    if (found.isNotEmpty && !showMine) select(SiteFilter.all);
-    return found;
+    if (p == null || d == null) return (total: 0, stale: 0);
+    const distance = Distance();
+    final center = LatLng(p.lat, p.lng);
+    bool near(double lat, double lng) =>
+        distance(center, LatLng(lat, lng)) <= radius;
+    var total = 0;
+    var stale = 0;
+    for (final s in [
+      for (final m in d.mine) (m.lat, m.lng, m.recent),
+      for (final o in d.others) (o.lat, o.lng, o.recent),
+    ]) {
+      if (!near(s.$1, s.$2)) continue;
+      total++;
+      if (!s.$3) stale++;
+    }
+    return (total: total, stale: stale);
   }
 
   void _notify() {
@@ -87,21 +149,4 @@ class SiteMapController extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
-}
-
-const String _marked =
-    'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
-final String _plain =
-    '${'a' * 17}${'e' * 11}${'i' * 5}${'o' * 17}${'u' * 11}${'y' * 5}d';
-
-/// Chữ thường, bỏ dấu tiếng Việt (cả dạng dựng sẵn lẫn dạng tổ hợp).
-String foldVietnamese(String text) {
-  final out = StringBuffer();
-  for (final ch in text.toLowerCase().split('')) {
-    final unit = ch.codeUnitAt(0);
-    if (unit >= 0x300 && unit <= 0x36F) continue;
-    final i = _marked.indexOf(ch);
-    out.write(i < 0 ? ch : _plain[i]);
-  }
-  return out.toString();
 }

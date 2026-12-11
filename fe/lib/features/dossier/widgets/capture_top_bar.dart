@@ -134,8 +134,11 @@ class _LocationPill extends StatelessWidget {
     if (controller.locating || result == null) {
       return AppCameraPill('Đang lấy vị trí', dot: c.accent);
     }
+    final accuracy = position?.accuracy.round() ?? 0;
     final label = position != null
-        ? 'GPS ±${position.accuracy.round()}m'
+        ? accuracy > 100
+              ? 'GPS yếu ±${accuracy}m, ra chỗ thoáng'
+              : 'GPS ±${accuracy}m'
         : switch (result.problem) {
             LocationProblem.off => 'Vị trí đang tắt',
             LocationProblem.unavailable => 'Chưa lấy được vị trí',
@@ -143,7 +146,11 @@ class _LocationPill extends StatelessWidget {
           };
     return AppCameraPill(
       label,
-      dot: position != null ? c.success : c.danger,
+      dot: position == null || accuracy > 100
+          ? c.danger
+          : accuracy > 30
+          ? c.accent
+          : c.success,
       hint: 'Lấy lại vị trí',
       onTap: controller.locate,
     );

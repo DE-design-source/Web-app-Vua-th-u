@@ -31,9 +31,10 @@ class AccountRulesTile extends StatelessWidget {
                   text:
                       'Mỗi căn nhà: ${c.minPhotos} ảnh đạt = '
                       '${formatMoney(c.priceMin)}, từ ${c.minPhotos + 1} ảnh = '
-                      '${formatMoney(c.priceMore)}. Có 1 ảnh đạt là gửi duyệt '
-                      'được, dưới ${c.minPhotos} ảnh chưa được trả tiền. Có video công trình được cộng thêm '
-                      '${formatMoney(c.videoBonus)}.',
+                      '${formatMoney(c.priceMore)}. Dưới ${c.minPhotos} ảnh '
+                      'không gửi được.${c.videoBonus > 0 ? ' Có video công '
+                                'trình được cộng thêm '
+                                '${formatMoney(c.videoBonus)}.' : ''}',
                 ),
                 _RuleLine(
                   icon: AppIcons.clock,
@@ -44,7 +45,7 @@ class AccountRulesTile extends StatelessWidget {
                 const _RuleLine(
                   icon: AppIcons.sparkle,
                   text:
-                      'App kiểm tra từng ảnh ngay khi tải lên và báo lỗi để '
+                      'AI kiểm tra từng ảnh ngay khi tải lên và báo lỗi để '
                       'bạn sửa trước khi gửi.',
                 ),
                 const _RuleLine(

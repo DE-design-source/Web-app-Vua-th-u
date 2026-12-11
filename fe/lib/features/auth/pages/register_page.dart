@@ -1,6 +1,11 @@
+import 'dart:async';
+
+import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
-import 'package:buildmap/features/auth/auth_model.dart';
+import 'package:buildmap/features/auth/register_ctv_controller.dart';
+import 'package:buildmap/features/auth/widgets/register_ctv_form.dart';
 import 'package:buildmap/shared/layout/app_step_frame.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -9,15 +14,22 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Bước 2/2 tạo tài khoản Cộng tác viên: họ tên, khu vực. Ngân hàng thêm sau ở Tài khoản.
+/// Bước 2/2 tạo tài khoản Cộng tác viên (giống app cũ): họ tên, Cá nhân / Tổ đội, khu vực,
+/// số nhà. Tài khoản nhận tiền hỏi ở lần nộp hồ sơ đầu tiên. Trang tự huỷ hai controller.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({
     super.key,
     required this.controller,
+    required this.picks,
+    required this.config,
     required this.phone,
   });
 
   final AuthController controller;
+  final RegisterCtvController picks;
+
+  /// Giá mỗi căn hiện ở dòng giới thiệu.
+  final AppConfigModel config;
 
   /// SĐT đã nhập ở màn đăng nhập; rỗng thì hiện ô nhập SĐT.
   final String phone;
@@ -31,24 +43,33 @@ class _RegisterPageState extends State<RegisterPage> {
     text: widget.phone,
   );
   final TextEditingController _name = TextEditingController();
-  final TextEditingController _province = TextEditingController();
+  final TextEditingController _company = TextEditingController();
+  final TextEditingController _street = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.picks.loadDivisions());
+  }
 
   @override
   void dispose() {
-    for (final c in [_phone, _name, _province]) {
+    for (final c in [_phone, _name, _company, _street]) {
       c.dispose();
     }
     widget.controller.dispose();
+    widget.picks.dispose();
     super.dispose();
   }
 
   Future<void> _onSubmit() async {
     FocusScope.of(context).unfocus();
     final done = await widget.controller.register(
-      RegisterInput(
-        name: _name.text.trim(),
-        phone: _phone.text.trim(),
-        province: _province.text.trim(),
+      widget.picks.input(
+        name: _name.text,
+        phone: _phone.text,
+        company: _company.text,
+        street: _street.text,
       ),
     );
     // Mở từ /login thì trang đăng nhập đã tự đóng cả trang này khi vào phiên.
@@ -61,15 +82,19 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.controller,
+    listenable: Listenable.merge([widget.controller, widget.picks]),
     builder: (context, _) {
       final auth = widget.controller;
       final fields = auth.fields;
+      final config = widget.config;
       return AppStepFrame(
         step: 2,
         total: 2,
         badge: 'Cộng tác viên',
         title: 'Vua Thầu cần vài thông tin',
+        subtitle:
+            'Chụp ảnh công trình đang xây, mỗi căn được '
+            '${formatMoney(config.priceMin)} – ${formatMoney(config.priceMore)}.',
         bottom: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,22 +132,20 @@ class _RegisterPageState extends State<RegisterPage> {
                 error: fields['phone'],
                 keyboardType: TextInputType.phone,
               ),
-            AppTextField(
-              label: 'Khu vực',
-              controller: _province,
-              placeholder: 'TP. Hồ Chí Minh',
-              error: fields['province'],
-              maxLength: 100,
+            RegisterCtvForm(
+              picks: widget.picks,
+              company: _company,
+              street: _street,
+              enabled: !auth.busy,
             ),
             const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpace.s2,
               children: [
-                Icon(AppIcons.lock, size: AppFont.md),
+                Icon(AppIcons.bank, size: AppFont.md),
                 Expanded(
                   child: AppText(
-                    'Số điện thoại của bạn không hiện công khai. Tài khoản '
-                    'nhận tiền thêm sau ở mục Tài khoản.',
+                    'Tài khoản nhận tiền: app hỏi khi bạn nộp hồ sơ đầu tiên.',
                     size: AppTextSize.small,
                     tone: AppTone.muted,
                   ),

@@ -21,6 +21,26 @@ Map<String, Object?> _point(int id, String lastAt, {Object? cover}) => {
 };
 
 void main() {
+  test('Trang chủ khách: danh sách công khai, mới chụp trước', () async {
+    final server = FakeServer()
+      ..on('GET /public/map', {
+        'points': [
+          _point(7, '2026-11-01T09:00:00+07:00'),
+          _point(8, '2026-12-05T09:00:00+07:00', cover: '/api/v1/public/p/8'),
+        ],
+        'stale_days': 0,
+      });
+    final list = await ApiSiteRepository(server.client()).publicList();
+    expect([for (final p in list.points) p.id], [8, 7]);
+    expect(list.staleDays, 30);
+    final first = list.points.first;
+    expect(first.coverUrl, '/api/v1/public/p/8');
+    expect(first.street, 'Số 8');
+    expect(first.area, 'P. Tân Định, TP. Hồ Chí Minh');
+    expect(first.contractor, 'Nhà thầu 8');
+    expect(list.points.last.coverUrl, '');
+  });
+
   test('bản đồ công khai giữ mã công trình để mở chi tiết', () async {
     final server = FakeServer()
       ..on('GET /public/map', {

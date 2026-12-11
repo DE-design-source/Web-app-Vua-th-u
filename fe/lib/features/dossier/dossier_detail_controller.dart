@@ -10,11 +10,11 @@ class DossierDetailController extends ChangeNotifier {
   DossierDetailController(
     this._repository,
     this.id, {
-    this.aiPollEvery = const Duration(seconds: 4),
+    this.aiPollEvery = const Duration(seconds: 3),
   });
 
   /// Hỏi lại tối đa chừng này lần (khoảng 3 phút) khi AI đang đọc ảnh.
-  static const int maxAiPolls = 45;
+  static const int maxAiPolls = 60;
 
   final DossierRepository _repository;
   final int id;
@@ -70,16 +70,21 @@ class DossierDetailController extends ChangeNotifier {
     _aiTimer = Timer(aiPollEvery, () => unawaited(_pollAi()));
   }
 
+  /// Như app cũ: hỏi nhẹ `/houses/{id}/state`, AI xong mới tải lại cả hồ sơ.
   Future<void> _pollAi() async {
     _aiPolls++;
     final before = detail;
     try {
-      final next = await _repository.detail(id);
-      if (_disposed || busy.isNotEmpty) return;
-      detail = next;
-      _notify();
-      if (before != null && !next.dossier.aiReading) {
-        onAiDone?.call(before, next);
+      final reading = await _repository.aiReading(id);
+      if (_disposed) return;
+      if (!reading && busy.isEmpty) {
+        final next = await _repository.detail(id);
+        if (_disposed || busy.isNotEmpty) return _watchAi();
+        detail = next;
+        _notify();
+        if (before != null && !next.dossier.aiReading) {
+          onAiDone?.call(before, next);
+        }
       }
     } on ApiException {
       // Mạng chập chờn: thử lại ở lượt sau, giữ dữ liệu đang hiện.

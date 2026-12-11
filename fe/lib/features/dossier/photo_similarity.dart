@@ -152,3 +152,16 @@ Future<Uint8List?> photoFingerprintOf(Uint8List encoded) async {
     return null;
   }
 }
+
+/// Lời nhắc khi [fingerprint] quá giống một ảnh trong [others] (theo thứ tự ảnh); rỗng khi khác hẳn.
+String similarShotProblem(List<Uint8List?> others, Uint8List? fingerprint) {
+  if (fingerprint == null) return '';
+  for (final (i, other) in others.indexed) {
+    if (other != null &&
+        photoSimilarity(fingerprint, other) >= similarPhotoScore) {
+      final label = '${i + 1}'.padLeft(2, '0');
+      return 'Ảnh này gần giống ảnh $label vừa chụp, đổi góc chụp nhé.';
+    }
+  }
+  return '';
+}

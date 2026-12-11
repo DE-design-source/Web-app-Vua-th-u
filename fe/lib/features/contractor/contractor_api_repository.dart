@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/utils/json_reader.dart';
+import 'package:buildmap/features/contractor/contractor_api_parse.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
@@ -28,7 +29,7 @@ class ApiContractorRepository implements ContractorRepository {
     required List<String> specialties,
     required String regions,
     required int years,
-  }) async => _profile(
+  }) async => ntSavedProfile(
     await _api.put('/nt/profile', {
       'company': company,
       'regions': regions,
@@ -48,7 +49,7 @@ class ApiContractorRepository implements ContractorRepository {
 
   @override
   Future<NtSaved<NtProject>> createProject(NtProjectInput input) async =>
-      _project(await _api.post('/nt/projects', input.toJson()));
+      ntSavedProject(await _api.post('/nt/projects', input.toJson()));
 
   @override
   Future<NtProjectDetail> project(int id) async =>
@@ -58,11 +59,11 @@ class ApiContractorRepository implements ContractorRepository {
   Future<NtSaved<NtProject>> updateProject(
     int id,
     NtProjectInput input,
-  ) async => _project(await _api.put('/nt/projects/$id', input.toJson()));
+  ) async => ntSavedProject(await _api.put('/nt/projects/$id', input.toJson()));
 
   @override
   Future<String> deleteProject(int id) async =>
-      _message(await _api.delete('/nt/projects/$id'));
+      ntApiMessage(await _api.delete('/nt/projects/$id'));
 
   @override
   Future<NtUploadResult> addProjectPhotos(
@@ -89,7 +90,7 @@ class ApiContractorRepository implements ContractorRepository {
 
   @override
   Future<String> deleteLog(int projectId, int logId) async =>
-      _message(await _api.delete('/nt/projects/$projectId/logs/$logId'));
+      ntApiMessage(await _api.delete('/nt/projects/$projectId/logs/$logId'));
 
   @override
   Future<NtLink> logReport(int projectId, int logId) async => NtLink.fromJson(
@@ -99,6 +100,15 @@ class ApiContractorRepository implements ContractorRepository {
   @override
   Future<NtPublicReport> publicReport(String code) async =>
       NtPublicReport.fromJson((await _api.get('/public/bc/$code')).map);
+
+  @override
+  Future<List<NtPortfolioProject>> publicPortfolio(String path) async =>
+      (await _api.get('/public$path')).map
+          .listOf('projects', NtPortfolioProject.fromJson);
+
+  @override
+  Future<Uint8List> photoBytes(int photoId) =>
+      _api.getBytes('/nt/photos/$photoId');
 
   @override
   Future<List<NtSite>> sites() async =>
@@ -118,7 +128,7 @@ class ApiContractorRepository implements ContractorRepository {
     required String brand,
     required int size,
     required bool badge,
-  }) async => _profile(
+  }) async => ntSavedProfile(
     await _api.put('/nt/branding', {
       'brand': brand,
       'size': size,
@@ -128,11 +138,11 @@ class ApiContractorRepository implements ContractorRepository {
 
   @override
   Future<NtSaved<NtProfile>> uploadLogo(UploadFile file) async =>
-      _profile(await _api.upload('/nt/logo', [file], field: 'file'));
+      ntSavedProfile(await _api.upload('/nt/logo', [file], field: 'file'));
 
   @override
   Future<NtSaved<NtProfile>> deleteLogo() async =>
-      _profile(await _api.delete('/nt/logo'));
+      ntSavedProfile(await _api.delete('/nt/logo'));
 
   @override
   Future<Uint8List> logoBytes() => _api.getBytes('/nt/logo');
@@ -220,29 +230,6 @@ class ApiContractorRepository implements ContractorRepository {
 
   @override
   Uri videoUri(String src) => Uri.parse(webUrl(src));
-
-  static NtSaved<NtProfile> _profile(ApiResult result) {
-    final body = result.map;
-    return NtSaved(
-      NtProfile.fromJson(body.object('profile')),
-      _text(body['message']),
-    );
-  }
-
-  static NtSaved<NtProject> _project(ApiResult result) {
-    final body = result.map;
-    return NtSaved(
-      NtProject.fromJson(body.object('project')),
-      _text(body['message']),
-    );
-  }
-
-  static String _message(ApiResult result) {
-    final data = result.data;
-    return data is Json ? _text(data['message']) : '';
-  }
-
-  static String _text(Object? value) => value is String ? value : '';
 
   @override
   Future<NtSiteDetail> siteDetail(int siteId) async =>

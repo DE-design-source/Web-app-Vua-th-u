@@ -8,11 +8,9 @@ import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_actions.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_detail_body.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_form.dart';
-import 'package:buildmap/features/dossier/widgets/dossier_update_message.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -32,7 +30,7 @@ class DossierPage extends StatefulWidget {
 }
 
 class _DossierPageState extends State<DossierPage> {
-  static const int _maxVideoBytes = 100 * 1024 * 1024;
+  static const int _maxVideoBytes = 200 * 1024 * 1024;
 
   DossierFormState? _form;
 
@@ -121,7 +119,12 @@ class _DossierPageState extends State<DossierPage> {
       );
       if (file == null || !mounted) return;
       if (await file.length() > _maxVideoBytes) {
-        if (mounted) showAppSnackBar(context, 'Video tối đa 100 MB.');
+        if (mounted) {
+          showAppSnackBar(
+            context,
+            'Video quá 200 MB, quay ngắn lại rồi thử lại.',
+          );
+        }
         return;
       }
       final bytes = await file.readAsBytes();
@@ -137,29 +140,6 @@ class _DossierPageState extends State<DossierPage> {
       mode: LaunchMode.externalApplication,
     );
     if (!opened && mounted) showAppSnackBar(context, 'Không mở được video.');
-  }
-
-  Future<void> _onShareZalo() async {
-    final detail = _controller.detail;
-    if (detail == null) return;
-    final text = dossierUpdateMessage(detail, widget.config.stages);
-    await Clipboard.setData(ClipboardData(text: text));
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        Uri.parse('https://zalo.me/'),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Exception {
-      opened = false;
-    }
-    if (!mounted) return;
-    showAppSnackBar(
-      context,
-      opened
-          ? 'Đã chép nội dung cập nhật. Dán vào Zalo để gửi chủ nhà.'
-          : 'Đã chép nội dung cập nhật. Mở Zalo rồi dán để gửi chủ nhà.',
-    );
   }
 
   Future<void> _onLeave() async {
@@ -222,7 +202,6 @@ class _DossierPageState extends State<DossierPage> {
         onRecordVideo: () => _onAddVideo(ImageSource.camera),
         onPickVideo: () => _onAddVideo(ImageSource.gallery),
         onPlay: _onPlay,
-        onShare: _onShareZalo,
       ),
     );
   }
@@ -231,7 +210,10 @@ class _DossierPageState extends State<DossierPage> {
     final detail = _controller.detail;
     if (detail == null || !detail.editable) return null;
     return DossierActions(
-      missing: detail.checklist.where((item) => !item.ok).length,
+      missing: detail.todo.length,
+      amount: detail.estimatedAmount,
+      reading: detail.dossier.aiReading,
+      resubmit: detail.dossier.status == 'returned',
       error: _controller.error,
       busy: _controller.busy,
       onSave: _onSave,

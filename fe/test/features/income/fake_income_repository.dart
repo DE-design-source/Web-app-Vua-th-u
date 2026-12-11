@@ -46,12 +46,27 @@ class FakeIncomeRepository implements IncomeRepository {
       'ctv_phone': '',
       'ctv_bank': '',
       'by_name': 'Kế toán',
+      ...payoutExtra,
     },
-    'rows': <Object>[],
+    'rows': payoutRows,
     'adjustments': <Object>[],
     'logs': <Object>[],
     'total': payoutTotal,
   });
+
+  /// `batch` thêm của phiếu chi (vd `has_receipt`, `ctv_bank`); `rows` của phiếu.
+  Map<String, Object?> payoutExtra = const {};
+  List<Object> payoutRows = const [];
+
+  @override
+  String receiptUrl(int id, String version) =>
+      'http://test/batches/$id/receipt?v=$version';
+
+  @override
+  String photoUrl(int photoId) => 'http://test/photos/$photoId?size=card';
+
+  @override
+  Map<String, String> get photoHeaders => const {};
 
   /// `total` ngoài cùng: máy chủ tính lại cho riêng CTV (phiếu gộp nhiều người).
   int payoutTotal = 210000;

@@ -12,9 +12,17 @@ const String _bankChangeNote =
 
 /// Phần "Chuyển khoản về" dưới thẻ tiền.
 class IncomeBankFooter extends StatelessWidget {
-  const IncomeBankFooter({super.key, required this.bank, required this.onAdd});
+  const IncomeBankFooter({
+    super.key,
+    required this.bank,
+    required this.onAdd,
+    this.userBank = '',
+  });
 
   final BankModel? bank;
+
+  /// Tài khoản cũ lưu dạng chữ tự do, khi chưa nhập theo 3 ô.
+  final String userBank;
   final VoidCallback onAdd;
 
   Future<void> _onEdit(BuildContext context) => showAppBottomSheet<void>(
@@ -61,9 +69,17 @@ class IncomeBankFooter extends StatelessWidget {
             ),
           ],
         ),
-        if (b == null)
-          const AppText('Chưa có tài khoản nhận tiền', tone: AppTone.muted)
-        else
+        if (b == null) ...[
+          const AppText('Chưa có tài khoản nhận tiền', strong: true),
+          AppText(
+            userBank.isNotEmpty
+                ? 'Đang lưu: “$userBank”. Nhập lại theo 3 ô để kế toán '
+                      'chuyển nhanh, đúng.'
+                : 'Thêm để kế toán chuyển tiền cho bạn.',
+            size: AppTextSize.small,
+            tone: AppTone.muted,
+          ),
+        ] else
           AppCellGrid(
             cells: [
               AppCell('Ngân hàng', b.name),

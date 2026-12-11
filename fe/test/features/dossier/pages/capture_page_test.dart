@@ -5,6 +5,7 @@ import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
+import 'package:buildmap/features/dossier/photo_check_controller.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:buildmap/features/dossier/widgets/capture_stamp.dart';
 import 'package:buildmap/features/dossier/widgets/capture_top_bar.dart';
@@ -17,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fakes.dart';
 import '../fake_dossier_repository.dart';
+import '../fake_photo_check_repository.dart';
 
 /// Mở màn chụp (máy test không có máy ảnh) đè lên trang gốc; [results] nhận giá trị trả về.
 Future<CaptureController> _open(
@@ -29,6 +31,7 @@ Future<CaptureController> _open(
   bool isWeb = false,
   Future<List<CameraDescription>> Function()? listCameras,
   AppShellBarBuilder? navBar,
+  PhotoChecks? checks,
 }) async {
   tester.view.physicalSize = const Size(360, 780);
   tester.view.devicePixelRatio = 1;
@@ -39,6 +42,7 @@ Future<CaptureController> _open(
     maxPhotos: 20,
     minPhotos: 5,
     maxVideos: 5,
+    checks: checks,
   );
   final navigator = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
@@ -73,6 +77,14 @@ Future<void> _settle(WidgetTester tester) async {
     );
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Bấm Xong rồi bấm nút tải lên ở màn xác nhận.
+Future<void> _upload(WidgetTester tester, String label) async {
+  await tester.tap(find.textContaining('Xong ·'));
+  await _settle(tester);
+  await tester.tap(find.text(label));
+  await _settle(tester);
 }
 
 List<ShotModel> _shots(int count) => [
@@ -191,21 +203,85 @@ void main() {
     expect(find.text(CaptureTopBar.blockedMessage), findsOneWidget);
   });
 
-  testWidgets('có ảnh: Xong tải lên và trả về mã hồ sơ', (tester) async {
-    final repository = FakeDossierRepository();
-    final results = <Object?>[];
-    final controller = await _open(
-      tester,
-      repository: repository,
-      results: results,
-    );
-    controller.addPicked(_shots(2));
+  testWidgets(
+    'có ảnh: Xong mở màn xác nhận, Tải lên rồi sang báo cáo cho khách, Bỏ qua trả về mã hồ sơ',
+    (tester) async {
+      final repository = FakeDossierRepository();
+      final results = <Object?>[];
+      final controller = await _open(
+        tester,
+        repository: repository,
+        results: results,
+      );
+      controller.addPicked(_shots(2));
+      await _settle(tester);
+      expect(find.text('2/5 ảnh'), findsOneWidget);
+      await tester.tap(find.textContaining('Xong ·'));
+      await _settle(tester);
+      expect(find.text('2 ảnh vừa chụp'), findsOneWidget);
+      expect(find.text('Cần ít nhất 5 ảnh, còn thiếu 3'), findsOneWidget);
+      expect(find.text('ẢNH ĐÃ CHỤP · 2'), findsOneWidget);
+      expect(find.text('Chụp thêm'), findsOneWidget);
+      expect(repository.calls, isEmpty);
+      await tester.tap(find.text('Tải lên 2 ảnh'));
+      await _settle(tester);
+      expect(repository.calls, ['create 2', 'detail']);
+      expect(find.text('Báo cáo cho khách hàng'), findsOneWidget);
+      expect(
+        find.text(
+          'Đã tải ảnh lên hồ sơ HS-00012\n'
+          'Gửi cập nhật cho chủ nhà qua Zalo, hoặc bấm Bỏ qua.',
+        ),
+        findsOneWidget,
+      );
+      expect(results, isEmpty);
+      await tester.tap(find.text('Bỏ qua'));
+      await _settle(tester);
+      expect(results, [12]);
+    },
+  );
+
+  testWidgets(
+    'AI kiểm ảnh vừa chụp: báo trên khung ngắm, ảnh chưa đạt "chụp lại?" thì bỏ và về máy ảnh',
+    (tester) async {
+      final checker = FakePhotoCheckRepository()
+        ..problems['camera_2.png'] = ['Ảnh mờ'];
+      final controller = await _open(tester, checks: PhotoChecks(checker));
+      final at = DateTime(2026, 12, 11, 9);
+      controller
+        ..addShot('camera_1.png', Uint8List.fromList([1]), at)
+        ..addShot('camera_2.png', Uint8List.fromList([2]), at);
+      await _settle(tester);
+      expect(checker.checked, ['camera_1.png', 'camera_2.png']);
+      expect(find.text('Ảnh 2 · Ảnh mờ'), findsOneWidget);
+      await tester.tap(find.textContaining('Xong ·'));
+      await _settle(tester);
+      expect(find.text('AI: 1 đạt · 1 chưa đạt'), findsOneWidget);
+      expect(find.text('Ảnh mờ · chụp lại?'), findsOneWidget);
+      await tester.tap(find.text('Ảnh mờ · chụp lại?'));
+      await _settle(tester);
+      expect(controller.shots.map((s) => s.name), ['camera_1.png']);
+      expect(find.text('1/5 ảnh'), findsOneWidget);
+    },
+  );
+
+  testWidgets('màn xác nhận: Chụp tiếp về máy ảnh, bỏ hết ảnh cũng về', (
+    tester,
+  ) async {
+    final controller = await _open(tester);
+    controller.addPicked(_shots(1));
     await _settle(tester);
-    expect(find.text('2/5 ảnh'), findsOneWidget);
     await tester.tap(find.textContaining('Xong ·'));
     await _settle(tester);
-    expect(repository.calls, ['create 2']);
-    expect(results, [12]);
+    await tester.tap(find.text('Chụp tiếp'));
+    await _settle(tester);
+    expect(find.text('1/5 ảnh'), findsOneWidget);
+    await tester.tap(find.textContaining('Xong ·'));
+    await _settle(tester);
+    await tester.tap(find.bySemanticsLabel('Bỏ ảnh 1'));
+    await _settle(tester);
+    expect(controller.shots, isEmpty);
+    expect(find.text('0/5 ảnh'), findsOneWidget);
   });
 
   testWidgets('khách chưa đăng nhập: Xong không tải, ảnh còn nguyên', (
@@ -225,8 +301,7 @@ void main() {
     );
     controller.addPicked(_shots(2));
     await _settle(tester);
-    await tester.tap(find.textContaining('Xong ·'));
-    await _settle(tester);
+    await _upload(tester, 'Tải lên 2 ảnh');
     expect(asked, 1);
     expect(repository.calls, isEmpty);
     expect(controller.shots, hasLength(2));
@@ -244,9 +319,10 @@ void main() {
     );
     controller.addPicked(_shots(2));
     await _settle(tester);
-    await tester.tap(find.textContaining('Xong ·'));
+    await _upload(tester, 'Tải lên 2 ảnh');
+    expect(repository.calls, ['create 2', 'detail']);
+    await tester.tap(find.text('Bỏ qua'));
     await _settle(tester);
-    expect(repository.calls, ['create 2']);
     expect(results, [12]);
   });
 

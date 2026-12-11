@@ -31,5 +31,6 @@ void main() {
     expect(freshnessTone(const NtFreshNoLog()), AppStatusTone.warn);
     expect(freshnessTone(const NtFreshToday()), AppStatusTone.ok);
     expect(freshnessTone(const NtFreshStale(3)), AppStatusTone.warn);
+    expect(freshnessTone(const NtFreshStale(1)), AppStatusTone.ok);
   });
 }

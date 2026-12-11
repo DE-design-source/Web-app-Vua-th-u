@@ -1,7 +1,10 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
+import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -73,7 +76,7 @@ class DossierForm extends StatelessWidget {
     this.aiFields = const {},
   });
 
-  static const String _aiHint = 'AI đọc từ ảnh, kiểm tra lại cho đúng.';
+  static const String _aiHint = 'AI đọc từ ảnh, kiểm tra lại';
 
   final DossierFormState state;
   final List<String> stages;
@@ -87,7 +90,6 @@ class DossierForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-    title: 'Thông tin công trình',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s4,
@@ -114,13 +116,37 @@ class DossierForm extends StatelessWidget {
         ),
         ValueListenableBuilder(
           valueListenable: state.stage,
-          builder: (context, value, _) => AppChoiceList(
-            label: 'Giai đoạn thi công',
-            options: stages,
-            value: value,
-            error: errors['stage'],
-            enabled: enabled,
-            onChanged: (v) => state.stage.value = v,
+          builder: (context, value, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpace.s1,
+            children: [
+              Wrap(
+                spacing: AppSpace.s2,
+                runSpacing: AppSpace.s1,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const AppText(
+                    'Giai đoạn thi công',
+                    size: AppTextSize.small,
+                    strong: true,
+                  ),
+                  if (aiFields.contains('stage'))
+                    const AppPill(
+                      'AI đoán',
+                      icon: AppIcons.sparkle,
+                      tone: AppStatusTone.wait,
+                    ),
+                ],
+              ),
+              AppChoiceList(
+                label: '',
+                options: stages,
+                value: value,
+                error: errors['stage'],
+                enabled: enabled,
+                onChanged: (v) => state.stage.value = v,
+              ),
+            ],
           ),
         ),
         const AppText(

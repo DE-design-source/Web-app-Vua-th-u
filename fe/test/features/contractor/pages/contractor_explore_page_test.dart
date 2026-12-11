@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
+import 'package:buildmap/features/contractor/contractor_report_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,7 +53,7 @@ void main() {
 
     expect(find.text('Khám phá'), findsOneWidget);
     expect(find.text('Hoạt động gần bạn'), findsOneWidget);
-    expect(find.text('Tìm thợ hồ, điện nước, sơn…'), findsOneWidget);
+    expect(find.text('Tìm nhà thầu, dự án, khu vực…'), findsOneWidget);
     for (final label in ['Tất cả', 'Tổ đội', 'Thầu phụ']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -70,13 +72,10 @@ void main() {
     expect(find.text('Liên hệ'), findsOneWidget);
   });
 
-  testWidgets('Xem hồ sơ; Liên hệ chọn Gọi hoặc Zalo mở link ngoài', (
-    tester,
-  ) async {
+  testWidgets('Liên hệ chọn Gọi hoặc Zalo mở link ngoài', (tester) async {
     final repo = FakeContractorRepository();
     final opened = await _open(tester, repo);
 
-    await tester.tap(find.text('Xem hồ sơ'));
     await tester.tap(find.text('Liên hệ'));
     await tester.pumpAndSettle();
     expect(find.text('Liên hệ Hùng Phát'), findsOneWidget);
@@ -88,7 +87,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened.map((u) => u.toString()), [
-      'http://test/nt/9-abc',
       'tel:0905000111',
       'https://zalo.me/0905000111',
     ]);
@@ -318,10 +316,50 @@ void main() {
     final repo = FakeContractorRepository();
     await _open(tester, repo, initialMap: true);
 
+    expect(find.text('1 dự án có vị trí GPS'), findsOneWidget);
     expect(find.bySemanticsLabel('Mở dự án Nhà phố Hải Châu'), findsOneWidget);
     await tester.tap(find.text('Xem tin mới'));
     await tester.pumpAndSettle();
 
     expect(find.text('Hùng Phát'), findsOneWidget);
+  });
+
+  testWidgets('Xem hồ sơ mở báo cáo khách hàng trong app', (tester) async {
+    final repo = FakeContractorRepository()
+      ..portfolioData = const [
+        NtPortfolioProject(name: 'Khác', report: '/bc/1-old'),
+        NtPortfolioProject(name: 'Nhà phố Hải Châu', report: '/bc/70-abc'),
+      ];
+    await _open(tester, repo);
+
+    await tester.tap(find.text('Xem hồ sơ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Báo cáo thi công gửi quý khách hàng'), findsOneWidget);
+    expect(find.text('CẬP NHẬT MỚI NHẤT'), findsOneWidget);
+    expect(
+      repo.calls,
+      containsAllInOrder(['publicPortfolio /nt/9-abc', 'publicReport 70-abc']),
+    );
+  });
+
+  testWidgets('chưa có vị trí thì đầu danh sách là Hoạt động mới nhất', (
+    tester,
+  ) async {
+    await pumpHomePage(
+      tester,
+      ContractorExplorePage(
+        repo: FakeContractorRepository(),
+        location: const FakeLocationService(
+          LocationResult.failed(LocationProblem.denied),
+          false,
+        ),
+        tileUrl: '',
+      ),
+      pushed: [],
+    );
+
+    expect(find.text('Hoạt động mới nhất'), findsOneWidget);
+    expect(find.text('Đang hoạt động gần bạn'), findsNothing);
   });
 }

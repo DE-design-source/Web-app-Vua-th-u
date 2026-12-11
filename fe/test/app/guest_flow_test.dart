@@ -2,7 +2,6 @@ import 'package:buildmap/app/app.dart';
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/home_shell.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
-import 'package:buildmap/features/auth/widgets/guest_prompt.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +44,7 @@ Future<void> _openApp(WidgetTester tester, FakeServer server) async {
 
 void main() {
   testWidgets(
-    'khách: 4 tab như thiết kế, Trang chủ mời đăng nhập, mở trang đăng nhập',
+    'khách: 4 tab như thiết kế, Trang chủ là danh sách công khai, mở trang đăng nhập',
     (tester) async {
       final server = _guestServer();
       await _openApp(tester, server);
@@ -54,19 +53,10 @@ void main() {
       expect(shell.guest, isTrue);
       expect(find.text('Chụp ảnh'), findsOneWidget);
       expect(find.byType(LoginPage), findsNothing);
-      expect(
-        find.text('Đăng nhập để xem nhật ký công trình của bạn'),
-        findsOneWidget,
-      );
+      expect(find.text('0 công trình, mới chụp trước'), findsOneWidget);
+      expect(server.calls, contains('GET /public/map'));
 
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GuestPrompt).first,
-              matching: find.text('Đăng nhập'),
-            )
-            .first,
-      );
+      await tester.tap(find.byTooltip('Đăng nhập'));
       await tester.pumpAndSettle();
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);

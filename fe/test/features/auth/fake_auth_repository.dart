@@ -25,6 +25,9 @@ class FakeAuthRepository implements AuthRepository {
   final ApiException? registerError;
   final List<String> calls = [];
 
+  /// Lần gửi đăng ký CTV gần nhất.
+  RegisterInput? registerInput;
+
   /// Lần gửi đăng ký nhà thầu gần nhất.
   ContractorRegisterInput? contractorInput;
 
@@ -39,6 +42,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<AuthSessionModel> register(RegisterInput input) async {
     calls.add('register ${input.phone}');
+    registerInput = input;
     return const AuthSessionModel(accessToken: 'new');
   }
 

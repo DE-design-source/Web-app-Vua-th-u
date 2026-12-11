@@ -21,7 +21,7 @@ class SiteFilterBar extends StatelessWidget {
       (SiteFilter.all, 'Tất cả', null),
       if (!controller.guest) (SiteFilter.mine, 'Của bạn', c.pinMine),
       (SiteFilter.recent, 'Chưa quá $dupDays ngày', c.pinRecent),
-      (SiteFilter.stale, 'Quá $dupDays ngày', c.pinStale),
+      (SiteFilter.stale, 'Cần cập nhật', c.pinStale),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,

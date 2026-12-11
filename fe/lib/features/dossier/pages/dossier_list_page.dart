@@ -61,7 +61,7 @@ class _DossierListPageState extends State<DossierListPage> {
     actions: [
       AppIconButton(
         icon: AppIcons.income,
-        label: 'Ví',
+        label: 'Thu nhập',
         onPressed: () => _onRoute(AppRoutes.income),
       ),
       AppIconButton(
@@ -115,7 +115,8 @@ class _DossierListPageState extends State<DossierListPage> {
               ? AppEmptyState.error(controller.error, onRetry: controller.load)
               : controller.tab.isNotEmpty
               ? const AppEmptyState(
-                  title: 'Không có hồ sơ ở mục này',
+                  title: 'Không có hồ sơ nào ở mục này',
+                  message: 'Chọn mục khác ở trên để xem.',
                   icon: AppIcons.dossier,
                 )
               : Padding(
@@ -124,7 +125,8 @@ class _DossierListPageState extends State<DossierListPage> {
                     boxed: true,
                     title: 'Nộp hồ sơ đầu tiên',
                     message:
-                        'Chụp công trình đang xây (ít nhất 5 ảnh) rồi tải lên.',
+                        'Chụp công trình đang xây (ít nhất '
+                        '${widget.config.minPhotos} ảnh) rồi tải lên.',
                     icon: AppIcons.camera,
                     actionLabel: widget.onCapture == null
                         ? null

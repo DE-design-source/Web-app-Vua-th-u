@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../contractor_json.dart';
 import '../fake_contractor_repository.dart';
+import '../fake_gallery_saver.dart';
 import 'project_page_harness.dart';
 
 Future<FakeContractorRepository> _open(
@@ -16,11 +17,13 @@ Future<FakeContractorRepository> _open(
   FakeContractorRepository? repo,
   List<String>? routes,
   List<Object?>? arguments,
+  FakeGallerySaver? gallery,
 }) async {
   final r = repo ?? FakeContractorRepository();
+  final g = gallery ?? FakeGallerySaver();
   await openProjectPage(
     tester,
-    (_) => ContractorProjectPage(repo: r, id: 5),
+    (_) => ContractorProjectPage(repo: r, id: 5, gallery: g),
     routes: routes,
     arguments: arguments,
   );
@@ -243,7 +246,35 @@ void main() {
     expect(find.textContaining('04/12/2026 ·'), findsOneWidget);
     expect(find.byTooltip('Đóng'), findsOneWidget);
     expect(find.byTooltip('Ảnh trước'), findsNothing);
-    expect(find.byTooltip('Ảnh tiếp theo'), findsNothing);
+    expect(find.byTooltip('Ảnh sau'), findsNothing);
+  });
+
+  testWidgets('Tải ảnh về máy: tải ảnh gốc, lưu vào thư viện, báo', (
+    tester,
+  ) async {
+    final gallery = FakeGallerySaver();
+    final repo = await _open(tester, gallery: gallery);
+
+    await tester.tap(find.text('Xem 1 ảnh').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tải ảnh về máy'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, contains('photoBytes 31'));
+    expect(gallery.saved.single.name, 'vuathau-31');
+    expect(
+      find.text('Đã lưu ảnh vào thư viện ảnh (album Vua Thầu).'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('máy không có thư viện ảnh (web) thì ẩn nút tải', (tester) async {
+    await _open(tester, gallery: FakeGallerySaver(isSupported: false));
+
+    await tester.tap(find.text('Xem 1 ảnh').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Tải ảnh về máy'), findsNothing);
   });
 
   testWidgets('Xem video mở link đã ký bằng ứng dụng ngoài', (tester) async {

@@ -1,13 +1,10 @@
-import 'package:buildmap/features/dossier/dossier_detail_model.dart';
-import 'package:buildmap/features/dossier/widgets/dossier_update_message.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fakes.dart';
 import '../dossier_page_harness.dart';
 import '../fake_dossier_repository.dart';
-
-const _stages = ['Xây phần thô', 'Hoàn thiện'];
 
 /// Hồ sơ đang ở giai đoạn đầu, có 2 ảnh.
 Map<String, Object?> _staged() {
@@ -64,57 +61,46 @@ Future<void> _tapZalo(WidgetTester tester) async {
 }
 
 void main() {
-  test('tin cập nhật có mã, địa chỉ, giai đoạn, ảnh đạt, giờ chụp', () {
-    final detail = DossierDetailModel.fromJson(_staged());
+  testWidgets(
+    'nút Zalo mở Báo cáo cho khách hàng: nhập SĐT chủ nhà, chép lời nhắn rồi mở chat Zalo',
+    (tester) async {
+      final copied = _mockPlatform(tester, opened: true);
+      await openDossierPage(tester);
 
-    expect(
-      dossierUpdateMessage(detail, _stages),
-      'Cập nhật công trình HS-00012\n'
-      'Địa chỉ: 12 Lê Lợi, Đà Nẵng\n'
-      'Giai đoạn hiện tại: Xây phần thô (mốc 1/2)\n'
-      'Tiếp theo: Hoàn thiện\n'
-      'Ảnh đạt: 1/2\n'
-      'Chụp gần nhất: 12:30 01/12/2026',
-    );
-  });
+      await _tapZalo(tester);
 
-  test('tin cập nhật bỏ dòng giai đoạn khi chưa chọn', () {
-    final detail = DossierDetailModel.fromJson(detailJson());
-    final text = dossierUpdateMessage(detail, _stages);
+      expect(find.text('Báo cáo cho khách hàng'), findsOneWidget);
+      expect(find.text('HS-00012 · gửi cập nhật cho chủ nhà'), findsOneWidget);
+      expect(find.text('XEM TRƯỚC BÁO CÁO'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText).at(1), '0912 345 678');
+      await tester.tap(find.text('Gửi qua Zalo'));
+      await tester.pumpAndSettle();
 
-    expect(text, isNot(contains('Giai đoạn')));
-    expect(text, isNot(contains('Tiếp theo')));
-    expect(text, contains('Ảnh đạt: 0/1'));
-  });
+      expect(copied.single, startsWith('Chào anh/chị, em là cộng tác viên'));
+      expect(copied.single, contains('công trình 12 Lê Lợi, Đà Nẵng'));
+      expect(
+        find.text(
+          'Đã chép lời nhắn. Trong Zalo, chạm giữ ô nhập tin, chọn Dán rồi gửi.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Gửi lại qua Zalo'), findsOneWidget);
+      expect(find.text('0912 345 678'), findsOneWidget);
+    },
+  );
 
-  testWidgets('gửi Zalo: chép tin cập nhật rồi mở Zalo', (tester) async {
-    final copied = _mockPlatform(tester, opened: true);
-    await openDossierPage(tester);
-
-    await _tapZalo(tester);
-
-    expect(copied, hasLength(1));
-    expect(copied.single, contains('HS-00012'));
-    expect(copied.single, contains('12 Lê Lợi, Đà Nẵng'));
-    expect(
-      find.text('Đã chép nội dung cập nhật. Dán vào Zalo để gửi chủ nhà.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('không mở được Zalo: vẫn chép và hướng dẫn mở tay', (
+  testWidgets('báo cáo: chưa nhập SĐT thì báo dưới ô, không chép', (
     tester,
   ) async {
     final copied = _mockPlatform(tester, opened: false);
     await openDossierPage(tester);
 
     await _tapZalo(tester);
+    await tester.tap(find.text('Gửi qua Zalo'));
+    await tester.pumpAndSettle();
 
-    expect(copied.single, contains('HS-00012'));
-    expect(
-      find.text('Đã chép nội dung cập nhật. Mở Zalo rồi dán để gửi chủ nhà.'),
-      findsOneWidget,
-    );
+    expect(find.text('Nhập SĐT Zalo của chủ nhà.'), findsOneWidget);
+    expect(copied, isEmpty);
   });
 
   testWidgets('hồ sơ không sửa được vẫn có nút gửi Zalo', (tester) async {

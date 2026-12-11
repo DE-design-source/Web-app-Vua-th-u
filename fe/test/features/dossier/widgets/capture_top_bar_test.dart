@@ -72,4 +72,29 @@ void main() {
     expect(location.opened, 0);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('GPS sai số lớn: nhắc "GPS yếu", ra chỗ thoáng', (tester) async {
+    final controller = CaptureController(
+      repository: FakeDossierRepository(),
+      location: const FakeLocationService(
+        LocationResult.ok(DevicePosition(lat: 16, lng: 108, accuracy: 150)),
+      ),
+      maxPhotos: 20,
+      minPhotos: 5,
+      maxVideos: 5,
+    );
+    final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {});
+    addTearDown(controller.dispose);
+    addTearDown(camera.dispose);
+    await controller.locate();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: CaptureTopBar(controller: controller, camera: camera),
+        ),
+      ),
+    );
+    expect(find.text('GPS yếu ±150m, ra chỗ thoáng'), findsOneWidget);
+  });
 }

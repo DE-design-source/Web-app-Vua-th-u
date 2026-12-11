@@ -21,6 +21,7 @@ import 'package:buildmap/features/auth/pages/register_page.dart';
 import 'package:buildmap/features/auth/pages/register_personal_page.dart';
 import 'package:buildmap/features/auth/pages/role_page.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
+import 'package:buildmap/features/auth/register_ctv_controller.dart';
 import 'package:buildmap/features/auth/register_personal_controller.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_logo_page.dart';
@@ -28,6 +29,8 @@ import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
+import 'package:buildmap/features/dossier/photo_check_controller.dart';
+import 'package:buildmap/features/dossier/photo_check_repository.dart';
 import 'package:buildmap/features/dossier/pages/dossier_page.dart';
 import 'package:buildmap/features/income/income_controller.dart';
 import 'package:buildmap/features/income/pages/income_page.dart';
@@ -50,6 +53,8 @@ Widget _page(AppDeps deps, RouteSettings settings) {
   return switch (parts) {
     ['register'] => RegisterPage(
       controller: AuthController(deps.auth, deps.session),
+      picks: RegisterCtvController(deps.auth),
+      config: config,
       phone: settings.arguments is String ? settings.arguments! as String : '',
     ),
     ['register-role'] => RolePage(
@@ -136,6 +141,7 @@ Widget _page(AppDeps deps, RouteSettings settings) {
     ),
     ['payouts', final id] when int.tryParse(id) != null => PayoutPage(
       controller: IncomeController(() => deps.income.payout(int.parse(id))),
+      repository: deps.income,
     ),
     ['income'] => IncomePage(
       controller: IncomeController(deps.income.income),
@@ -172,6 +178,10 @@ Widget _capture(
     deps.session.isGuest ? AppRoutes.guestSettings : AppRoutes.account,
   ),
   controller: CaptureController(
+    // AI kiểm từng ảnh vừa chụp; khách chưa đăng nhập thì không gọi máy chủ.
+    checks: deps.session.isGuest
+        ? null
+        : PhotoChecks(ApiPhotoCheckRepository(deps.api)),
     repository: deps.dossiers,
     location: deps.location,
     maxPhotos: config.maxPhotos,

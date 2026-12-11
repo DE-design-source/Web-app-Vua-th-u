@@ -65,11 +65,18 @@ final class PhoneFailed extends PhoneOutcome {
   const PhoneFailed();
 }
 
+/// `POST /auth/register` của Cộng tác viên, giống app cũ: tham gia Cá nhân (`ctv`)
+/// hoặc Tổ đội (`todoi`, kèm tên tổ đội / công ty và hạng mục).
 class RegisterInput {
   const RegisterInput({
     required this.name,
     required this.phone,
     this.province = '',
+    this.ward = '',
+    this.street = '',
+    this.team = false,
+    this.company = '',
+    this.categories = const [],
     this.bankName = '',
     this.bankNumber = '',
     this.bankOwner = '',
@@ -78,6 +85,13 @@ class RegisterInput {
   final String name;
   final String phone;
   final String province;
+  final String ward;
+  final String street;
+
+  /// Tham gia dạng tổ đội: vai trò `todoi`, gửi kèm [company] và [categories].
+  final bool team;
+  final String company;
+  final List<String> categories;
   final String bankName;
   final String bankNumber;
   final String bankOwner;
@@ -85,8 +99,12 @@ class RegisterInput {
   Map<String, Object?> toJson() => {
     'name': name,
     'phone': phone,
-    'role': 'ctv',
-    if (province.isNotEmpty) 'province': province,
+    'province': province,
+    'ward': ward,
+    'street': street,
+    if (team) 'company': company,
+    if (team) 'categories': categories,
+    'role': team ? 'todoi' : 'ctv',
     if (bankName.isNotEmpty) 'bank_name': bankName,
     if (bankNumber.isNotEmpty) 'bank_no': bankNumber,
     if (bankOwner.isNotEmpty) 'bank_owner': bankOwner,

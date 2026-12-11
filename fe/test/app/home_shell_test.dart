@@ -6,12 +6,11 @@ import 'package:buildmap/app/home_shell.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
-import 'package:buildmap/features/auth/widgets/guest_prompt.dart';
+import 'package:buildmap/features/site/pages/public_site_list_page.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/contractor/contractor_json.dart';
 import '../support/fakes.dart';
 
 FakeServer _guestServer() => FakeServer()
@@ -83,7 +82,7 @@ void main() {
     _back(tester);
     await tester.pumpAndSettle();
     expect(pushed, [AppRoutes.capture]);
-    expect(find.byType(GuestPrompt), findsOneWidget);
+    expect(find.byType(PublicSiteListPage), findsOneWidget);
   });
 
   testWidgets('web: khách vào Trang chủ, bấm Chụp ảnh mới mở máy ảnh', (
@@ -102,7 +101,7 @@ void main() {
     await tester.pumpWidget(_app(HomeShell(deps: deps, guest: true), pushed));
     await tester.pumpAndSettle();
     expect(pushed, isEmpty);
-    expect(find.byType(GuestPrompt), findsWidgets);
+    expect(find.byType(PublicSiteListPage), findsWidgets);
     await tester.tap(find.text('Chụp ảnh'));
     await tester.pumpAndSettle();
     expect(pushed, [AppRoutes.capture]);
@@ -121,11 +120,9 @@ void main() {
       expect(find.text('Chụp ảnh'), findsOneWidget);
       expect(find.text('Bản đồ'), findsOneWidget);
       expect(find.text('Hồ sơ'), findsNothing);
-      expect(
-        find.text('Đăng nhập để xem nhật ký công trình của bạn'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Đăng nhập').first);
+      expect(find.text('0 công trình, mới chụp trước'), findsOneWidget);
+      expect(server.calls, contains('GET /public/map'));
+      await tester.tap(find.byTooltip('Đăng nhập'));
       await tester.pumpAndSettle();
       expect(pushed.last, AppRoutes.login);
       expect(server.calls.where((c) => c.startsWith('GET /ctv')), isEmpty);
@@ -134,31 +131,33 @@ void main() {
     },
   );
 
-  testWidgets('khách: Khám phá xem tin công khai, không mời đăng nhập', (
-    tester,
-  ) async {
-    final server = _guestServer()
-      ..on('GET /public/nt/explore', {
-        'items': [
-          {...ntExploreJson(), 'photos': <Object?>[]},
-        ],
-      });
-    await _openGuest(tester, server);
-    _back(tester);
-    await tester.pumpAndSettle();
-    expect(server.calls, isNot(contains('GET /public/nt/explore')));
-    await tester.tap(find.text('Khám phá'));
-    await tester.pumpAndSettle();
-    expect(server.calls, contains('GET /public/nt/explore'));
-    expect(server.calls, isNot(contains('GET /nt/explore')));
-    expect(find.text('Hùng Phát'), findsOneWidget);
-    expect(find.text('Xem bản đồ'), findsNothing);
-    expect(
-      find.text('Đăng nhập để xem công trình của các nhà thầu'),
-      findsNothing,
-    );
-    expect(tester.takeException(), isNull);
-  });
+  for (final tab in ['Dự án', 'Khám phá']) {
+    testWidgets('khách: $tab cần đăng nhập, mở hộp mời đăng nhập', (
+      tester,
+    ) async {
+      final server = _guestServer();
+      final pushed = await _openGuest(tester, server);
+      _back(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Bạn phải đăng nhập để thực hiện tính năng này'),
+        findsOneWidget,
+      );
+      expect(server.calls, isNot(contains('GET /public/nt/explore')));
+      await tester.tap(find.text('Để sau'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PublicSiteListPage), findsOneWidget);
+      expect(pushed, [AppRoutes.capture]);
+
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đăng nhập').last);
+      await tester.pumpAndSettle();
+      expect(pushed.last, AppRoutes.login);
+    });
+  }
 
   testWidgets('khách: bấm Chụp ảnh mở lại màn chụp, không mở hồ sơ', (
     tester,
@@ -173,7 +172,7 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator).first).pop(7);
     await tester.pumpAndSettle();
     expect(pushed, [AppRoutes.capture, AppRoutes.capture]);
-    expect(find.byType(GuestPrompt), findsWidgets);
+    expect(find.byType(PublicSiteListPage), findsWidgets);
     expect(server.calls, isNot(contains('GET /feedback/ask')));
   });
 
@@ -202,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     await deps.session.signOut(expired: true);
     await tester.pumpAndSettle();
-    expect(find.byType(GuestPrompt), findsOneWidget);
+    expect(find.byType(PublicSiteListPage), findsOneWidget);
     expect(pushed, [AppRoutes.capture]);
   });
 
@@ -223,7 +222,7 @@ void main() {
       tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/other'),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(GuestPrompt), findsOneWidget);
+    expect(find.byType(PublicSiteListPage), findsOneWidget);
     expect(pushed, ['/other']);
     expect(deps.guestAutoCapture, isTrue);
   });

@@ -1,7 +1,6 @@
 import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
-import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,11 +27,13 @@ class AccountProfileCard extends StatelessWidget {
               children: [
                 AppText(user.name, size: AppTextSize.display, bold: true),
                 AppText(
-                  user.phone,
-                  size: AppTextSize.large,
+                  [
+                    'Cộng tác viên',
+                    if (user.phone.isNotEmpty) user.phone,
+                  ].join(' · '),
                   tone: AppTone.muted,
+                  strong: true,
                 ),
-                const AppPill('Cộng tác viên', tone: AppStatusTone.done),
               ],
             ),
           ),

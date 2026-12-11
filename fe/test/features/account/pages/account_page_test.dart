@@ -53,6 +53,7 @@ void main() {
   testWidgets('mở quy tắc thấy số tiền theo cấu hình', (tester) async {
     await _open(tester);
 
+    expect(find.text('Cài đặt tài khoản'), findsOneWidget);
     expect(find.text('Cộng tác viên'), findsWidgets);
     expect(find.text('Vietcombank · ****6789'), findsOneWidget);
     expect(find.textContaining('Vua Thầu Map · phiên bản'), findsOneWidget);
@@ -61,8 +62,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Mỗi căn nhà: 5 ảnh đạt = 35.000đ, từ 6 ảnh = 50.000đ. Có 1 ảnh đạt là gửi '
-        'duyệt được, dưới 5 ảnh chưa được trả tiền. Có video công trình được cộng thêm 10.000đ.',
+        'Mỗi căn nhà: 5 ảnh đạt = 35.000đ, từ 6 ảnh = 50.000đ. Dưới 5 ảnh '
+        'không gửi được. Có video công trình được cộng thêm 10.000đ.',
       ),
       findsOneWidget,
     );
@@ -85,25 +86,37 @@ void main() {
     final pushed = <String>[];
     await _open(tester, bank: null, pushed: pushed);
 
-    expect(find.text('Tài khoản nhận tiền'), findsNothing);
-    await tester.tap(find.text('Thêm tài khoản nhận tiền'));
+    expect(find.text('Chưa có, bấm để thêm'), findsOneWidget);
+    await tester.tap(find.text('Tài khoản nhận tiền'));
     await tester.pumpAndSettle();
     expect(pushed, ['/account/bank']);
   });
 
-  testWidgets('xoá tài khoản phải hỏi lại', (tester) async {
+  testWidgets('xoá tài khoản: mở lời giải thích, phải hỏi lại', (tester) async {
     final repository = await _open(tester);
 
     await tester.tap(find.text('Xoá tài khoản'));
     await tester.pumpAndSettle();
-    expect(find.text('Xóa tài khoản?'), findsOneWidget);
+    expect(
+      find.text(
+        'Xoá họ tên, số điện thoại, email, tài khoản ngân hàng; không đăng '
+        'nhập lại được. Hồ sơ đã nộp và tiền đã trả được giữ dưới tên ẩn '
+        'danh để kế toán đối soát.',
+      ),
+      findsOneWidget,
+    );
+    final remove = find.text('Xoá vĩnh viễn tài khoản');
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Xoá vĩnh viễn tài khoản?'), findsOneWidget);
     await tester.tap(find.text('Hủy'));
     await tester.pumpAndSettle();
     expect(repository.calls, isEmpty);
 
-    await tester.tap(find.text('Xoá tài khoản'));
+    await tester.tap(remove);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Xóa tài khoản'));
+    await tester.tap(find.text('Xoá tài khoản').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(repository.calls, ['deleteAccount']);
@@ -115,5 +128,9 @@ void main() {
     await tester.tap(find.text('Đăng xuất'));
     await tester.pumpAndSettle();
     expect(find.text('Đăng xuất?'), findsOneWidget);
+    expect(
+      find.text('Lần sau mở app, nhập số điện thoại là vào lại.'),
+      findsOneWidget,
+    );
   });
 }

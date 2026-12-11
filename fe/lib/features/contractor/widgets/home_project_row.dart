@@ -13,7 +13,8 @@ AppStatusTone freshnessTone(NtFreshness value) => switch (value) {
   NtFreshDone() => AppStatusTone.draft,
   NtFreshNoLog() => AppStatusTone.warn,
   NtFreshToday() => AppStatusTone.ok,
-  NtFreshStale() => AppStatusTone.warn,
+  NtFreshStale(:final isYesterday) =>
+    isYesterday ? AppStatusTone.ok : AppStatusTone.warn,
 };
 
 /// Ảnh bìa vuông nhỏ ở đầu dòng; không có ảnh thì ô trống.

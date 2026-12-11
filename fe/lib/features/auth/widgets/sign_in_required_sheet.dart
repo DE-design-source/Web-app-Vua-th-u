@@ -12,7 +12,7 @@ class SignInRequiredSheet extends StatelessWidget {
   static const List<String> _perks = [
     'Ảnh tự đóng dấu ngày giờ & GPS',
     'Gửi báo cáo tiến độ',
-    'Lưu trữ hồ sơ công trình không giới hạn',
+    'Lưu trữ hồ sơ công trình',
   ];
 
   @override

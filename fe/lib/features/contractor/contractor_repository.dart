@@ -35,6 +35,12 @@ abstract interface class ContractorRepository {
   Future<String> deleteLog(int projectId, int logId);
   Future<NtLink> logReport(int projectId, int logId);
   Future<NtPublicReport> publicReport(String code);
+
+  /// Dự án của hồ sơ năng lực công khai; [path] là `/nt/<mã>`.
+  Future<List<NtPortfolioProject>> publicPortfolio(String path);
+
+  /// Ảnh gốc `/nt/photos/{id}` để lưu về máy.
+  Future<Uint8List> photoBytes(int photoId);
   Future<List<NtSite>> sites();
   Future<NtProject> claimSite(int siteId);
   Future<NtLink> portfolio();

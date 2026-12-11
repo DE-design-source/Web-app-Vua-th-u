@@ -70,6 +70,7 @@ void main() {
     expect(find.text('Đăng xuất'), findsOneWidget);
     expect(find.text('Xoá tài khoản'), findsOneWidget);
     expect(find.textContaining('Vua Thầu Map · phiên bản'), findsOneWidget);
+    expect(find.textContaining(' · 0900000001'), findsOneWidget);
 
     await tester.tap(find.text('Hỗ trợ & góp ý'));
     expect(h.feedback, 1);

@@ -1,6 +1,7 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
+import 'package:buildmap/features/dossier/pages/customer_report_page.dart';
 import 'package:buildmap/features/dossier/widgets/photo_viewer.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_detail_extra_icons.dart';
@@ -66,7 +67,7 @@ class _DossierGalleryState extends State<DossierGallery> {
   }
 }
 
-/// "Ảnh · v/t đạt": lưới 3 cột, dấu đạt/lỗi, nút xoá, nút chụp thêm.
+/// "ẢNH · v/t ĐẠT": lưới 3 cột, dấu đạt/lỗi, nút xoá, nút chụp thêm.
 class DossierPhotos extends StatelessWidget {
   const DossierPhotos({
     super.key,
@@ -74,7 +75,6 @@ class DossierPhotos extends StatelessWidget {
     required this.detail,
     required this.maxPhotos,
     required this.onAdd,
-    required this.onShare,
   });
 
   final DossierDetailController controller;
@@ -82,13 +82,23 @@ class DossierPhotos extends StatelessWidget {
   final int maxPhotos;
   final VoidCallback onAdd;
 
-  /// Gửi tin cập nhật cho chủ nhà qua Zalo; có ở mọi trạng thái hồ sơ.
-  final VoidCallback onShare;
-
   Future<void> _onDelete(BuildContext context, int index) async {
     final ok = await confirmDeletePhoto(context, index + 1);
     if (ok) await controller.deletePhoto(detail.photos[index].id);
   }
+
+  /// Màn Báo cáo cho khách hàng: xem trước, gửi cập nhật cho chủ nhà qua Zalo.
+  Future<void> _onReport(BuildContext context) => Navigator.push(
+    context,
+    CustomerReportPage.route(
+      dossierId: controller.id,
+      load: () async => controller.detail ?? detail,
+      photo: (id) => AppPhotoSource(
+        controller.photoUrl(id, card: true),
+        controller.photoHeaders,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +109,7 @@ class DossierPhotos extends StatelessWidget {
       spacing: AppSpace.s3,
       children: [
         AppSectionHeader(
-          'Ảnh · ${detail.validPhotos}/${photos.length} đạt',
+          'ẢNH · ${detail.validPhotos}/${photos.length} ĐẠT',
           trailing: 'tối đa $maxPhotos',
           small: true,
         ),
@@ -140,12 +150,13 @@ class DossierPhotos extends StatelessWidget {
             variant: AppButtonVariant.brand,
             onPressed: idle ? onAdd : null,
           ),
-        AppButton(
-          label: 'Gửi cập nhật cho chủ nhà qua Zalo',
-          icon: AppExtraIcons.chat,
-          variant: AppButtonVariant.secondary,
-          onPressed: onShare,
-        ),
+        if (photos.isNotEmpty)
+          AppButton(
+            label: 'Gửi cập nhật cho chủ nhà qua Zalo',
+            icon: AppExtraIcons.chat,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => _onReport(context),
+          ),
       ],
     );
   }

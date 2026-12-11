@@ -118,7 +118,7 @@ void main() {
     expect(opened, 2);
   });
 
-  testWidgets('nút Bỏ logo dùng kiểu nguy hiểm', (tester) async {
+  testWidgets('nút Bỏ logo dạng chữ như app cũ', (tester) async {
     final repo = FakeContractorRepository()
       ..homeData = NtHome.fromJson(
         ntHomeJson()..['profile'] = ntProfileJson(hasLogo: true),
@@ -128,7 +128,7 @@ void main() {
     final button = tester.widget<AppButton>(
       find.widgetWithText(AppButton, 'Bỏ logo'),
     );
-    expect(button.variant, AppButtonVariant.danger);
+    expect(button.variant, AppButtonVariant.ghost);
   });
 
   testWidgets('bỏ logo phải xác nhận', (tester) async {

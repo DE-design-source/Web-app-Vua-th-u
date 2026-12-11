@@ -200,7 +200,7 @@ void main() {
       find.byType(ContractorExplorePage),
     );
     expect(map.initialMap, isTrue);
-    expect(find.text('Dự án của bạn trên bản đồ'), findsOneWidget);
+    expect(find.textContaining('dự án có vị trí GPS'), findsOneWidget);
     expect(server.calls, contains('GET /nt/projects'));
     expect(find.byType(ContractorAccountPage), findsNothing);
   });

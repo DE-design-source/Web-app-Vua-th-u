@@ -7,9 +7,12 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/site/site_camera.dart';
 import 'package:buildmap/features/site/site_map_controller.dart';
 import 'package:buildmap/features/site/site_model.dart';
+import 'package:buildmap/features/site/site_search_model.dart';
 import 'package:buildmap/features/site/widgets/site_filter_bar.dart';
 import 'package:buildmap/features/site/widgets/site_map_actions.dart';
 import 'package:buildmap/features/site/widgets/site_markers.dart';
+import 'package:buildmap/features/site/widgets/site_search_circle.dart';
+import 'package:buildmap/features/site/widgets/site_search_panel.dart';
 import 'package:buildmap/features/site/widgets/site_sheet.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
@@ -69,17 +72,40 @@ class _SiteMapPageState extends State<SiteMapPage> {
     if (me != null) _map.move(LatLng(me.lat, me.lng), SiteCamera.streetZoom);
   }
 
-  Future<void> _onSearch(String query) async {
-    if (query.trim().isEmpty) return;
+  Future<void> _onFind(String query) async {
     FocusScope.of(context).unfocus();
-    final found = widget.controller.search(query);
-    if (found.isEmpty) {
-      showAppSnackBar(context, 'Không thấy công trình nào khớp');
-      return;
-    }
-    final site = found.first;
-    _map.move(LatLng(site.lat, site.lng), SiteCamera.streetZoom);
-    await _onOpen(site);
+    final message = await widget.controller.find(query);
+    if (!mounted) return;
+    if (message.isNotEmpty) showAppSnackBar(context, message);
+    _fitPlace();
+  }
+
+  void _onPick(SitePlaceModel place) {
+    widget.controller.pick(place);
+    _fitPlace();
+  }
+
+  void _onRadius(int radius) {
+    widget.controller.setRadius(radius);
+    _fitPlace();
+  }
+
+  /// Vòng bán kính vừa màn hình.
+  void _fitPlace() {
+    final place = widget.controller.place;
+    if (place == null) return;
+    const distance = Distance();
+    final center = LatLng(place.lat, place.lng);
+    final r = widget.controller.radius.toDouble();
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: [
+          for (final bearing in [0.0, 90.0, 180.0, 270.0])
+            distance.offset(center, r, bearing),
+        ],
+        padding: const EdgeInsets.all(AppSpace.s6),
+      ),
+    );
   }
 
   Future<void> _onOpen(MySiteModel site) async {
@@ -138,6 +164,8 @@ class _SiteMapPageState extends State<SiteMapPage> {
                 urlTemplate: widget.tileUrl,
                 userAgentPackageName: 'vn.dezon.buildmap',
               ),
+            if (controller.place case final place?)
+              SiteSearchCircle(place: place, radius: controller.radius),
             SiteMarkers(
               data: data,
               showMine: controller.showMine,
@@ -164,10 +192,12 @@ class _SiteMapPageState extends State<SiteMapPage> {
               if (!widget.guest)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
-                  child: AppMapSearchBar(
-                    controller: _query,
-                    hint: 'Tìm địa chỉ công trình của bạn...',
-                    onSearch: _onSearch,
+                  child: SiteSearchPanel(
+                    controller: controller,
+                    query: _query,
+                    onFind: (q) => unawaited(_onFind(q)),
+                    onPick: _onPick,
+                    onRadius: _onRadius,
                   ),
                 ),
               SiteFilterBar(controller: controller, dupDays: data.dupDays),

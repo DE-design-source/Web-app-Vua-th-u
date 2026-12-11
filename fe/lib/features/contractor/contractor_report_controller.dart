@@ -113,7 +113,7 @@ class ContractorReportController extends ChangeNotifier {
     if (raw.isNotEmpty && p == null) {
       return (
         ok: false,
-        message: 'SĐT chưa đúng: số di động 10 số, bắt đầu bằng 0. Để trống để mở Zalo.',
+        message: 'SĐT chưa đúng: số di động 10 số, bắt đầu bằng 0. Để trống để chọn app khác.',
       );
     }
     if (isSending) return (ok: false, message: '');

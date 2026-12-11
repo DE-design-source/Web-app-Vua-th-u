@@ -23,4 +23,6 @@ abstract final class AccountIcons {
   static const IconData explore = Icons.travel_explore;
   static const IconData copy = Icons.content_copy;
   static const IconData openExternal = Icons.open_in_new;
+  static const IconData star = Icons.star_rounded;
+  static const IconData back = Icons.arrow_back_ios_new_rounded;
 }

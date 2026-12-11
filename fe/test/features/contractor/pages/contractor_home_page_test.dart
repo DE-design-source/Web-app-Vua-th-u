@@ -59,6 +59,9 @@ void main() {
     expect(find.text('HP'), findsOneWidget);
     expect(find.text('Đã xác minh'), findsOneWidget);
     expect(find.text('Đà Nẵng'), findsOneWidget);
+    expect(find.text('4.8 · 3 đánh giá'), findsOneWidget);
+    expect(find.text('12 năm KN'), findsOneWidget);
+    expect(find.text('Biệt thự'), findsOneWidget);
     expect(find.text('Lượt xem'), findsOneWidget);
     expect(find.text('Công trình của bạn'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
@@ -210,7 +213,12 @@ void main() {
   ) async {
     repo.homeData = NtHome.fromJson(ntHomeJson(projects: [], sites: []));
     await open(tester);
-    expect(find.text('Chưa có dự án'), findsOneWidget);
+    expect(
+      find.text(
+        'Chưa có dự án. Bấm "Đăng dự án" để tạo, rồi chụp nhật ký hằng ngày.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Xem tất cả'), findsNothing);
     expect(find.text('Công trình Vua Thầu ghi nhận'), findsNothing);
   });
@@ -261,5 +269,25 @@ void main() {
     await tester.pumpAndSettle();
     await popStub(tester);
     expect(changed, 0);
+  });
+
+  testWidgets('hồ sơ công ty trống: nhắc cập nhật ở Cài đặt', (tester) async {
+    repo.homeData = NtHome.fromJson({
+      ...ntHomeJson(),
+      'profile': {
+        ...ntProfileJson(),
+        'specialties': <String>[],
+        'regions': '',
+        'years': 0,
+        'verified': false,
+        'reviews': 0,
+      },
+    });
+    await open(tester);
+    expect(
+      find.text('Cập nhật hồ sơ công ty ở Cài đặt (nút hồ sơ góc trên).'),
+      findsOneWidget,
+    );
+    expect(find.text('Đã xác minh'), findsNothing);
   });
 }

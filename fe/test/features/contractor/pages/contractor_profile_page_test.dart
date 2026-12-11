@@ -46,6 +46,7 @@ void main() {
     await _open(tester);
 
     expect(find.text('Hồ sơ công ty'), findsOneWidget);
+    expect(find.text('In trên ảnh nhật ký và hồ sơ năng lực.'), findsOneWidget);
     expect(find.text('Công ty TNHH Xây dựng Hùng Phát'), findsOneWidget);
     expect(find.text('Đà Nẵng'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);

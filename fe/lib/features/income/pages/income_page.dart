@@ -112,12 +112,16 @@ class _IncomeBody extends StatelessWidget {
                 ? 'Cần thêm $missing hồ sơ được duyệt nữa là kế toán '
                       'chuyển khoản.'
                 : 'Đủ $payMin hồ sơ đã duyệt, kế toán sẽ chuyển khoản sớm.',
-            footer: IncomeBankFooter(bank: data.bank, onAdd: onAddBank),
+            footer: IncomeBankFooter(
+              bank: data.bank,
+              userBank: data.userBank,
+              onAdd: onAddBank,
+            ),
           ),
           if (data.adjustments.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s4),
             AdjustmentList(
-              title: 'Thưởng, trừ chưa trả',
+              title: 'Thưởng / trừ chờ trả',
               items: data.adjustments,
             ),
           ],

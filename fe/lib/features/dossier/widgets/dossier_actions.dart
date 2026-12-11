@@ -1,4 +1,5 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
@@ -10,13 +11,25 @@ class DossierActions extends StatelessWidget {
   const DossierActions({
     super.key,
     required this.missing,
+    required this.amount,
     required this.error,
     required this.busy,
     required this.onSave,
     required this.onSubmit,
+    this.reading = false,
+    this.resubmit = false,
   });
 
   final int missing;
+
+  /// Tiền dự kiến khi đã đủ điều kiện.
+  final int amount;
+
+  /// AI đang đọc ảnh: chưa gửi duyệt được.
+  final bool reading;
+
+  /// Hồ sơ bị trả lại: nút là "Gửi duyệt lại".
+  final bool resubmit;
   final String error;
 
   /// Việc đang chạy của controller; rỗng là rảnh.
@@ -27,30 +40,41 @@ class DossierActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final idle = busy.isEmpty;
+    final ready = missing == 0 && !reading;
+    final tone = ready ? AppTone.success : AppTone.warning;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s2,
       children: [
         if (error.isNotEmpty) AppAlert(error, tone: AppStatusTone.bad),
-        if (missing > 0)
-          Row(
-            spacing: AppSpace.s2,
-            children: [
+        Row(
+          spacing: AppSpace.s2,
+          children: [
+            if (reading)
+              const SizedBox.square(
+                dimension: AppSize.icon,
+                child: CircularProgressIndicator(),
+              )
+            else
               Icon(
-                AppIcons.warning,
+                ready ? AppIcons.done : AppIcons.warning,
                 size: AppSize.icon,
-                color: toneColor(context, AppTone.warning),
+                color: toneColor(context, tone),
               ),
-              Expanded(
-                child: AppText(
-                  'Còn $missing mục cần bổ sung',
-                  tone: AppTone.warning,
-                  strong: true,
-                ),
+            Expanded(
+              child: AppText(
+                reading
+                    ? 'AI đang kiểm tra ảnh…'
+                    : missing > 0
+                    ? 'Còn $missing mục cần bổ sung'
+                    : 'Đủ điều kiện · ${formatMoney(amount)}',
+                tone: tone,
+                strong: true,
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
         Row(
           spacing: AppSpace.s2,
           children: [
@@ -63,10 +87,10 @@ class DossierActions extends StatelessWidget {
             ),
             Expanded(
               child: AppButton(
-                label: 'Gửi duyệt',
+                label: resubmit ? 'Gửi duyệt lại' : 'Gửi duyệt',
                 icon: AppIcons.send,
                 loading: busy == 'submit',
-                onPressed: idle ? onSubmit : null,
+                onPressed: idle && !reading ? onSubmit : null,
               ),
             ),
           ],

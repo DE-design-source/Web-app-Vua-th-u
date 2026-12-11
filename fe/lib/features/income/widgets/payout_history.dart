@@ -21,7 +21,10 @@ class PayoutHistory extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: AppSpace.s2,
     children: [
-      const AppSectionHeader('Lịch sử nhận tiền'),
+      AppSectionHeader(
+        'Lịch sử nhận tiền',
+        trailing: payouts.isEmpty ? null : '${payouts.length} lần',
+      ),
       if (payouts.isEmpty)
         AppEmptyState(
           icon: AppIcons.income,
@@ -35,9 +38,11 @@ class PayoutHistory extends StatelessWidget {
           AppListTile(
             leading: AppIcons.payout,
             title: formatDate(payout.createdAt),
-            subtitle: '${payout.dossierCount} hồ sơ',
+            subtitle:
+                '${payout.code} · ${payout.dossierCount} hồ sơ'
+                '${payout.ref.isNotEmpty ? ' · GD ${payout.ref}' : ''}',
             trailing: AppText(
-              formatMoney(payout.total),
+              '+${formatMoney(payout.total)}',
               tone: AppTone.success,
               strong: true,
             ),

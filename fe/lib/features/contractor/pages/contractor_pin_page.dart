@@ -7,6 +7,7 @@ import 'package:buildmap/features/contractor/contractor_pin_controller.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
+import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_map_controls.dart';
@@ -117,20 +118,41 @@ class _ContractorPinPageState extends State<ContractorPinPage> {
       final address = _controller.address;
       return AppPage(
         title: 'Ghim vị trí công trình',
+        subtitle: 'Kéo bản đồ cho mũi ghim chỉ đúng công trình',
         bottom: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpace.s3,
           children: [
-            AppText(
-              address.isNotEmpty
-                  ? address
-                  : 'Kéo bản đồ để mũi ghim chỉ đúng công trình.',
-              strong: true,
-              maxLines: 3,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpace.s3,
+              children: [
+                const AppIconBox(AppIcons.place),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppText(
+                        'Vị trí công trình',
+                        size: AppTextSize.caption,
+                        tone: AppTone.muted,
+                      ),
+                      AppText(
+                        address.isNotEmpty
+                            ? address
+                            : 'Kéo bản đồ để mũi ghim chỉ đúng công trình.',
+                        strong: true,
+                        maxLines: 3,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             AppButton(
               label: 'Dùng vị trí này',
+              icon: AppIcons.done,
               onPressed: _controller.hasPicked
                   ? () => Navigator.pop(context, _controller.center)
                   : null,

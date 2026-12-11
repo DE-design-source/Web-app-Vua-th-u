@@ -117,11 +117,13 @@ void main() {
     expect(find.text('Chưa nhận lần nào'), findsNothing);
     expect(find.text('Ngân hàng'), findsOneWidget);
     expect(find.text('****6789'), findsOneWidget);
-    expect(find.text('210.000đ'), findsOneWidget);
+    expect(find.text('+210.000đ'), findsOneWidget);
+    expect(find.text('1 lần'), findsOneWidget);
     // Tiền nằm ở cột phải của dòng (ui-rules mục 5), không làm tiêu đề.
     final tile = tester.widget<AppListTile>(find.byType(AppListTile).last);
     expect(tile.title, '01/12/2026');
-    expect((tile.trailing as AppText?)?.text, '210.000đ');
+    expect(tile.subtitle, 'PC-00003 · 6 hồ sơ · GD FT1');
+    expect((tile.trailing as AppText?)?.text, '+210.000đ');
     expect((tile.trailing as AppText?)?.tone, AppTone.success);
 
     await tester.tap(find.text('Sửa'));
@@ -130,9 +132,41 @@ void main() {
     await tester.tap(find.text('Đã hiểu'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('210.000đ'));
+    await tester.tap(find.text('+210.000đ'));
     await tester.pumpAndSettle();
     expect(pushed, ['/payouts/3']);
+  });
+
+  testWidgets('tài khoản cũ dạng chữ: nhắc nhập lại theo 3 ô; thưởng / trừ', (
+    tester,
+  ) async {
+    final repository = FakeIncomeRepository({
+      ...incomeJson(),
+      'user_bank': 'VCB 0123 Nguyen A',
+      'adjustments': [
+        {
+          'id': 1,
+          'ctv_id': 7,
+          'amount': -5000,
+          'note': '',
+          'batch_id': null,
+          'by_name': 'Kế toán',
+          'created_at': '2026-12-01T09:00:00+07:00',
+        },
+      ],
+    });
+    await _open(tester, repository);
+
+    expect(
+      find.text(
+        'Đang lưu: “VCB 0123 Nguyen A”. Nhập lại theo 3 ô để kế toán '
+        'chuyển nhanh, đúng.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Thưởng / trừ chờ trả'), findsOneWidget);
+    expect(find.text('Trừ'), findsOneWidget);
+    expect(find.text('-5.000đ'), findsOneWidget);
   });
 
   testWidgets('không tràn ở bề rộng 360 khi chữ to 1.3', (tester) async {

@@ -6,6 +6,7 @@ import 'package:buildmap/features/dossier/widgets/dossier_videos.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_detail_photo.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -117,10 +118,80 @@ void main() {
       repository: FakeDossierRepository()
         ..detailData = () => {
           ...detailJson(),
-          'ai_fields': ['address'],
+          'ai_fields': ['address', 'stage'],
+          'bad_fields': ['contractor_phone'],
         },
     );
-    expect(find.text('AI đọc từ ảnh, kiểm tra lại cho đúng.'), findsOneWidget);
+    expect(find.text('AI đọc từ ảnh, kiểm tra lại'), findsOneWidget);
+    expect(find.text('AI đoán'), findsOneWidget);
+    expect(
+      find.text('Số điện thoại chưa đúng: 10 số, bắt đầu bằng 0.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('bị trả lại: hộp báo admin, nút Gửi duyệt lại', (tester) async {
+    final base = detailJson(status: 'tra_lai');
+    await openDossierPage(
+      tester,
+      repository: FakeDossierRepository()
+        ..detailData = () => {
+          ...base,
+          'house': {
+            ...base['house']! as Map<String, Object?>,
+            'note': 'Ảnh mờ, chụp lại',
+          },
+        },
+    );
+    expect(find.text('Admin trả lại, bạn cần sửa'), findsOneWidget);
+    expect(find.text('Ảnh mờ, chụp lại'), findsOneWidget);
+    expect(find.text('Gửi duyệt lại'), findsOneWidget);
+  });
+
+  testWidgets('bị từ chối: chỉ xem, có link Google Maps để chép', (
+    tester,
+  ) async {
+    final base = detailJson(status: 'tu_choi', editable: false);
+    await openDossierPage(
+      tester,
+      repository: FakeDossierRepository()
+        ..detailData = () => {
+          ...base,
+          'house': {
+            ...base['house']! as Map<String, Object?>,
+            'lat': 16.05,
+            'lng': 108.2,
+            'province_name': 'TP. Đà Nẵng',
+          },
+        },
+    );
+    expect(find.text('Hồ sơ bị từ chối'), findsOneWidget);
+    expect(find.text('Không có lý do.'), findsOneWidget);
+    expect(find.text('Tỉnh, thành'), findsOneWidget);
+    final copied = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map<Object?, Object?>)['text']);
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final copy = find.text('Chép link');
+    await tester.ensureVisible(copy);
+    await tester.tap(copy);
+    await tester.pump();
+    await tester.pump();
+    expect(copied, [
+      'https://www.google.com/maps/search/?api=1&query=16.05,108.2',
+    ]);
+    expect(
+      find.text('Đã chép link Google Maps, dán vào Zalo để gửi'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('màn xem ảnh khoá nút xoá khi đang bận', (tester) async {

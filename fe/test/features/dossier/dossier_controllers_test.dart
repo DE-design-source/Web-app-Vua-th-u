@@ -90,28 +90,23 @@ void main() {
   });
 
   group('AI đọc ảnh', () {
-    Map<String, Object?> Function() reading(
-      void Function(int reads) onRead, {
-      int doneAt = 3,
-    }) {
-      var reads = 0;
-      return () {
-        onRead(++reads);
-        final json = detailJson();
-        final house = {...json['house']! as Map<String, Object?>};
-        if (reads < doneAt) {
-          house['ai_state'] = 'dang_doc';
-        } else {
-          house['contractor_name'] = 'CÔNG TY A';
-        }
-        return {...json, 'house': house};
-      };
-    }
+    Map<String, Object?> Function() reading(bool Function() done) => () {
+      final json = detailJson();
+      final house = {...json['house']! as Map<String, Object?>};
+      if (done()) {
+        house['contractor_name'] = 'CÔNG TY A';
+      } else {
+        house['ai_state'] = 'dang_doc';
+      }
+      return {...json, 'house': house};
+    };
 
-    test('AI đang đọc thì tự hỏi lại tới khi xong', () async {
-      var reads = 0;
-      final repository = FakeDossierRepository()
-        ..detailData = reading((n) => reads = n);
+    test('AI đang đọc: hỏi nhẹ /state, xong mới tải lại cả hồ sơ', () async {
+      var polls = 0;
+      final repository = FakeDossierRepository();
+      repository
+        ..detailData = reading(() => polls >= 2)
+        ..stateReading = () => ++polls < 2;
       final controller = DossierDetailController(
         repository,
         12,
@@ -132,14 +127,13 @@ void main() {
       expect(after?.fields.contractorName, 'CÔNG TY A');
       expect(controller.detail?.dossier.aiReading, isFalse);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(reads, 3);
+      expect(repository.calls, ['detail', 'state', 'state', 'detail']);
       controller.dispose();
     });
 
     test('đóng trang thì thôi hỏi', () async {
-      var reads = 0;
       final repository = FakeDossierRepository()
-        ..detailData = reading((n) => reads = n, doneAt: 1000);
+        ..detailData = reading(() => false);
       final controller = DossierDetailController(
         repository,
         12,
@@ -148,7 +142,7 @@ void main() {
       await controller.load();
       controller.dispose();
       await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(reads, 1);
+      expect(repository.calls, ['detail']);
     });
   });
 

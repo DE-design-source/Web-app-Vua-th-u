@@ -34,12 +34,12 @@ void main() {
 
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.text('Biệt thự Bình Chánh · 22/11'), findsOneWidget);
-    expect(find.text('Có GPS'), findsOneWidget);
+    expect(find.text('GPS'), findsOneWidget);
     expect(find.text('Chủ Nhật, 22/11/2026 · 08:19'), findsOneWidget);
     expect(find.text('23 Trần Bạch Đằng'), findsOneWidget);
     expect(find.byTooltip('Ảnh trước'), findsNothing);
 
-    await tester.tap(find.byTooltip('Ảnh tiếp theo'));
+    await tester.tap(find.byTooltip('Ảnh sau'));
     await tester.pumpAndSettle();
     expect(find.text('2 / 3'), findsOneWidget);
     expect(find.byTooltip('Ảnh trước'), findsOneWidget);

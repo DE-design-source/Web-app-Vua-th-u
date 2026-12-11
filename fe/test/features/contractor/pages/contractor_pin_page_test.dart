@@ -80,6 +80,11 @@ void main() {
       initial: const LatLng(16.06, 108.22),
     );
     expect(find.text('Ghim vị trí công trình'), findsOneWidget);
+    expect(
+      find.text('Kéo bản đồ cho mũi ghim chỉ đúng công trình'),
+      findsOneWidget,
+    );
+    expect(find.text('Vị trí công trình'), findsOneWidget);
     expect(find.text('12 Lê Lợi, Hải Châu, Đà Nẵng'), findsOneWidget);
     expect(repo.calls, ['geocode']);
 

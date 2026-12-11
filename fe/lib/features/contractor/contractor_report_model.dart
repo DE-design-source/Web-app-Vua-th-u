@@ -3,6 +3,21 @@ import 'package:buildmap/features/contractor/contractor_model.dart';
 
 String _text(Json json, String key) => json[key] is String ? json.str(key) : '';
 
+/// Dự án trong hồ sơ năng lực công khai `GET /public/nt/{mã}`: tên, link báo cáo `/bc/<mã>`.
+class NtPortfolioProject {
+  const NtPortfolioProject({required this.name, required this.report});
+
+  factory NtPortfolioProject.fromJson(Json json) => NtPortfolioProject(
+    name: _text(json, 'name'),
+    report: _text(json, 'report'),
+  );
+
+  final String name;
+
+  /// Rỗng khi dự án chưa có nhật ký.
+  final String report;
+}
+
 /// Nhật ký trước đây trên trang báo cáo.
 class NtPublicLog {
   const NtPublicLog({

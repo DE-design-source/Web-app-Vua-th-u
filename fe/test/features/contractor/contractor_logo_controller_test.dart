@@ -82,4 +82,13 @@ void main() {
     expect(result.message, 'Tên thương hiệu tối đa 20 ký tự');
     expect(controller.isSaving, isFalse);
   });
+
+  test('máy chủ không gửi câu báo thì báo "Đã lưu."', () async {
+    repo.brandingMessage = '';
+    await controller.load();
+
+    final result = await controller.save('A');
+
+    expect(result.message, 'Đã lưu.');
+  });
 }

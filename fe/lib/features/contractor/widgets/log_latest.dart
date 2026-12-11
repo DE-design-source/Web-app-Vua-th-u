@@ -46,7 +46,7 @@ class LogLatest extends StatelessWidget {
           _Heading(projectPhotos.isEmpty ? 'Cập nhật mới nhất' : 'Ảnh dự án'),
           if (projectPhotos.isEmpty)
             const AppText(
-              'Chưa có nhật ký. Bấm "Chụp nhật ký hôm nay" để bắt đầu.',
+              'Chưa có nhật ký. Bấm "Chụp nhật ký" để bắt đầu.',
               tone: AppTone.muted,
             )
           else

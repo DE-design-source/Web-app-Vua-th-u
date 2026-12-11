@@ -2,11 +2,10 @@ import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/layout/app_viewer_frame.dart';
 import 'package:buildmap/shared/ui/app_camera_controls.dart';
+import 'package:buildmap/features/contractor/widgets/log_viewer_parts.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
-import 'package:buildmap/shared/ui/app_pill.dart';
-import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Thông tin dưới ảnh: có GPS hay không, giờ chụp, địa chỉ.
@@ -28,6 +27,7 @@ Future<void> showLogViewer(
   required int start,
   required String subtitle,
   LogViewerInfo? info,
+  LogViewerDownload? onDownload,
 }) => showAppViewer(
   context,
   (_) => LogViewer(
@@ -36,8 +36,12 @@ Future<void> showLogViewer(
     start: start,
     subtitle: subtitle,
     info: info,
+    onDownload: onDownload,
   ),
 );
+
+/// Tải ảnh thứ [index] về máy; trả câu báo.
+typedef LogViewerDownload = Future<String> Function(int index);
 
 /// Đầu trang "2 / 9" và tên dự án; ảnh lớn có nút trước / sau; thông tin nhật ký; dải ảnh nhỏ để nhảy nhanh.
 class LogViewer extends StatefulWidget {
@@ -48,6 +52,7 @@ class LogViewer extends StatefulWidget {
     required this.start,
     required this.subtitle,
     this.info,
+    this.onDownload,
   });
 
   final List<AppPhotoSource> photos;
@@ -56,6 +61,9 @@ class LogViewer extends StatefulWidget {
   final String subtitle;
   final LogViewerInfo? info;
 
+  /// "Tải ảnh về máy"; null thì ẩn nút.
+  final LogViewerDownload? onDownload;
+
   @override
   State<LogViewer> createState() => _LogViewerState();
 }
@@ -63,6 +71,7 @@ class LogViewer extends StatefulWidget {
 class _LogViewerState extends State<LogViewer> {
   late final PageController _pages = PageController(initialPage: widget.start);
   late int _index = widget.start;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -73,15 +82,31 @@ class _LogViewerState extends State<LogViewer> {
   void _onJump(int i) =>
       _pages.animateToPage(i, duration: AppMotion.fast, curve: Curves.easeOut);
 
+  Future<void> _onDownload(LogViewerDownload download) async {
+    setState(() => _saving = true);
+    final message = await download(_index);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    showAppSnackBar(context, message);
+  }
+
   @override
   Widget build(BuildContext context) {
     final photos = widget.photos;
     final info = widget.info;
+    final download = widget.onDownload;
     return Theme(
       data: AppTheme.dark,
       child: AppViewerFrame(
         title: '${_index + 1} / ${photos.length}',
         subtitle: widget.subtitle,
+        action: download == null
+            ? null
+            : AppCameraRoundButton(
+                icon: AppIcons.download,
+                label: 'Tải ảnh về máy',
+                onPressed: _saving ? null : () => _onDownload(download),
+              ),
         child: Column(
           children: [
             Expanded(
@@ -122,7 +147,7 @@ class _LogViewerState extends State<LogViewer> {
                       child: Center(
                         child: AppCameraRoundButton(
                           icon: AppIcons.next,
-                          label: 'Ảnh tiếp theo',
+                          label: 'Ảnh sau',
                           onPressed: () => _onJump(_index + 1),
                         ),
                       ),
@@ -130,7 +155,7 @@ class _LogViewerState extends State<LogViewer> {
                 ],
               ),
             ),
-            if (info != null) _Info(info: info),
+            if (info != null) LogViewerInfoBar(info: info),
             if (photos.length > 1)
               SizedBox(
                 height: AppSize.header + AppSpace.s4,
@@ -140,7 +165,7 @@ class _LogViewerState extends State<LogViewer> {
                   itemCount: widget.thumbs.length,
                   separatorBuilder: (_, _) =>
                       const SizedBox(width: AppSpace.s2),
-                  itemBuilder: (context, i) => _Thumb(
+                  itemBuilder: (context, i) => LogViewerThumb(
                     photo: widget.thumbs[i],
                     selected: i == _index,
                     label: 'Xem ảnh ${i + 1}',
@@ -149,84 +174,6 @@ class _LogViewerState extends State<LogViewer> {
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Info extends StatelessWidget {
-  const _Info({required this.info});
-
-  final LogViewerInfo info;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpace.s4,
-      AppSpace.s3,
-      AppSpace.s4,
-      AppSpace.s2,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpace.s1,
-      children: [
-        Row(
-          spacing: AppSpace.s2,
-          children: [
-            if (info.gps) const AppPill('Có GPS', tone: AppStatusTone.ok),
-            Expanded(
-              child: AppText(info.when, size: AppTextSize.small, strong: true),
-            ),
-          ],
-        ),
-        if (info.place.isNotEmpty)
-          AppText(info.place, size: AppTextSize.caption, tone: AppTone.muted),
-      ],
-    ),
-  );
-}
-
-class _Thumb extends StatelessWidget {
-  const _Thumb({
-    required this.photo,
-    required this.selected,
-    required this.label,
-    required this.onTap,
-  });
-
-  final AppPhotoSource photo;
-  final bool selected;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Material(
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            side: BorderSide(
-              color: selected ? c.accent : Colors.transparent,
-              width: 2,
-            ),
-          ),
-          child: Opacity(
-            opacity: selected ? 1 : 0.55,
-            child: InkWell(
-              onTap: onTap,
-              child: AppPhoto(source: photo, label: label),
-            ),
-          ),
         ),
       ),
     );

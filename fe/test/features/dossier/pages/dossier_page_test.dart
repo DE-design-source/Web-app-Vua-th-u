@@ -64,21 +64,32 @@ void main() {
   testWidgets('hiện địa chỉ, ảnh cần xem và số mục cần bổ sung', (
     tester,
   ) async {
-    await _open(tester);
+    final base = detailJson();
+    final repository = FakeDossierRepository()
+      ..detailData = () => {
+        ...base,
+        'issues': [
+          {
+            'index': 1,
+            'problems': ['Không có vị trí'],
+          },
+        ],
+      };
+    await _open(tester, repository: repository);
 
     expect(find.text('Chi tiết hồ sơ'), findsOneWidget);
     expect(find.text('HS-00012'), findsWidgets);
     expect(find.text('12 Lê Lợi, Đà Nẵng'), findsWidgets);
-    expect(find.text('Ảnh · 0/1 đạt'), findsOneWidget);
-    expect(find.text('Kiểm tra ảnh: 2 điểm cần xem'), findsOneWidget);
+    expect(find.text('ẢNH · 0/1 ĐẠT'), findsOneWidget);
+    expect(find.text('AI phản hồi: 2 điểm cần xem'), findsOneWidget);
     expect(
       find.text('Ảnh 1: Không có vị trí — xoá và chụp lại'),
       findsOneWidget,
     );
-    expect(
-      find.text('Cần thêm 5 ảnh đạt để được trả tiền (đủ 5 ảnh)'),
-      findsOneWidget,
-    );
+    expect(find.text('Cần thêm 5 ảnh đạt (tối thiểu 5)'), findsOneWidget);
+    expect(find.text('Thiếu tên nhà thầu'), findsOneWidget);
+    expect(find.text('TIỀN DỰ KIẾN'), findsOneWidget);
+    expect(find.text('THÔNG TIN CÔNG TRÌNH'), findsOneWidget);
     expect(find.text('Còn 1 mục cần bổ sung'), findsOneWidget);
     expect(find.text('Lưu nháp'), findsOneWidget);
     expect(find.text('Gửi duyệt'), findsOneWidget);
@@ -150,11 +161,16 @@ void main() {
     expect(find.text('Mốc 1/2'), findsOneWidget);
     expect(find.text('Tiếp theo: Hoàn thiện'), findsOneWidget);
     expect(find.text('1 · 714 KB'), findsOneWidget);
-    expect(find.text('+10.000đ (đã có video)'), findsOneWidget);
-    expect(find.text('Tiến trình duyệt'), findsOneWidget);
+    expect(find.text('Thưởng video +10.000đ (đã có video)'), findsOneWidget);
+    expect(find.text('TIẾN TRÌNH DUYỆT'), findsOneWidget);
+    expect(find.text('Đã gửi, đang chờ admin duyệt'), findsOneWidget);
+    expect(find.text('SỐ TIỀN HỒ SƠ'), findsOneWidget);
+    expect(find.text('AI kiểm tra: tất cả đều đạt'), findsOneWidget);
+    expect(find.text('Số tầng'), findsOneWidget);
+    expect(find.text('Nhà thầu'), findsOneWidget);
     expect(find.text('Admin duyệt'), findsOneWidget);
     expect(find.text('Lịch sử (1)'), findsOneWidget);
-    expect(find.textContaining('Kiểm tra ảnh'), findsNothing);
+    expect(find.textContaining('AI phản hồi'), findsNothing);
     expect(find.text('Gửi duyệt'), findsNothing);
     expect(find.text('Lưu nháp'), findsNothing);
     expect(find.byTooltip('Xoá ảnh 1'), findsNothing);
@@ -196,13 +212,14 @@ void main() {
     await tester.tap(choice);
     await tester.pumpAndSettle();
     expect(find.text('Mốc 2/2'), findsOneWidget);
-    expect(find.text('Đang thi công'), findsOneWidget);
+    expect(find.text('Đã bàn giao'), findsOneWidget);
 
     final earlier = find.text('Xây phần thô').last;
     await tester.ensureVisible(earlier);
     await tester.tap(earlier);
     await tester.pumpAndSettle();
     expect(find.text('Mốc 1/2'), findsOneWidget);
+    expect(find.text('Đang thi công'), findsOneWidget);
     expect(find.text('Tiếp theo: Hoàn thiện'), findsOneWidget);
   });
 }

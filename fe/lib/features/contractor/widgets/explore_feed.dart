@@ -21,11 +21,15 @@ class ExploreFeed extends StatelessWidget {
     required this.controller,
     required this.repo,
     required this.onOpen,
+    required this.onPortfolio,
   });
 
   final ContractorExploreController controller;
   final ContractorRepository repo;
   final ExploreOpen onOpen;
+
+  /// "Xem hồ sơ": mở báo cáo khách hàng của tin trong app.
+  final ValueChanged<NtExploreItem> onPortfolio;
 
   Future<void> _contact(BuildContext context, NtExploreItem item) async {
     final choice = await showExploreContact(context, item);
@@ -82,10 +86,7 @@ class ExploreFeed extends StatelessWidget {
               item: item,
               now: now,
               photoUrl: photo.isEmpty ? '' : repo.webUrl('$photo?size=small'),
-              onPortfolio: () => onOpen(
-                Uri.parse(repo.webUrl(item.portfolio)),
-                'Không mở được hồ sơ năng lực.',
-              ),
+              onPortfolio: () => onPortfolio(item),
               onContact: () => unawaited(_contact(context, item)),
             ),
           );

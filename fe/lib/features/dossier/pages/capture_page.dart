@@ -2,16 +2,16 @@ import 'dart:async';
 
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
-import 'package:buildmap/features/dossier/photo_similarity.dart';
-import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/features/dossier/pages/customer_report_page.dart';
 import 'package:buildmap/features/dossier/widgets/capture_layout.dart';
-import 'package:buildmap/features/dossier/widgets/capture_stamp.dart';
+import 'package:buildmap/features/dossier/widgets/capture_photo.dart';
+import 'package:buildmap/features/dossier/widgets/capture_review.dart';
 import 'package:buildmap/features/dossier/widgets/capture_web_rules.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
-import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
@@ -64,15 +64,20 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   );
   late final Listenable _changes = Listenable.merge([
     widget.controller,
+    widget.controller.checks,
     _camera,
     widget.options,
   ]);
+
+  /// Màn xác nhận (sau khi bấm Xong) đang mở.
+  bool _review = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(widget.options?.load());
+    unawaited(widget.controller.loadExisting());
     if (widget.isWeb) {
       // Safari: hai hộp hỏi quyền cùng lúc thì hộp máy ảnh hay bị từ chối.
       unawaited(_camera.open().whenComplete(widget.controller.locate));
@@ -104,24 +109,8 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     if (mounted && message.isNotEmpty) showAppSnackBar(context, message);
   }
 
-  Future<void> _onPick() async {
-    final controller = widget.controller;
-    final room = controller.maxPhotos - controller.shots.length;
-    if (room <= 0) return;
-    try {
-      final files = await _picker.pickMultiImage(
-        limit: room > 1 ? room : null,
-        requestFullMetadata: true,
-      );
-      final shots = [
-        for (final f in files.take(room))
-          ShotModel(name: f.name, bytes: await f.readAsBytes()),
-      ];
-      if (mounted) controller.addPicked(shots);
-    } on Exception {
-      _showError('Không mở được ảnh. Kiểm tra quyền truy cập.');
-    }
-  }
+  Future<void> _onPick() async =>
+      _showError(await pickCapturePhotos(_picker, widget.controller));
 
   Future<void> _onShoot() async {
     if (_camera.mode == CaptureMode.video) {
@@ -133,33 +122,15 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     final shot = await _camera.takePicture();
     if (shot == null || !mounted) return;
     final (file, takenAt) = shot;
-    try {
-      final source = await file.readAsBytes();
-      final fingerprint = await photoFingerprintOf(source);
-      if (!mounted) return;
-      final similar = widget.controller.similarProblem(fingerprint);
-      if (similar.isNotEmpty) {
-        _showError(similar);
-        return;
-      }
-      final bytes = await stampAppPhoto(
-        source,
-        lines: captureStampLines(widget.controller, takenAt),
-        code: newAppStampCode(),
-      );
-      final problem = widget.controller.addShot(
-        'camera_${takenAt.millisecondsSinceEpoch}.png',
-        bytes,
+    _showError(
+      await addCapturePhoto(
+        widget.controller,
+        file,
         takenAt,
-        fingerprint: fingerprint,
-      );
-      _showError(problem);
-      if (problem.isEmpty) {
-        unawaited(widget.options?.save(bytes, takenAt).then(_showError));
-      }
-    } on Exception {
-      _showError('Chưa chụp được, thử lại nhé.');
-    }
+        options: widget.options,
+        onError: _showError,
+      ),
+    );
   }
 
   Future<void> _onAccount(Future<void> Function(BuildContext) open) async {
@@ -167,7 +138,14 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     if (mounted) await widget.options?.load();
   }
 
-  Future<void> _onDone() async {
+  void _onDone() => setState(() => _review = true);
+
+  void _onBack() {
+    if (!widget.controller.uploading) setState(() => _review = false);
+  }
+
+  /// Tải lên; có ảnh lên hồ sơ thì bước cuối là báo cáo gửi chủ nhà (bỏ qua được).
+  Future<void> _onUpload() async {
     final controller = widget.controller;
     final ensureSignedIn = widget.ensureSignedIn;
     if (ensureSignedIn != null) {
@@ -178,9 +156,26 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     }
     final ok = await controller.upload();
     if (!ok || !mounted) return;
-    final messages = widget.controller.messages;
+    final messages = controller.messages;
     if (messages.isNotEmpty) showAppSnackBar(context, messages.join('\n'));
-    Navigator.pop(context, widget.controller.dossierId);
+    final id = controller.dossierId;
+    if (controller.photosSent && id != null) {
+      final repository = controller.repository;
+      await Navigator.push(
+        context,
+        CustomerReportPage.route(
+          dossierId: id,
+          load: () => repository.detail(id),
+          photo: (photo) => AppPhotoSource(
+            repository.photoUrl(photo, card: true),
+            repository.photoHeaders,
+          ),
+          uploaded: true,
+        ),
+      );
+      if (!mounted) return;
+    }
+    Navigator.pop(context, id);
   }
 
   Future<void> _onLeave([AppShellExit? exit]) async {
@@ -211,25 +206,32 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
       return PopScope<Object?>(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(_onLeave());
+          if (didPop) return;
+          _review && controller.hasMedia ? _onBack() : unawaited(_onLeave());
         },
-        child: CaptureLayout(
-          controller: controller,
-          camera: _camera,
-          onPick: pick,
-          // Gọi open() ngay trong lần bấm để Safari coi là người dùng yêu cầu.
-          onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
-          onClose: () => unawaited(_onLeave()),
-          navBar: widget.navBar,
-          onTab: (i) => unawaited(_onLeave(AppShellExit(i))),
-          onAccount: switch (widget.onAccount) {
-            final open? => () => unawaited(_onAccount(open)),
-            null => null,
-          },
-          grid: widget.options?.grid ?? false,
-          onShoot: () => unawaited(_onShoot()),
-          onDone: () => unawaited(_onDone()),
-        ),
+        child: _review && controller.hasMedia
+            ? CaptureReview(
+                controller: controller,
+                onBack: _onBack,
+                onUpload: () => unawaited(_onUpload()),
+              )
+            : CaptureLayout(
+                controller: controller,
+                camera: _camera,
+                onPick: pick,
+                // Gọi open() ngay trong lần bấm để Safari coi là người dùng yêu cầu.
+                onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
+                onClose: () => unawaited(_onLeave()),
+                navBar: widget.navBar,
+                onTab: (i) => unawaited(_onLeave(AppShellExit(i))),
+                onAccount: switch (widget.onAccount) {
+                  final open? => () => unawaited(_onAccount(open)),
+                  null => null,
+                },
+                grid: widget.options?.grid ?? false,
+                onShoot: () => unawaited(_onShoot()),
+                onDone: _onDone,
+              ),
       );
     },
   );

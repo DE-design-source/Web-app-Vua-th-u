@@ -1,28 +1,20 @@
-import 'package:buildmap/core/utils/format.dart';
-import 'package:buildmap/features/dossier/dossier_detail_model.dart';
+String _dayMonth(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 
-/// Tin cập nhật gửi chủ nhà qua Zalo, soạn từ dữ liệu hồ sơ đã lưu.
-String dossierUpdateMessage(DossierDetailModel detail, List<String> stages) {
-  final fields = detail.fields;
-  final address = fields.address.isNotEmpty
-      ? fields.address
-      : detail.dossier.address;
-  final stage = fields.stage;
-  final index = stages.indexOf(stage);
-  final next = index >= 0 && index + 1 < stages.length ? stages[index + 1] : '';
-  final taken = [for (final photo in detail.photos) ?photo.takenAt];
-  final latest = taken.isEmpty
-      ? null
-      : taken.reduce((a, b) => a.isAfter(b) ? a : b);
-  return [
-    'Cập nhật công trình ${detail.dossier.code}',
-    if (address.isNotEmpty) 'Địa chỉ: $address',
-    if (stage.isNotEmpty)
-      index >= 0
-          ? 'Giai đoạn hiện tại: $stage (mốc ${index + 1}/${stages.length})'
-          : 'Giai đoạn hiện tại: $stage',
-    if (next.isNotEmpty) 'Tiếp theo: $next',
-    'Ảnh đạt: ${detail.validPhotos}/${detail.photos.length}',
-    if (latest != null) 'Chụp gần nhất: ${formatDateTime(latest)}',
-  ].join('\n');
+/// Lời nhắn soạn sẵn gửi chủ nhà ở màn Báo cáo cho khách hàng (CTV sửa được trước khi gửi).
+String customerReportMessage({
+  required String name,
+  required String address,
+  required String stage,
+  required DateTime day,
+}) {
+  final hi = name.trim().isEmpty ? 'Chào anh/chị' : 'Chào ${name.trim()}';
+  final where = address.trim().isEmpty
+      ? 'công trình nhà mình'
+      : 'công trình ${address.trim()}';
+  final st = stage.trim().isEmpty
+      ? ''
+      : ', giai đoạn ${stage.trim().toLowerCase()}';
+  return '$hi, em là cộng tác viên Vua Thầu. Hôm nay (${_dayMonth(day)}) '
+      'em đã chụp cập nhật $where$st ạ.';
 }

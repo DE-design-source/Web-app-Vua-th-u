@@ -1,4 +1,5 @@
 import 'package:buildmap/features/site/site_map_controller.dart';
+import 'package:buildmap/features/site/site_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fakes.dart';
@@ -35,30 +36,66 @@ void main() {
     expect((c.showMine, c.showRecent, c.showStale), (true, true, true));
   });
 
-  test('tìm không dấu, không phân biệt hoa thường', () async {
+  test(
+    'tìm địa điểm: một kết quả thì khoanh vùng, đếm công trình trong bán kính',
+    () async {
+      final c = await _loaded();
+      expect(await c.find('Đà Nẵng'), '');
+      expect(c.place?.name, 'Đà Nẵng');
+      expect(c.countAround(), (total: 2, stale: 0));
+      c.setRadius(5000);
+      expect(c.countAround(), (total: 2, stale: 0));
+      c.clearSearch();
+      expect((c.hits, c.place), (null, null));
+    },
+  );
+
+  test('nhiều kết quả: chờ chọn; chọn lại được kết quả khác', () async {
     final c = await _loaded();
-    expect(c.search('da nang').map((s) => s.id), [1]);
-    expect(c.search('  LÊ LỢI ').map((s) => s.id), [1]);
-    expect(c.search('nguyen hue').map((s) => s.id), [2]);
-    expect(c.search('Hà Nội'), isEmpty);
-    expect(c.search('   '), isEmpty);
+    await c.find('Lê Lợi');
+    expect(c.hits, hasLength(2));
+    expect(c.place, isNull);
+    c.pick(c.hits?.last);
+    expect(c.place?.name, 'Lê Lợi, Huế');
+    expect(c.countAround().total, 0);
+    c.pick(null);
+    expect(c.hits, hasLength(2));
   });
 
-  test('tìm thấy khi đang lọc nhóm khác thì về Tất cả', () async {
-    final c = await _loaded();
-    c.select(SiteFilter.stale);
-    expect(c.search('hue'), hasLength(1));
-    expect(c.filter, SiteFilter.all);
-  });
+  test(
+    'không thấy: câu báo như app cũ; dưới 3 chữ thì không gọi máy chủ',
+    () async {
+      final repository = FakeSiteRepository(sampleSites);
+      final c = SiteMapController(repository, const FakeLocationService());
+      await c.load();
+      expect(await c.find('ab'), '');
+      expect(repository.searches, isEmpty);
+      expect(
+        await c.find(' abc '),
+        'Không thấy địa điểm này. Ghi rõ hơn: số nhà, tên đường, phường, tỉnh.',
+      );
+      expect(repository.searches, ['abc']);
+    },
+  );
 
-  test('bỏ dấu đủ bảng chữ tiếng Việt', () {
-    expect(foldVietnamese('ĐẶNG Thị Ữ Ỳ ỗ'), 'dang thi u y o');
-  });
-
-  test('bỏ dấu cả chữ dạng tổ hợp (NFD)', () {
-    const decomposed = 'Đà Nẵng';
-    expect(foldVietnamese(decomposed), 'da nang');
-    expect(foldVietnamese('Đà Nẵng'), 'da nang');
+  test('đếm cả số cần cập nhật trong vùng', () async {
+    final c = SiteMapController(
+      FakeSiteRepository(
+        const SiteMapModel(
+          mine: [],
+          others: [
+            OtherSiteModel(lat: 16, lng: 108, recent: true),
+            OtherSiteModel(lat: 16.001, lng: 108, recent: false),
+            OtherSiteModel(lat: 17, lng: 108, recent: false),
+          ],
+          dupDays: 30,
+        ),
+      ),
+      const FakeLocationService(),
+    );
+    await c.load();
+    await c.find('Đà Nẵng');
+    expect(c.countAround(), (total: 2, stale: 1));
   });
 
   test('lỗi tải giữ câu báo', () async {

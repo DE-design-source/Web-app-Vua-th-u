@@ -103,7 +103,7 @@ void main() {
       name: 'big.mp4',
       bytes: Uint8List(CaptureController.maxVideoBytes + 1),
     );
-    expect(controller.addVideo(big), 'Video tối đa 100 MB.');
+    expect(controller.addVideo(big), 'Video tối đa 200 MB.');
     expect(controller.videos.length, 1);
   });
 

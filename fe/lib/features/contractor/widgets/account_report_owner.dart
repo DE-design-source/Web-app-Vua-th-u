@@ -74,7 +74,7 @@ class AccountReportOwner extends StatelessWidget {
           placeholder: '0912 345 678',
           keyboardType: TextInputType.phone,
           error: phoneError.isEmpty ? null : phoneError,
-          hint: 'Có SĐT: bấm nút dưới là mở chat Zalo với chủ nhà. Chỉ lưu trên máy này.',
+          hint: 'Có SĐT: bấm Chia sẻ là mở chat Zalo với chủ nhà. Chỉ lưu trên máy này.',
           onChanged: onPhoneChanged,
         ),
       ],

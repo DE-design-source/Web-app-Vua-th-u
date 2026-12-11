@@ -1,6 +1,9 @@
 import 'package:buildmap/core/session/api_mapping.dart';
 import 'package:buildmap/core/utils/json_reader.dart';
 import 'package:buildmap/features/dossier/dossier_model.dart';
+import 'package:buildmap/features/dossier/dossier_review_model.dart';
+
+export 'package:buildmap/features/dossier/dossier_review_model.dart';
 
 class DossierFields {
   const DossierFields({
@@ -47,25 +50,40 @@ class DossierFields {
       Object.hash(address, contractorName, contractorPhone, floors, stage);
 }
 
+/// Chuỗi của [key], thiếu hoặc sai kiểu thì rỗng (trường máy chủ có thể chưa có).
+String _text(Json json, String key) {
+  final value = json[key];
+  return value is String ? value : '';
+}
+
 class DossierPhotoModel {
   const DossierPhotoModel({
     required this.id,
     required this.takenAt,
     required this.address,
     required this.problems,
+    this.lat,
+    this.lng,
   });
 
+  /// Giờ chụp: EXIF, không có thì giờ AI đọc trên ảnh (như app cũ).
   factory DossierPhotoModel.fromJson(Json json) => DossierPhotoModel(
     id: json.integer('id'),
-    takenAt: parseVietnamMinute(json.str('exif_time')),
+    takenAt:
+        parseVietnamMinute(json.str('exif_time')) ??
+        parseVietnamMinute(_text(json, 'ai_time')),
     address: json.str('address'),
     problems: json.strings('problems'),
+    lat: json.doubleOrNull('lat'),
+    lng: json.doubleOrNull('lng'),
   );
 
   final int id;
   final DateTime? takenAt;
   final String address;
   final List<String> problems;
+  final double? lat;
+  final double? lng;
 }
 
 class DossierVideoModel {
@@ -86,72 +104,6 @@ class DossierVideoModel {
   final String url;
 }
 
-class DossierStepModel {
-  const DossierStepModel({
-    required this.title,
-    required this.who,
-    required this.state,
-    required this.at,
-    required this.hint,
-  });
-
-  factory DossierStepModel.fromJson(Json json) => DossierStepModel(
-    title: json.str('title'),
-    who: json.str('who'),
-    state: json.str('state'),
-    at: json.timeOrNull('at'),
-    hint: json.str('hint'),
-  );
-
-  final String title;
-  final String who;
-  final String state;
-  final DateTime? at;
-  final String hint;
-}
-
-class DossierLogModel {
-  const DossierLogModel({
-    required this.actor,
-    required this.action,
-    required this.note,
-    required this.at,
-  });
-
-  factory DossierLogModel.fromJson(Json json) => DossierLogModel(
-    actor: json.str('user_name'),
-    action: json.str('action'),
-    note: json.str('note'),
-    at: json.time('at'),
-  );
-
-  final String actor;
-  final String action;
-  final String note;
-  final DateTime at;
-}
-
-class DossierCheckModel {
-  const DossierCheckModel({
-    required this.key,
-    required this.label,
-    required this.ok,
-    required this.message,
-  });
-
-  factory DossierCheckModel.fromJson(Json json) => DossierCheckModel(
-    key: json.str('key'),
-    label: json.str('label'),
-    ok: json.flag('ok'),
-    message: json.str('message'),
-  );
-
-  final String key;
-  final String label;
-  final bool ok;
-  final String message;
-}
-
 class DossierDetailModel {
   const DossierDetailModel({
     required this.dossier,
@@ -166,6 +118,13 @@ class DossierDetailModel {
     required this.estimatedAmount,
     required this.editable,
     this.aiFields = const {},
+    this.badFields = const {},
+    this.issues = const [],
+    this.todo = const [],
+    this.aiFailed = false,
+    this.provinceName = '',
+    this.lat,
+    this.lng,
   });
 
   factory DossierDetailModel.fromJson(Json json) {
@@ -183,6 +142,13 @@ class DossierDetailModel {
       estimatedAmount: json.integer('pay'),
       editable: json.flag('editable'),
       aiFields: {for (final f in json.strings('ai_fields')) fieldFromApi(f)},
+      badFields: {for (final f in json.strings('bad_fields')) fieldFromApi(f)},
+      issues: json.listOf('issues', DossierIssueModel.fromJson),
+      todo: json.strings('todo'),
+      aiFailed: dossier['ai_state'] == 'loi',
+      provinceName: _text(dossier, 'province_name'),
+      lat: dossier.doubleOrNull('lat'),
+      lng: dossier.doubleOrNull('lng'),
     );
   }
 
@@ -200,4 +166,38 @@ class DossierDetailModel {
 
   /// Ô còn giữ nguyên giá trị AI đọc trên ảnh (khoá trong app: "address", "contractorName"...).
   final Set<String> aiFields;
+
+  /// Ô có giá trị sai dạng (vd SĐT nhà thầu), khoá như [aiFields].
+  final Set<String> badFields;
+  final List<DossierIssueModel> issues;
+
+  /// Các mục còn thiếu trước khi gửi duyệt (máy chủ đã viết sẵn câu).
+  final List<String> todo;
+
+  /// AI chưa đọc được chữ trên ảnh lần này (`ai_state` = "loi").
+  final bool aiFailed;
+
+  /// Tỉnh, thành (34 tỉnh từ 1/7/2025) máy chủ gán theo toạ độ, địa chỉ.
+  final String provinceName;
+  final double? lat;
+  final double? lng;
+
+  /// Ô thông tin còn thiếu, sai (mục ảnh hiện riêng ở dòng "Cần thêm n ảnh đạt").
+  List<String> get fieldsTodo => editable
+      ? [
+          for (final c in checklist)
+            if (!c.ok && c.key != 'anh')
+              c.message.isNotEmpty ? c.message : c.label,
+        ]
+      : const [];
+
+  /// AI không thấy lỗi ảnh và không thiếu ô nào.
+  bool get clean => issues.isEmpty && fieldsTodo.isEmpty;
+
+  /// Link Google Maps của công trình; null khi chưa có toạ độ.
+  String? get mapUrl {
+    final (la, ln) = (lat, lng);
+    if (la == null || ln == null) return null;
+    return 'https://www.google.com/maps/search/?api=1&query=$la,$ln';
+  }
 }

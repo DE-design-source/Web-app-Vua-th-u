@@ -18,7 +18,9 @@ class AdjustmentList extends StatelessWidget {
       children: [
         for (final item in items)
           AppListTile(
-            title: item.note,
+            title: item.note.isNotEmpty
+                ? item.note
+                : (item.amount > 0 ? 'Thưởng' : 'Trừ'),
             subtitle: formatDate(item.createdAt),
             trailing: AppText(
               '${item.amount > 0 ? '+' : ''}${formatMoney(item.amount)}',

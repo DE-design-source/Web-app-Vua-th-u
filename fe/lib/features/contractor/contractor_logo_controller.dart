@@ -73,13 +73,14 @@ class ContractorLogoController extends ChangeNotifier {
   }
 
   Future<NtOutcome> uploadLogo(UploadFile file) =>
-      _upload(() => _repo.uploadLogo(file), file.bytes);
+      _upload(() => _repo.uploadLogo(file), file.bytes, 'Đã tải logo lên.');
 
-  Future<NtOutcome> deleteLogo() => _upload(_repo.deleteLogo, null);
+  Future<NtOutcome> deleteLogo() => _upload(_repo.deleteLogo, null, '');
 
   Future<NtOutcome> _upload(
     Future<NtSaved<NtProfile>> Function() action,
     Uint8List? bytes,
+    String done,
   ) async {
     if (isUploading) return (ok: false, message: '');
     isUploading = true;
@@ -88,7 +89,7 @@ class ContractorLogoController extends ChangeNotifier {
       final saved = await action();
       profile = saved.value;
       logo = saved.value.hasLogo ? bytes : null;
-      return (ok: true, message: saved.message);
+      return (ok: true, message: _or(saved.message, done));
     } on ApiException catch (e) {
       return (ok: false, message: e.message);
     } finally {
@@ -108,7 +109,7 @@ class ContractorLogoController extends ChangeNotifier {
         badge: badge,
       );
       profile = saved.value;
-      return (ok: true, message: saved.message);
+      return (ok: true, message: _or(saved.message, 'Đã lưu.'));
     } on ApiException catch (e) {
       return (ok: false, message: e.message);
     } finally {
@@ -126,4 +127,7 @@ class ContractorLogoController extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
+
+  static String _or(String message, String fallback) =>
+      message.isNotEmpty ? message : fallback;
 }

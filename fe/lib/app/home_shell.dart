@@ -6,7 +6,6 @@ import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/app/guest_tabs.dart';
 import 'package:buildmap/app/shell_tabs.dart';
-import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
 import 'package:buildmap/features/dossier/pages/dossier_list_page.dart';
 import 'package:buildmap/features/feedback/widgets/feedback_sheet.dart';
@@ -77,6 +76,10 @@ class _HomeShellState extends State<HomeShell> {
   int get _mapIndex => widget.guest ? guestMapTab : 1;
 
   void _onTab(int index) {
+    if (widget.guest && guestLockedTabs.contains(index)) {
+      unawaited(showGuestLocked(context, _onLogin));
+      return;
+    }
     final reopened = !_opened.add(index);
     setState(() => _index = index);
     if (!reopened) return;
@@ -171,17 +174,7 @@ class _HomeShellState extends State<HomeShell> {
         centerIcon: AppIcons.camera,
         onCenter: () => unawaited(_onCapture()),
         tabs: me == null
-            ? guestTabs(
-                onLogin: _onLogin,
-                explore: _opened.contains(guestExploreTab)
-                    ? ContractorExplorePage(
-                        repo: widget.deps.contractor,
-                        location: widget.deps.location,
-                        guest: true,
-                      )
-                    : const SizedBox.shrink(),
-                map: map,
-              )
+            ? guestTabs(deps: widget.deps, onLogin: _onLogin, map: map)
             : [
                 ctvNavTabs[0].withPage(
                   DossierListPage(

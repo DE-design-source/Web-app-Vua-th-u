@@ -19,8 +19,8 @@ class AccountBankTile extends StatelessWidget {
     if (b == null) {
       return AppListTile(
         leading: AppIcons.bank,
-        title: 'Thêm tài khoản nhận tiền',
-        subtitle: 'Cần có để nhận tiền nghiệm thu',
+        title: 'Tài khoản nhận tiền',
+        subtitle: 'Chưa có, bấm để thêm',
         onTap: () => Navigator.pushNamed(context, AppRoutes.bank),
       );
     }

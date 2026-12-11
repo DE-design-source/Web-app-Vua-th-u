@@ -105,7 +105,7 @@ void main() {
     expect(captures, 1);
     unawaited(controller.selectTab('todo'));
     await tester.pumpAndSettle();
-    expect(find.text('Không có hồ sơ ở mục này'), findsOneWidget);
+    expect(find.text('Không có hồ sơ nào ở mục này'), findsOneWidget);
   });
 
   testWidgets('chip có số 0 bị ẩn, Tất cả luôn hiện', (tester) async {
@@ -140,7 +140,7 @@ void main() {
     expect(find.widgetWithText(AppFilterChip, 'Đang duyệt'), findsOneWidget);
     expect(find.widgetWithText(AppFilterChip, 'Đã duyệt'), findsOneWidget);
     expect(find.text('ĐÃ NHẬN'), findsOneWidget);
-    expect(find.byTooltip('Ví'), findsOneWidget);
+    expect(find.byTooltip('Thu nhập'), findsOneWidget);
     await tester.tap(find.text('Lịch sử →'));
     await tester.pumpAndSettle();
     expect(find.text(AppRoutes.income), findsOneWidget);

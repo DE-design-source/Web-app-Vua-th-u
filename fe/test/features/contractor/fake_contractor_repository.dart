@@ -33,6 +33,9 @@ class FakeContractorRepository implements ContractorRepository {
   Uint8List logoData = Uint8List(0);
   String address = '12 Lê Lợi, Hải Châu, Đà Nẵng';
 
+  /// Câu báo máy chủ trả khi lưu logo trên ảnh (rỗng: máy chủ không gửi).
+  String brandingMessage = 'Đã lưu logo trên ảnh.';
+
   /// Dữ liệu dự án / nhật ký đã gửi, theo thứ tự.
   final List<NtProjectInput> projectInputs = [];
   final List<NtLogMeta> logMetas = [];
@@ -168,7 +171,7 @@ class FakeContractorRepository implements ContractorRepository {
     required bool badge,
   }) async {
     await _call('saveBranding $brand $size $badge');
-    return NtSaved(_profile, 'Đã lưu logo trên ảnh.');
+    return NtSaved(_profile, brandingMessage);
   }
 
   @override
@@ -249,6 +252,24 @@ class FakeContractorRepository implements ContractorRepository {
 
   @override
   Uri videoUri(String src) => Uri.parse(webUrl(src));
+
+  List<NtPortfolioProject> portfolioData = const [
+    NtPortfolioProject(name: 'Dự án khác', report: '/bc/1-old'),
+    NtPortfolioProject(name: 'Nhà phố anh Hưng', report: '/bc/70-abc'),
+  ];
+  Uint8List photoData = Uint8List.fromList([1, 2, 3]);
+
+  @override
+  Future<List<NtPortfolioProject>> publicPortfolio(String path) async {
+    await _call('publicPortfolio $path');
+    return portfolioData;
+  }
+
+  @override
+  Future<Uint8List> photoBytes(int photoId) async {
+    await _call('photoBytes $photoId');
+    return photoData;
+  }
 
   NtSiteDetail siteDetailData = NtSiteDetail.fromJson(ntSiteDetailJson());
 

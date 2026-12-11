@@ -5,7 +5,6 @@ import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/site/pages/site_map_page.dart';
 import 'package:buildmap/features/site/site_map_controller.dart';
 import 'package:buildmap/features/site/site_model.dart';
-import 'package:buildmap/features/site/widgets/site_sheet.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_map_pin.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -104,12 +103,12 @@ void main() {
 
     expect(find.text('Bản đồ công trình'), findsOneWidget);
     expect(find.text('Của bạn và nơi đã có người chụp'), findsOneWidget);
-    expect(find.text('Tìm địa chỉ công trình của bạn...'), findsOneWidget);
+    expect(find.text('Tìm địa chỉ, công ty, nhà thầu…'), findsOneWidget);
     expect(find.text('© VIETMAP · © OpenStreetMap'), findsOneWidget);
     expect(_count(tester, 'Tất cả'), 5);
     expect(_count(tester, 'Của bạn'), 2);
     expect(_count(tester, 'Chưa quá 30 ngày'), 2);
-    expect(_count(tester, 'Quá 30 ngày'), 1);
+    expect(_count(tester, 'Cần cập nhật'), 1);
     expect(find.byTooltip('Thu nhập'), findsOneWidget);
     expect(find.byTooltip('Đăng nhập'), findsNothing);
   });
@@ -125,11 +124,11 @@ void main() {
     expect(find.byTooltip('Đăng nhập'), findsOneWidget);
     expect(find.byTooltip('Thu nhập'), findsNothing);
     expect(find.byTooltip('Tài khoản'), findsNothing);
-    expect(find.text('Tìm địa chỉ công trình của bạn...'), findsNothing);
+    expect(find.text('Tìm địa chỉ, công ty, nhà thầu…'), findsNothing);
     expect(find.widgetWithText(AppFilterChip, 'Của bạn'), findsNothing);
     expect(_count(tester, 'Tất cả'), 2);
     expect(_count(tester, 'Chưa quá 30 ngày'), 1);
-    expect(_count(tester, 'Quá 30 ngày'), 1);
+    expect(_count(tester, 'Cần cập nhật'), 1);
   });
 
   testWidgets('khách: bấm ghim công trình mở chi tiết công khai', (
@@ -176,20 +175,47 @@ void main() {
   });
 
   testWidgets('tìm không thấy thì báo', (tester) async {
-    await _open(tester, FakeSiteRepository(sampleSites));
+    final repository = FakeSiteRepository(sampleSites);
+    await _open(tester, repository);
 
     await _search(tester, 'abc');
-    expect(find.text('Không thấy công trình nào khớp'), findsOneWidget);
-    expect(find.byType(SiteSheet), findsNothing);
+    expect(repository.searches, ['abc']);
+    expect(
+      find.text(
+        'Không thấy địa điểm này. Ghi rõ hơn: số nhà, tên đường, phường, tỉnh.',
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('tìm thấy thì mở thẻ công trình', (tester) async {
+  testWidgets('tìm thấy một nơi: khoanh vùng, đếm công trình trong bán kính', (
+    tester,
+  ) async {
     await _open(tester, FakeSiteRepository(sampleSites));
 
-    await _search(tester, 'da nang');
-    expect(find.byType(SiteSheet), findsOneWidget);
+    await _search(tester, 'Đà Nẵng');
+    expect(find.text('Trong bán kính 1 km: 2 công trình'), findsOneWidget);
+    expect(find.byType(CircleLayer), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppFilterChip, '5 km'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trong bán kính 5 km: 2 công trình'), findsOneWidget);
+    await tester.tap(find.byTooltip('Xoá tìm kiếm'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CircleLayer), findsNothing);
+  });
+
+  testWidgets('nhiều kết quả: chọn một, rồi Chọn kết quả khác', (tester) async {
+    await _open(tester, FakeSiteRepository(sampleSites));
+
+    await _search(tester, 'Lê Lợi');
+    expect(find.text('Hùng Phát'), findsOneWidget);
     expect(find.text('12 Lê Lợi, Đà Nẵng'), findsOneWidget);
-    expect(find.text('Mở hồ sơ'), findsOneWidget);
+    await tester.tap(find.text('Lê Lợi, Huế'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trong bán kính 1 km: 0 công trình'), findsOneWidget);
+    await tester.tap(find.text('Chọn kết quả khác (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hùng Phát'), findsOneWidget);
   });
 
   testWidgets('không lấy được vị trí thì báo lý do', (tester) async {

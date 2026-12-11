@@ -30,7 +30,7 @@ String captureVideoName(String name, String? mimeType, int stamp) {
 Future<String> addCaptureVideo(CaptureController controller, XFile file) async {
   try {
     if (await file.length() > CaptureController.maxVideoBytes) {
-      return 'Video tối đa 100 MB.';
+      return 'Video tối đa 200 MB.';
     }
     final bytes = await file.readAsBytes();
     final stamp = DateTime.now().millisecondsSinceEpoch;

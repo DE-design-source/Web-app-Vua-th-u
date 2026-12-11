@@ -143,7 +143,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
           children: [
             Expanded(
               child: AppButton(
-                label: 'Gửi khách hàng',
+                label: 'Chia sẻ',
                 icon: AccountIcons.chat,
                 loading: controller.isSending,
                 onPressed: report == null || controller.isSending

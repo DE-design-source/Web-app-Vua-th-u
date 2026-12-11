@@ -61,7 +61,7 @@ class AccountLogoCard extends StatelessWidget {
               if (hasLogo)
                 AppButton(
                   label: 'Bỏ logo',
-                  variant: AppButtonVariant.danger,
+                  variant: AppButtonVariant.ghost,
                   expand: false,
                   onPressed: isUploading ? null : onRemove,
                 ),

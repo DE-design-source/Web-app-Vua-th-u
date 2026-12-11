@@ -1,5 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:buildmap/features/dossier/photo_check_controller.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_videos.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
@@ -60,8 +61,10 @@ class CaptureShots extends StatelessWidget {
             );
           }
           final shot = shots[index];
+          final check = controller.checks?[shot.name];
           return AppPhotoTile(
             photo: AppPhoto(bytes: shot.bytes, label: 'Ảnh ${index + 1}'),
+            problem: check?.state == PhotoCheckState.bad,
             badge: shot.position == null ? null : AppIcons.location,
             onTap: idle ? () => _onRemove(context, index) : null,
           );

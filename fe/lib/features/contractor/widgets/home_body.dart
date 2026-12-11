@@ -10,7 +10,6 @@ import 'package:buildmap/features/contractor/widgets/home_project_row.dart';
 import 'package:buildmap/features/contractor/widgets/home_site_row.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,10 +134,15 @@ class HomeBody extends StatelessWidget {
           ? const AppLoading()
           : AppEmptyState.error(controller.error, onRetry: controller.load);
     }
-    return const AppEmptyState(
-      title: 'Chưa có dự án',
-      message: 'Bấm "Đăng dự án" để tạo, rồi chụp nhật ký hằng ngày.',
-      icon: AppIcons.stage,
+    return const Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpace.s4,
+        vertical: AppSpace.s4,
+      ),
+      child: AppText(
+        'Chưa có dự án. Bấm "Đăng dự án" để tạo, rồi chụp nhật ký hằng ngày.',
+        tone: AppTone.muted,
+      ),
     );
   }
 

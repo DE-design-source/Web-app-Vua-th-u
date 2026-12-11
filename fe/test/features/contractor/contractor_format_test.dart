@@ -28,7 +28,7 @@ void main() {
   test('nhắc cập nhật nhật ký theo ngày Việt Nam', () {
     expect(
       freshness(_project(status: 'hoan_thanh'), _now).label,
-      'Đã bàn giao',
+      'Đã hoàn thành',
     );
     expect(freshness(_project(lastLog: null), _now), isA<NtFreshNoLog>());
     expect(freshness(_project(lastLog: null), _now).label, 'Chưa có nhật ký');
@@ -42,7 +42,7 @@ void main() {
       _now,
     );
     expect(stale, isA<NtFreshStale>());
-    expect(stale.label, 'Cập nhật 4 ngày trước');
+    expect(stale.label, 'Chưa cập nhật hôm nay · lần cuối 4 ngày trước');
   });
 
   test('nhãn tình trạng', () {
@@ -73,5 +73,10 @@ void main() {
   test('bỏ dấu để tìm phường', () {
     expect(fold('Phường An Khánh'), 'phuong an khanh');
     expect(fold('Đà Nẵng'), 'da nang');
+  });
+
+  test('điểm đánh giá bỏ ".0"', () {
+    expect(ratingText(5), '5');
+    expect(ratingText(4.8), '4.8');
   });
 }
