@@ -106,7 +106,7 @@ class AppCameraThumb extends StatelessWidget {
           label: label,
           excludeSemantics: true,
           child: SizedBox.square(
-            dimension: AppSize.header,
+            dimension: AppSize.control,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -134,16 +134,19 @@ class AppCameraThumb extends StatelessWidget {
                 ),
                 if (count > 0)
                   Positioned(
-                    top: -AppSpace.s1,
-                    right: -AppSpace.s1,
-                    child: DecoratedBox(
+                    top: -AppSpace.s2,
+                    right: -AppSpace.s2,
+                    child: Container(
+                      height: AppSpace.s6,
+                      constraints: const BoxConstraints(minWidth: AppSpace.s6),
+                      alignment: Alignment.center,
                       decoration: ShapeDecoration(
                         color: c.accent,
                         shape: const StadiumBorder(),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpace.s2,
+                          horizontal: AppSpace.s1,
                         ),
                         child: Text(
                           '$count',
@@ -166,7 +169,7 @@ class AppCameraThumb extends StatelessWidget {
   }
 }
 
-/// Nút viên "Xong" nền xanh đậm; mờ khi chưa dùng được.
+/// Nút viên "Xong" nền xanh; mờ khi chưa dùng được.
 class AppCameraDoneButton extends StatelessWidget {
   const AppCameraDoneButton({
     super.key,
@@ -190,15 +193,15 @@ class AppCameraDoneButton extends StatelessWidget {
         label: label,
         excludeSemantics: true,
         child: Material(
-          color: c.brand,
+          color: AppColors.light.primary,
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: busy ? null : onPressed,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                minHeight: AppSize.control,
-                minWidth: AppSize.header + AppSpace.s6,
+                minHeight: AppSpace.s12,
+                minWidth: AppSize.thumb,
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),

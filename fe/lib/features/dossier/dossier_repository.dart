@@ -17,6 +17,9 @@ abstract interface class DossierRepository {
   /// [requestId]: giữ nguyên khi gửi lại cùng lô (hết giờ chờ), máy chủ trả hồ sơ đã tạo.
   Future<UploadResultModel> create(List<ShotModel> shots, {String requestId});
   Future<UploadResultModel> addPhotos(int id, List<ShotModel> shots);
+
+  /// Máy chủ (AI) kiểm một ảnh trước khi nộp; trả các lỗi, rỗng là đạt.
+  Future<List<String>> checkPhoto(ShotModel shot);
   Future<void> deletePhoto(int id, int photoId);
   Future<UploadResultModel> addVideo(int id, UploadFile file);
   Future<void> deleteVideo(int id, int videoId);
@@ -102,6 +105,18 @@ class ApiDossierRepository implements DossierRepository {
       },
     );
     return UploadResultModel.fromJson(result.map);
+  }
+
+  @override
+  Future<List<String>> checkPhoto(ShotModel shot) async {
+    final result = await _api.upload(
+      '/photos/check',
+      [UploadFile(name: shot.name, bytes: shot.bytes)],
+      fields: {'meta': jsonEncode(shot.metaJson())},
+      field: 'file',
+    );
+    final problems = result.map['problems'];
+    return problems is List ? problems.whereType<String>().toList() : const [];
   }
 
   @override

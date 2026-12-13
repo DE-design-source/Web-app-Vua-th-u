@@ -21,7 +21,7 @@ TextStyle appOnMediaStyle(
   );
 }
 
-/// Chữ "Ảnh" / "Video" dưới nút chụp; mục đang chọn màu vàng kèm chấm nhỏ.
+/// Chữ "Ảnh" / "Video" chia đều hai bên nút chụp; mục đang chọn màu vàng kèm chấm nhỏ.
 class AppCameraModeSwitch extends StatelessWidget {
   const AppCameraModeSwitch({
     super.key,
@@ -39,46 +39,50 @@ class AppCameraModeSwitch extends StatelessWidget {
     final c = AppColors.of(context);
     final select = onSelect;
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
         for (final (i, mode) in modes.indexed)
-          Semantics(
-            button: true,
-            selected: i == selected,
-            label: 'Chế độ $mode',
-            excludeSemantics: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              onTap: select == null || i == selected ? null : () => select(i),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: AppSize.control,
-                  minHeight: AppSize.control,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: AppSpace.s1,
-                    children: [
-                      Text(
-                        mode,
-                        style: appOnMediaStyle(
-                          context,
-                          size: AppFont.lg,
-                          weight: AppFont.bold,
-                          color: i == selected ? c.accent : null,
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: i == selected,
+              label: 'Chế độ $mode',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                onTap: select == null || i == selected ? null : () => select(i),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: AppSize.control,
+                    minHeight: AppSize.control,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.s3,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: AppSpace.s1,
+                      children: [
+                        Text(
+                          mode,
+                          style: appOnMediaStyle(
+                            context,
+                            weight: AppFont.medium,
+                            color: i == selected
+                                ? c.accent
+                                : AppColors.dark.textMuted,
+                          ),
                         ),
-                      ),
-                      DecoratedBox(
-                        decoration: ShapeDecoration(
-                          color: i == selected ? c.accent : null,
-                          shape: const CircleBorder(),
+                        DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: i == selected ? c.accent : null,
+                            shape: const CircleBorder(),
+                          ),
+                          child: const SizedBox.square(dimension: AppSpace.s1),
                         ),
-                        child: const SizedBox.square(dimension: AppSpace.s1),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

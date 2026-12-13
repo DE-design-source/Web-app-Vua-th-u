@@ -1,6 +1,8 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
+export 'package:buildmap/shared/ui/app_camera_zoom_rail.dart';
+
 TextStyle _onMedia(
   BuildContext context, {
   double size = AppFont.md,
@@ -15,12 +17,16 @@ TextStyle _onMedia(
 );
 
 /// Nút tròn nền tối mờ nổi trên khung ngắm, ví dụ "Đóng", đèn flash.
+/// [compact]: vòng tròn nhỏ 40 cho hàng nút trên cùng, vùng chạm vẫn 48.
 class AppCameraRoundButton extends StatelessWidget {
   const AppCameraRoundButton({
     super.key,
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.compact = false,
+    this.plain = false,
+    this.color,
   });
 
   final IconData icon;
@@ -28,6 +34,13 @@ class AppCameraRoundButton extends StatelessWidget {
   /// Nói rõ việc của nút, đọc được bằng trình đọc màn hình.
   final String label;
   final VoidCallback? onPressed;
+  final bool compact;
+
+  /// Không có nền tròn, icon lớn hơn một chút (chỉ dùng kèm [compact]).
+  final bool plain;
+
+  /// Màu icon; mặc định trắng.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -39,24 +52,47 @@ class AppCameraRoundButton extends StatelessWidget {
         enabled: onPressed != null,
         label: label,
         excludeSemantics: true,
-        child: Material(
-          color: c.overlay,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            child: SizedBox.square(
-              dimension: AppSize.control,
-              child: Icon(icon, color: c.onBrand),
-            ),
-          ),
-        ),
+        child: compact
+            ? InkResponse(
+                onTap: onPressed,
+                radius: AppSpace.s6,
+                child: SizedBox.square(
+                  dimension: AppSpace.s12,
+                  child: Center(
+                    child: Container(
+                      width: AppSize.controlSm,
+                      height: AppSize.controlSm,
+                      decoration: BoxDecoration(
+                        color: plain ? null : c.overlay,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        color: color ?? c.onBrand,
+                        size: plain ? AppSpace.s6 : AppSize.icon,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : Material(
+                color: c.overlay,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onPressed,
+                  child: SizedBox.square(
+                    dimension: AppSize.control,
+                    child: Icon(icon, color: color ?? c.onBrand),
+                  ),
+                ),
+              ),
       ),
     );
   }
 }
 
-/// Viên chữ nền tối mờ có chấm màu, như "• Đang lấy vị trí", "0/5 ảnh".
+/// Viên chữ nhỏ nền tối mờ có chấm màu, như "• Đang lấy vị trí", "0/5 ảnh"; [busy] hiện vòng xoay vàng thay chấm.
 class AppCameraPill extends StatelessWidget {
   const AppCameraPill(
     this.label, {
@@ -65,6 +101,7 @@ class AppCameraPill extends StatelessWidget {
     this.onTap,
     this.hint,
     this.background,
+    this.busy = false,
   });
 
   final String label;
@@ -72,6 +109,7 @@ class AppCameraPill extends StatelessWidget {
 
   /// Nền riêng (ví dụ xanh lá khi đã đủ ảnh); không có thì nền mờ tối.
   final Color? background;
+  final bool busy;
   final VoidCallback? onTap;
 
   /// Việc xảy ra khi chạm, ví dụ "Lấy lại vị trí".
@@ -93,18 +131,32 @@ class AppCameraPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSize.control),
+            constraints: const BoxConstraints(minHeight: AppSpace.s8),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: AppSpace.s2,
                 children: [
-                  if (color != null)
+                  if (busy)
+                    SizedBox.square(
+                      dimension: AppSpace.s3,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.5,
+                        color: c.accent,
+                      ),
+                    )
+                  else if (color != null)
                     DecoratedBox(
                       decoration: ShapeDecoration(
                         color: color,
-                        shape: const CircleBorder(),
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: color.withValues(alpha: 0.35),
+                            width: AppSpace.s1 / 2,
+                            strokeAlign: BorderSide.strokeAlignOutside,
+                          ),
+                        ),
                       ),
                       child: const SizedBox.square(dimension: AppSpace.s2),
                     ),
@@ -113,7 +165,7 @@ class AppCameraPill extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: _onMedia(context),
+                      style: _onMedia(context, size: AppFont.xs),
                     ),
                   ),
                 ],
@@ -123,8 +175,20 @@ class AppCameraPill extends StatelessWidget {
         ),
       ),
     );
+    // Viên cao 32 nhưng vùng chạm vẫn 48.
+    final target = onTap == null
+        ? pill
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            excludeFromSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+              child: pill,
+            ),
+          );
     final h = hint;
-    return h == null ? pill : Tooltip(message: h, child: pill);
+    return h == null ? target : Tooltip(message: h, child: target);
   }
 }
 
@@ -163,75 +227,4 @@ class AppCameraBanner extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// ".5", "2", "10"; mức đang chọn thêm "x".
-String appCameraZoomText(double level, {bool selected = false}) {
-  final text = level < 1
-      ? '.${(level * 10).round()}'
-      : level == level.roundToDouble()
-      ? '${level.round()}'
-      : '$level';
-  return selected ? '${text}x' : text;
-}
-
-/// Cột chọn mức thu phóng dọc, mức lớn ở trên; mức đang chọn chữ vàng.
-class AppCameraZoomRail extends StatelessWidget {
-  const AppCameraZoomRail({
-    super.key,
-    required this.levels,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final List<double> levels;
-  final double selected;
-  final ValueChanged<double>? onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final select = onSelect;
-    // Mức đang dùng (vd 2.7 khi chụm ngón) hiện ở nút gần nhất phía dưới nó.
-    final active = levels.lastWhere(
-      (l) => l <= selected + 0.01,
-      orElse: () => levels.first,
-    );
-    return Material(
-      color: c.overlay,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final level in levels.reversed)
-            Semantics(
-              button: true,
-              selected: level == active,
-              label: 'Thu phóng ${appCameraZoomText(level, selected: true)}',
-              excludeSemantics: true,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: select == null ? null : () => select(level),
-                child: SizedBox.square(
-                  dimension: AppSize.control,
-                  child: Center(
-                    child: Text(
-                      level == active
-                          ? appCameraZoomText(selected, selected: true)
-                          : appCameraZoomText(level),
-                      style: _onMedia(
-                        context,
-                        weight: AppFont.bold,
-                        color: level == active ? c.accent : null,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }

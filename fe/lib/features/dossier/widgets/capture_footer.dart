@@ -1,6 +1,5 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
-import 'package:buildmap/features/dossier/widgets/capture_shots.dart';
 import 'package:buildmap/features/dossier/widgets/capture_stamp.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_progress.dart';
@@ -21,13 +20,14 @@ class CaptureProgress extends StatelessWidget {
       total: total,
       filled: taken,
       colors: [
-        for (var i = 0; i < taken; i++) i == taken - 1 ? c.accent : c.primary,
+        for (var i = 0; i < taken; i++)
+          i == taken - 1 ? c.accent : AppColors.dark.primary,
       ],
     );
   }
 }
 
-/// Đáy khung ngắm: lỗi tải lên, dòng in lên ảnh, thanh vạch số ảnh và dải ảnh đã chụp.
+/// Đáy khung ngắm: lỗi tải lên, dòng in lên ảnh, thanh vạch số ảnh.
 class CaptureFooter extends StatelessWidget {
   const CaptureFooter({
     super.key,
@@ -50,10 +50,14 @@ class CaptureFooter extends StatelessWidget {
         ),
       if (showStamp) CaptureStamp(controller: controller),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s4,
+          0,
+          AppSpace.s4,
+          AppSpace.s4,
+        ),
         child: CaptureProgress(controller: controller),
       ),
-      CaptureShots(controller: controller),
     ],
   );
 }

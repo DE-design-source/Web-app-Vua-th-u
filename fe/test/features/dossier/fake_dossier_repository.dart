@@ -87,6 +87,17 @@ class FakeDossierRepository implements DossierRepository {
     );
   }
 
+  /// `checkPhoto` chờ future này (nếu có) rồi trả [checkProblems].
+  Future<void>? checkGate;
+  List<String> checkProblems = const [];
+
+  @override
+  Future<List<String>> checkPhoto(ShotModel shot) async {
+    _call('check ${shot.name}');
+    await checkGate;
+    return checkProblems;
+  }
+
   @override
   Future<void> deletePhoto(int id, int photoId) async =>
       _call('deletePhoto $photoId');

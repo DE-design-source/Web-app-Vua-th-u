@@ -7,12 +7,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const store = DeviceContractorSettingsStore();
 
-  test('lưới camera mặc định tắt, bật rồi đọc lại được', () async {
+  test('lưới camera mặc định bật, tắt rồi đọc lại được', () async {
     SharedPreferences.setMockInitialValues({});
 
-    expect(await store.readCameraGrid(), isFalse);
-    await store.writeCameraGrid(true);
     expect(await store.readCameraGrid(), isTrue);
+    await store.writeCameraGrid(false);
+    expect(await store.readCameraGrid(), isFalse);
   });
 
   test('lưu ảnh vào máy mặc định tắt, bật rồi đọc lại được', () async {
@@ -21,7 +21,7 @@ void main() {
     expect(await store.readSaveToDevice(), isFalse);
     await store.writeSaveToDevice(true);
     expect(await store.readSaveToDevice(), isTrue);
-    expect(await store.readCameraGrid(), isFalse);
+    expect(await store.readCameraGrid(), isTrue);
   });
 
   test('chủ nhà lưu theo từng dự án', () async {

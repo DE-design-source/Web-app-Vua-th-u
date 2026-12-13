@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
+import 'package:buildmap/features/dossier/widgets/capture_shots.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
@@ -36,7 +39,7 @@ AppShellCenter captureShutter(
   );
 }
 
-/// Thanh dưới nền đen: chọn ảnh từ máy, nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
+/// Thanh dưới nền đen: ảnh đã chụp (chưa có thì chọn ảnh từ máy), nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
 class CaptureBottomBar extends StatelessWidget {
   const CaptureBottomBar({
     super.key,
@@ -79,12 +82,18 @@ class CaptureBottomBar extends StatelessWidget {
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: AppCameraThumb(
-                    label: shots.isEmpty
-                        ? 'Chọn ảnh từ máy'
-                        : 'Chọn ảnh từ máy, đã có ${shots.length} ảnh',
+                    label: controller.hasMedia
+                        ? 'Xem ảnh, video đã chụp'
+                        : 'Chọn ảnh từ máy',
                     bytes: shots.isEmpty ? null : shots.last.bytes,
-                    count: shots.length,
-                    onPressed: onPick,
+                    count: shots.length + controller.videos.length,
+                    onPressed: !controller.hasMedia
+                        ? onPick
+                        : controller.uploading
+                        ? null
+                        : () => unawaited(
+                            showCaptureShots(context, controller, onPick),
+                          ),
                   ),
                 ),
               ),
@@ -114,6 +123,7 @@ class CaptureBottomBar extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: AppSpace.s2),
           AppCameraModeSwitch(
             modes: const ['Ảnh', 'Video'],
             selected: video ? 1 : 0,

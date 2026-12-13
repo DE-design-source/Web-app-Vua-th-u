@@ -4,7 +4,7 @@ import 'package:camera/camera.dart';
 
 /// Thu phóng của máy ảnh màn chụp: các mức có sẵn trong khoảng máy hỗ trợ và chụm hai ngón (tùy ý, bước 0,1).
 mixin CaptureZoom {
-  static const List<double> _steps = [0.5, 1, 2, 3, 5, 10];
+  static const List<double> _steps = [0.5, 1, 2, 5];
 
   CameraController? get camera;
   void Function(String message) get onError;

@@ -76,21 +76,12 @@ class _CaptureStampState extends State<CaptureStamp> {
       horizontal: AppSpace.s4,
       vertical: AppSpace.s3,
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: AppSpace.s3,
-      children: [
-        Expanded(
-          child: AppCameraStamp(
-            lines: [
-              captureClockText(_now),
-              if (widget.controller.address.isNotEmpty)
-                widget.controller.address,
-              _place,
-            ],
-          ),
-        ),
-        const AppCameraBrandMark(),
+    child: AppCameraStamp(
+      brand: const AppCameraBrandMark(),
+      lines: [
+        captureClockText(_now),
+        if (widget.controller.address.isNotEmpty) widget.controller.address,
+        _place,
       ],
     ),
   );

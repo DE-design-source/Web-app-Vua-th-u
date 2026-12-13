@@ -4,13 +4,13 @@ import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/utils/request_id.dart';
+import 'package:buildmap/features/dossier/capture_checks.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
-import 'package:buildmap/features/dossier/photo_similarity.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:flutter/foundation.dart';
 
 /// Gom ảnh, video rồi tải lên: ảnh theo lô (tạo hồ sơ khi chưa có [dossierId]), sau đó từng video.
-class CaptureController extends ChangeNotifier {
+class CaptureController extends ChangeNotifier with CaptureChecks {
   CaptureController({
     required this._repository,
     required this._location,
@@ -18,6 +18,7 @@ class CaptureController extends ChangeNotifier {
     required this.minPhotos,
     required this.maxVideos,
     this.dossierId,
+    this.checkPhotos = false,
   });
 
   static const int _batch = 4;
@@ -25,6 +26,9 @@ class CaptureController extends ChangeNotifier {
 
   final DossierRepository _repository;
   final LocationService _location;
+
+  /// Nhờ AI kiểm ảnh ngay sau khi chụp; tắt với khách (máy chủ cần đăng nhập CTV).
+  final bool checkPhotos;
   final int maxPhotos;
   final int minPhotos;
   final int maxVideos;
@@ -32,6 +36,7 @@ class CaptureController extends ChangeNotifier {
   final String _createId = newRequestId(); // gửi lại lô tạo hồ sơ cùng mã
 
   int? dossierId;
+  @override
   List<ShotModel> shots = const [];
   List<UploadFile> videos = const [];
   LocationResult? location;
@@ -39,6 +44,7 @@ class CaptureController extends ChangeNotifier {
   /// Địa chỉ máy chủ đổi từ vị trí hiện tại; in lên ảnh và gửi kèm ảnh.
   String address = '';
   bool locating = false;
+  @override
   bool uploading = false;
   int uploaded = 0;
   String error = '';
@@ -116,36 +122,20 @@ class CaptureController extends ChangeNotifier {
   }) {
     final problem = similarProblem(fingerprint);
     if (problem.isNotEmpty) return problem;
-    _add([
-      ShotModel(
-        name: name,
-        bytes: bytes,
-        takenAt: takenAt,
-        position: location?.position,
-        address: address,
-        fingerprint: fingerprint,
-      ),
-    ]);
+    final shot = ShotModel(
+      name: name,
+      bytes: bytes,
+      takenAt: takenAt,
+      position: location?.position,
+      address: address,
+      fingerprint: fingerprint,
+    );
+    addPicked([shot]);
+    if (checkPhotos) checkShot(shot);
     return '';
   }
 
-  /// Lời nhắc khi [fingerprint] quá giống một ảnh đã chụp; rỗng khi khác hẳn hoặc không có dấu ảnh.
-  String similarProblem(Uint8List? fingerprint) {
-    if (fingerprint == null) return '';
-    for (var i = 0; i < shots.length; i++) {
-      final other = shots[i].fingerprint;
-      if (other != null &&
-          photoSimilarity(fingerprint, other) >= similarPhotoScore) {
-        final label = '${i + 1}'.padLeft(2, '0');
-        return 'Ảnh này gần giống ảnh $label vừa chụp, đổi góc chụp nhé.';
-      }
-    }
-    return '';
-  }
-
-  void addPicked(List<ShotModel> picked) => _add(picked);
-
-  void _add(List<ShotModel> more) {
+  void addPicked(List<ShotModel> more) {
     shots = [...shots, ...more.take(math.max(0, maxPhotos - shots.length))];
     _notify();
   }
@@ -237,6 +227,15 @@ class CaptureController extends ChangeNotifier {
       return [e.message];
     }
   }
+
+  @override
+  DossierRepository get checkRepository => _repository;
+
+  @override
+  bool get closed => _disposed;
+
+  @override
+  void notifyChecks() => _notify();
 
   void _notify() {
     if (!_disposed) notifyListeners();

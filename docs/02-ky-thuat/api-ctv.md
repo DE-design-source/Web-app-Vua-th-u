@@ -47,7 +47,7 @@ Mục lọc (`tab`) của `/ctv/home`: `""` Tất cả · `can_lam` Cần xử l
 | GET | `/ctv/income` | CTV | `{money, bank, user_bank, pays, adjustments}` |
 | GET | `/batches/{id}` | CTV chủ phiếu | Phiếu chi: `{batch, rows, adjustments, logs, total}` |
 | GET | `/geocode?lat=&lng=` | CTV | `{address}`; không tra được thì `""` |
-| POST | `/photos/check` | CTV | multipart `file`, `meta`: kiểm 1 ảnh trước khi nộp (app chưa dùng) |
+| POST | `/photos/check` | CTV | multipart `file`, `meta`: AI kiểm 1 ảnh ngay sau khi chụp, trả `problems` để nhắc (khách thì không gọi) |
 | GET | `/feedback/ask` | CTV | `{ask, photos}`: hỏi đánh giá khi đủ 30 ảnh |
 | POST | `/feedback` | CTV | `{stars, comment, later, version, platform}` |
 

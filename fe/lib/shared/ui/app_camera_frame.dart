@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Tỉ lệ rộng / cao của khung ngắm theo chiều màn hình; null là phủ kín vùng ngắm.
 /// [streamRatio] có thể nằm ngang (Android, iOS) hoặc đã xoay dọc sẵn (Safari iPhone), nên không đảo mù.
-/// Cầm dọc trên web ([fill]) thì phủ kín: thanh trình duyệt làm vùng ngắm thấp, giữ đủ khung sẽ hở
-/// hai bên; thẻ video tự cắt phần thừa, không méo hình.
+/// Cầm dọc ([fill]) thì phủ kín theo thiết kế: phần thừa bị cắt trên khung ngắm (xem [appCameraCover]),
+/// ảnh chụp ra vẫn đủ khung.
 double? appCameraPreviewRatio(
   double streamRatio, {
   required bool landscape,
-  bool fill = kIsWeb,
+  bool fill = true,
 }) {
   if (fill && !landscape) return null;
   if (!streamRatio.isFinite || streamRatio <= 0) return null;
@@ -18,7 +18,32 @@ double? appCameraPreviewRatio(
   return landscape ? wide : 1 / wide;
 }
 
-/// Khung màn máy ảnh toàn màn hình nền xanh đậm, không AppBar; nội dung nằm trong SafeArea.
+/// Phóng hình [preview] cho kín vùng ngắm, cắt phần thừa, không méo. Web: thẻ video tự phủ kín sẵn.
+Widget appCameraCover(
+  Widget preview,
+  double streamRatio, {
+  required bool landscape,
+  bool isWeb = kIsWeb,
+}) {
+  final ratio = appCameraPreviewRatio(
+    streamRatio,
+    landscape: landscape,
+    fill: false,
+  );
+  if (isWeb || landscape || ratio == null) return preview;
+  const width = 400.0;
+  return FittedBox(
+    fit: BoxFit.cover,
+    clipBehavior: Clip.hardEdge,
+    child: SizedBox(width: width, height: width / ratio, child: preview),
+  );
+}
+
+/// Chiều cao dải xanh chứa hàng nút trên cùng của màn chụp.
+const double appCameraBandHeight = AppSize.header + AppSpace.s2;
+
+/// Khung màn máy ảnh toàn màn hình nền tối, dải đầu xanh chuyển màu (phủ cả thanh trạng thái);
+/// không AppBar, nội dung nằm trong SafeArea.
 class AppCameraFrame extends StatelessWidget {
   const AppCameraFrame({super.key, required this.child, this.bottomBar});
 
@@ -28,12 +53,35 @@ class AppCameraFrame extends StatelessWidget {
   final Widget? bottomBar;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.of(context).brandStrong,
-    resizeToAvoidBottomInset: false,
-    body: SafeArea(bottom: bottomBar == null, child: child),
-    bottomNavigationBar: bottomBar,
-  );
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Scaffold(
+      // Màn chụp luôn nền tối, kể cả khi app dùng giao diện sáng.
+      backgroundColor: AppColors.dark.bg,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top + appCameraBandHeight,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [c.brandStrong, c.brand, c.brandSoft],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: SafeArea(bottom: bottomBar == null, child: child),
+          ),
+        ],
+      ),
+      bottomNavigationBar: bottomBar,
+    );
+  }
 }
 
 /// Ảnh xem trước đủ khung như máy ảnh của điện thoại (không phóng cho kín, không cắt), sát đáy vùng ngắm.
@@ -87,7 +135,8 @@ class AppCameraPreviewBox extends StatelessWidget {
   }
 }
 
-/// Vùng ảnh bo góc dưới: dải xanh đậm bo góc dưới ở đầu (sau thanh nút), khung ngắm bên dưới dải, rồi các lớp phủ.
+/// Vùng ảnh bo góc dưới: chừa dải đầu cho hàng nút, khung ngắm bên dưới (tối dần về đáy để đọc được chữ),
+/// rồi các lớp phủ.
 class AppCameraViewport extends StatelessWidget {
   const AppCameraViewport({
     super.key,
@@ -102,27 +151,41 @@ class AppCameraViewport extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bottom = BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl));
-    const band = AppSize.header + AppSpace.s2;
+    final shade = AppColors.dark.bg;
     return ClipRRect(
-      borderRadius: bottom,
+      borderRadius: const BorderRadius.vertical(
+        bottom: Radius.circular(AppRadius.xl),
+      ),
       child: Stack(
         children: [
           Positioned(
-            top: band,
+            top: appCameraBandHeight,
             left: 0,
             right: 0,
             bottom: 0,
             child: viewfinder,
           ),
           Positioned(
-            top: 0,
+            top: appCameraBandHeight,
             left: 0,
             right: 0,
-            height: band,
-            child: ClipRRect(
-              borderRadius: bottom,
-              child: ColoredBox(color: AppColors.of(context).brandStrong),
+            bottom: 0,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.14, 0.68, 1],
+                    colors: [
+                      shade.withValues(alpha: 0.25),
+                      shade.withValues(alpha: 0),
+                      shade.withValues(alpha: 0),
+                      shade.withValues(alpha: 0.7),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           ...overlays,

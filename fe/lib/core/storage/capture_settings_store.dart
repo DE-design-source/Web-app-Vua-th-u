@@ -18,7 +18,7 @@ class DeviceCaptureSettingsStore implements CaptureSettingsStore {
 
   @override
   Future<bool> readCameraGrid() async =>
-      (await SharedPreferences.getInstance()).getBool(_gridKey) ?? false;
+      (await SharedPreferences.getInstance()).getBool(_gridKey) ?? true;
 
   @override
   Future<void> writeCameraGrid(bool on) async =>

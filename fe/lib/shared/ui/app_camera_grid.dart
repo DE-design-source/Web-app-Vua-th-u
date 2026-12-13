@@ -8,7 +8,9 @@ class AppCameraGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: CustomPaint(
-      painter: _ThirdsPainter(AppColors.of(context).onBrandMuted),
+      painter: _ThirdsPainter(
+        AppColors.of(context).onBrand.withValues(alpha: 0.25),
+      ),
       child: const SizedBox.expand(),
     ),
   );

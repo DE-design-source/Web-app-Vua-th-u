@@ -50,6 +50,28 @@ void main() {
     );
   });
 
+  testWidgets(
+    'app Android, iOS: phóng hình cho kín, giữ tỉ lệ, cắt phần thừa',
+    (tester) async {
+      await _pump(
+        tester,
+        AppCameraPreviewBox(
+          aspectRatio: null,
+          preview: appCameraCover(
+            const ColoredBox(key: _preview, color: Color(0x00000000)),
+            4 / 3,
+            landscape: false,
+            isWeb: false,
+          ),
+        ),
+      );
+      final box = tester.getRect(find.byKey(_preview));
+      expect(box.height, closeTo(800, 0.01));
+      expect(box.width, closeTo(600, 0.01));
+      expect(box.center, const Offset(200, 400));
+    },
+  );
+
   testWidgets('ảnh xem trước 3:4 hiện đủ khung, không phóng cho kín, sát đáy', (
     tester,
   ) async {

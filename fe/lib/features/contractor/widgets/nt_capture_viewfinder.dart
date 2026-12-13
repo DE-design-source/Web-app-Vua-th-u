@@ -52,16 +52,21 @@ class NtCaptureViewfinder extends StatelessWidget {
             controller.value.aspectRatio,
             landscape: landscape,
           ),
-          preview: CameraPreview(controller),
+          preview: appCameraCover(
+            CameraPreview(controller),
+            controller.value.aspectRatio,
+            landscape: landscape,
+          ),
           grid: grid,
           onPinchStart: camera.startPinch,
           onPinch: camera.pinch,
         ),
         if (camera.zoomLevels.length > 1)
           Positioned(
-            right: AppSpace.s2,
-            top: 0,
-            bottom: 0,
+            right: AppSpace.s1,
+            // Cầm dọc: chừa viên trạng thái ở trên và dải chữ ở đáy.
+            top: landscape ? 0 : AppSpace.s12,
+            bottom: landscape ? 0 : AppSize.thumb + AppSpace.s6,
             child: Center(
               child: SingleChildScrollView(
                 child: AppCameraZoomRail(

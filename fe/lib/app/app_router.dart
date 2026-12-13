@@ -176,6 +176,7 @@ Widget _capture(
     minPhotos: config.minPhotos,
     maxVideos: config.maxVideos,
     dossierId: dossierId,
+    checkPhotos: !deps.session.isGuest,
   ),
 );
 

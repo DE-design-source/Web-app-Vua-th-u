@@ -120,6 +120,7 @@ class NtCaptureBottomBar extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: AppSpace.s2),
           AppCameraModeSwitch(
             modes: const ['Ảnh', 'Video'],
             selected: video ? 1 : 0,

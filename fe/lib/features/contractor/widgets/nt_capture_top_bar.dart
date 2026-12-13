@@ -3,6 +3,7 @@ import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:buildmap/shared/ui/app_camera_controls.dart';
+import 'package:buildmap/shared/ui/app_camera_frame.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:camera/camera.dart';
@@ -87,42 +88,55 @@ class NtCaptureTopBar extends StatelessWidget {
       if (controller.videos.isNotEmpty) '${controller.videos.length} video',
     ].join(' · ');
     return Padding(
-      padding: const EdgeInsets.all(AppSpace.s3),
+      padding: const EdgeInsets.only(left: AppSpace.s2, right: AppSpace.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s3,
         children: [
-          Row(
-            spacing: AppSpace.s2,
-            children: [
-              if (onClose case final close?)
-                AppCameraRoundButton(
-                  icon: AppIcons.close,
-                  label: 'Đóng máy ảnh',
-                  onPressed: close,
+          SizedBox(
+            height: appCameraBandHeight,
+            child: Row(
+              children: [
+                if (onClose case final close?)
+                  AppCameraRoundButton(
+                    icon: AppIcons.close,
+                    label: 'Đóng máy ảnh',
+                    compact: true,
+                    onPressed: close,
+                  ),
+                if (onAccount case final open?)
+                  AppCameraRoundButton(
+                    icon: AppCameraIcons.account,
+                    compact: true,
+                    plain: true,
+                    label: 'Tài khoản và cài đặt',
+                    onPressed: camera.recording ? null : open,
+                  ),
+                if (camera.ready)
+                  AppCameraRoundButton(
+                    icon: flashIcon,
+                    compact: true,
+                    color: camera.flash == FlashMode.off
+                        ? c.onBrandMuted
+                        : c.accent,
+                    label: 'Đèn flash: $flashName. Chạm để đổi',
+                    onPressed: camera.recording ? null : camera.cycleFlash,
+                  ),
+                Expanded(
+                  child: Center(
+                    child: camera.recording
+                        ? AppCameraPill(ntRecordingText(camera), dot: c.danger)
+                        : _GpsPill(controller: controller),
+                  ),
                 ),
-              if (onAccount case final open?)
-                AppCameraRoundButton(
-                  icon: AppIcons.account,
-                  label: 'Tài khoản và cài đặt',
-                  onPressed: camera.recording ? null : open,
+                AppCameraPill(
+                  count,
+                  background: controller.hasMedia
+                      ? AppColors.light.success
+                      : null,
                 ),
-              if (camera.ready)
-                AppCameraRoundButton(
-                  icon: flashIcon,
-                  label: 'Đèn flash: $flashName. Chạm để đổi',
-                  onPressed: camera.recording ? null : camera.cycleFlash,
-                ),
-              Expanded(
-                flex: 3,
-                child: Center(
-                  child: camera.recording
-                      ? AppCameraPill(ntRecordingText(camera), dot: c.danger)
-                      : _GpsPill(controller: controller),
-                ),
-              ),
-              Flexible(flex: 2, child: AppCameraPill(count)),
-            ],
+              ],
+            ),
           ),
           if (_blocked)
             canOpenSettings

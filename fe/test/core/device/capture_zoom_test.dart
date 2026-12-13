@@ -58,7 +58,7 @@ void main() {
     'mức có sẵn: thêm mức nhỏ nhất của máy và các mức trong khoảng',
     () async {
       final (camera, _) = await _open(0.6, 8);
-      expect(camera.zoomLevels, [0.6, 1, 2, 3, 5]);
+      expect(camera.zoomLevels, [0.6, 1, 2, 5]);
       expect(camera.zoom, 1);
     },
   );

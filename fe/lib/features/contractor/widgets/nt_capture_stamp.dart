@@ -5,6 +5,7 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:buildmap/shared/ui/app_camera_stamp.dart';
+import 'package:buildmap/shared/ui/app_progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 const List<String> _week = [
@@ -51,7 +52,8 @@ List<String> ntStampLines(
   ];
 }
 
-/// Xem trước dải chữ trên khung ngắm (không ghi vào ảnh): tên in trên ảnh, giờ, địa chỉ, toạ độ.
+/// Xem trước dải chữ trên khung ngắm (không ghi vào ảnh): tên in trên ảnh, giờ, địa chỉ, toạ độ;
+/// dưới là thanh vạch, mỗi ảnh đã chụp một vạch, ảnh mới nhất màu vàng.
 class NtCaptureStamp extends StatefulWidget {
   const NtCaptureStamp({super.key, required this.controller});
 
@@ -84,22 +86,38 @@ class _NtCaptureStampState extends State<NtCaptureStamp> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final brand = controller.brand;
+    final taken = controller.shots.length;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s4,
-        vertical: AppSpace.s3,
-      ),
-      child: AppCameraStamp(
-        lines: ntStampLines(controller, _now),
-        brand: switch (controller.logo) {
-          final logo? => Image.memory(
-            logo,
-            height: AppSize.iconLg,
-            semanticLabel: 'Logo công ty',
+      padding: const EdgeInsets.all(AppSpace.s4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpace.s3,
+        children: [
+          AppCameraStamp(
+            lines: ntStampLines(controller, _now),
+            brand: switch (controller.logo) {
+              final logo? => Image.memory(
+                logo,
+                height: AppSize.iconLg,
+                semanticLabel: 'Logo công ty',
+              ),
+              null when brand.isNotEmpty => AppCameraBrandName(brand),
+              null => null,
+            },
           ),
-          null when brand.isNotEmpty => AppCameraBrandName(brand),
-          null => null,
-        },
+          if (taken > 0)
+            AppSegmentBar(
+              total: taken,
+              filled: taken,
+              colors: [
+                for (var i = 0; i < taken; i++)
+                  i == taken - 1
+                      ? AppColors.of(context).accent
+                      : AppColors.dark.primary,
+              ],
+            ),
+        ],
       ),
     );
   }

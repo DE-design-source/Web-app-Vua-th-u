@@ -92,7 +92,7 @@ class AppShellBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: AppSize.header + AppSpace.s2,
+          height: AppSize.header + AppSpace.s4,
           child: Row(
             children: [
               for (var i = 0; i < half; i++) _tab(i),
@@ -183,7 +183,7 @@ class _CenterItem extends StatelessWidget {
           alignment: Alignment.topCenter,
           children: [
             Positioned(
-              top: -AppSpace.s6,
+              top: -AppSpace.s6 - AppSpace.s1,
               child: AnimatedOpacity(
                 opacity: onTap == null ? 0.5 : 1,
                 duration: AppMotion.fast,
@@ -194,7 +194,15 @@ class _CenterItem extends StatelessWidget {
                     color: c.accent,
                     shape: BoxShape.circle,
                     border: Border.all(color: c.surface, width: AppSpace.s1),
-                    boxShadow: const [AppShadow.lg],
+                    boxShadow: [
+                      AppShadow.lg,
+                      if (center.selected)
+                        BoxShadow(
+                          color: c.accent.withValues(alpha: 0.4),
+                          blurRadius: AppSpace.s4,
+                          offset: const Offset(0, AppSpace.s1),
+                        ),
+                    ],
                   ),
                   child: Icon(
                     center.icon,
@@ -207,7 +215,7 @@ class _CenterItem extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              bottom: 0,
+              bottom: AppSpace.s3,
               child: AppText(
                 center.label,
                 size: AppTextSize.small,

@@ -19,10 +19,10 @@ class AppCameraStamp extends StatelessWidget {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpace.s3,
+        spacing: AppSpace.s2,
         children: [
           Center(child: b),
-          Container(width: 1.5, color: c.onBrand),
+          Container(width: 1, color: c.onBrand.withValues(alpha: 0.6)),
           Expanded(child: _lines(context)),
         ],
       ),
@@ -32,10 +32,18 @@ class AppCameraStamp extends StatelessWidget {
   Widget _lines(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
-    spacing: AppSpace.s1,
+    spacing: AppSpace.s1 / 2,
     children: [
       for (final line in lines)
-        Text(line, style: appOnMediaStyle(context, size: AppFont.sm)),
+        Text(
+          line,
+          style: appOnMediaStyle(
+            context,
+            size: AppFont.xs,
+            weight: AppFont.medium,
+            // Khít chữ một chút để địa chỉ thường gặp nằm gọn một dòng.
+          ).copyWith(letterSpacing: -0.3),
+        ),
     ],
   );
 
@@ -71,12 +79,14 @@ class AppCameraBrandName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: AppSize.thumb + AppSpace.s8),
+    constraints: const BoxConstraints(maxWidth: AppSize.thumb + AppSize.iconLg),
     child: Text(
       name,
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
-      style: appOnMediaStyle(context, size: AppFont.sm, weight: AppFont.bold),
+      // Tên xuống dòng thì ôm sát chữ, nhường chỗ cho địa chỉ.
+      textWidthBasis: TextWidthBasis.longestLine,
+      style: appOnMediaStyle(context, size: AppFont.xs, weight: AppFont.bold),
     ),
   );
 }
