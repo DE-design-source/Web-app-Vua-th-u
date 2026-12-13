@@ -3,23 +3,19 @@ import 'package:buildmap/shared/ui/app_camera_grid.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _portraitRatio = 3 / 4;
-
-/// Tỉ lệ rộng / cao của khung ngắm theo chiều màn hình. [streamRatio] có thể nằm ngang (Android, iOS)
-/// hoặc đã xoay dọc sẵn (Safari iPhone), nên không được đảo mù.
-/// Web xin được khung rất dài (4096x2160): [crop] thu về 3:4, thẻ video tự cắt chứ không méo hình.
-double appCameraPreviewRatio(
+/// Tỉ lệ rộng / cao của khung ngắm theo chiều màn hình; null là phủ kín vùng ngắm.
+/// [streamRatio] có thể nằm ngang (Android, iOS) hoặc đã xoay dọc sẵn (Safari iPhone), nên không đảo mù.
+/// Cầm dọc trên web ([fill]) thì phủ kín: thanh trình duyệt làm vùng ngắm thấp, giữ đủ khung sẽ hở
+/// hai bên; thẻ video tự cắt phần thừa, không méo hình.
+double? appCameraPreviewRatio(
   double streamRatio, {
   required bool landscape,
-  bool crop = kIsWeb,
+  bool fill = kIsWeb,
 }) {
-  if (!streamRatio.isFinite || streamRatio <= 0) {
-    return landscape ? 1 / _portraitRatio : _portraitRatio;
-  }
+  if (fill && !landscape) return null;
+  if (!streamRatio.isFinite || streamRatio <= 0) return null;
   final wide = streamRatio >= 1 ? streamRatio : 1 / streamRatio;
-  if (landscape) return wide;
-  final tall = 1 / wide;
-  return crop && tall < _portraitRatio ? _portraitRatio : tall;
+  return landscape ? wide : 1 / wide;
 }
 
 /// Khung màn máy ảnh toàn màn hình nền xanh đậm, không AppBar; nội dung nằm trong SafeArea.
@@ -41,7 +37,7 @@ class AppCameraFrame extends StatelessWidget {
 }
 
 /// Ảnh xem trước đủ khung như máy ảnh của điện thoại (không phóng cho kín, không cắt), sát đáy vùng ngắm.
-/// [aspectRatio] là rộng / cao lúc hiển thị; [grid] vẽ lưới chia ba đúng trên phần ảnh.
+/// [aspectRatio] là rộng / cao lúc hiển thị, null thì phủ kín vùng ngắm; [grid] vẽ lưới chia ba đúng trên phần ảnh.
 /// Chụm / mở hai ngón trên vùng ngắm: [onPinchStart] rồi [onPinch] với tỉ lệ so với lúc bắt đầu.
 class AppCameraPreviewBox extends StatelessWidget {
   const AppCameraPreviewBox({
@@ -53,7 +49,7 @@ class AppCameraPreviewBox extends StatelessWidget {
     this.onPinch,
   });
 
-  final double aspectRatio;
+  final double? aspectRatio;
   final Widget preview;
   final bool grid;
   final VoidCallback? onPinchStart;
@@ -63,6 +59,16 @@ class AppCameraPreviewBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final start = onPinchStart;
     final pinch = onPinch;
+    final ratio = aspectRatio;
+    final frame = ClipRRect(
+      borderRadius: const BorderRadius.vertical(
+        bottom: Radius.circular(AppRadius.xl),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [preview, if (grid) const AppCameraGrid()],
+      ),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onScaleStart: start == null ? null : (_) => start(),
@@ -71,21 +77,12 @@ class AppCameraPreviewBox extends StatelessWidget {
           : (d) {
               if (d.pointerCount > 1) pinch(d.scale);
             },
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: AspectRatio(
-          aspectRatio: aspectRatio,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(AppRadius.xl),
+      child: ratio == null
+          ? SizedBox.expand(child: frame)
+          : Align(
+              alignment: Alignment.bottomCenter,
+              child: AspectRatio(aspectRatio: ratio, child: frame),
             ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [preview, if (grid) const AppCameraGrid()],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
