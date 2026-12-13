@@ -20,6 +20,20 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
+  test('cầm dọc thì khung luôn dọc, dù luồng ngang hay đã xoay dọc sẵn', () {
+    double ratio(double stream, {bool landscape = false, bool crop = false}) =>
+        appCameraPreviewRatio(stream, landscape: landscape, crop: crop);
+    expect(ratio(4 / 3), closeTo(3 / 4, 0.001));
+    expect(ratio(3 / 4), closeTo(3 / 4, 0.001));
+    expect(ratio(16 / 9), closeTo(9 / 16, 0.001));
+    // Safari iPhone: 2160x4096, từng bị đảo thành khung nằm ngang.
+    expect(ratio(2160 / 4096, crop: true), 3 / 4);
+    expect(ratio(4096 / 2160, crop: true), 3 / 4);
+    expect(ratio(3 / 4, landscape: true), closeTo(4 / 3, 0.001));
+    expect(ratio(16 / 9, landscape: true), closeTo(16 / 9, 0.001));
+    expect(ratio(double.nan), 3 / 4);
+  });
+
   testWidgets('ảnh xem trước 3:4 hiện đủ khung, không phóng cho kín, sát đáy', (
     tester,
   ) async {

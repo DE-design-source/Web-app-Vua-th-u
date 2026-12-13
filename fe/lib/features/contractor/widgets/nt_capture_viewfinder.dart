@@ -44,12 +44,14 @@ class NtCaptureViewfinder extends StatelessWidget {
     }
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final ratio = controller.value.aspectRatio;
     return Stack(
       fit: StackFit.expand,
       children: [
         AppCameraPreviewBox(
-          aspectRatio: landscape ? ratio : 1 / ratio,
+          aspectRatio: appCameraPreviewRatio(
+            controller.value.aspectRatio,
+            landscape: landscape,
+          ),
           preview: CameraPreview(controller),
           grid: grid,
           onPinchStart: camera.startPinch,

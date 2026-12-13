@@ -1,6 +1,26 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_camera_grid.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+
+const double _portraitRatio = 3 / 4;
+
+/// Tỉ lệ rộng / cao của khung ngắm theo chiều màn hình. [streamRatio] có thể nằm ngang (Android, iOS)
+/// hoặc đã xoay dọc sẵn (Safari iPhone), nên không được đảo mù.
+/// Web xin được khung rất dài (4096x2160): [crop] thu về 3:4, thẻ video tự cắt chứ không méo hình.
+double appCameraPreviewRatio(
+  double streamRatio, {
+  required bool landscape,
+  bool crop = kIsWeb,
+}) {
+  if (!streamRatio.isFinite || streamRatio <= 0) {
+    return landscape ? 1 / _portraitRatio : _portraitRatio;
+  }
+  final wide = streamRatio >= 1 ? streamRatio : 1 / streamRatio;
+  if (landscape) return wide;
+  final tall = 1 / wide;
+  return crop && tall < _portraitRatio ? _portraitRatio : tall;
+}
 
 /// Khung màn máy ảnh toàn màn hình nền xanh đậm, không AppBar; nội dung nằm trong SafeArea.
 class AppCameraFrame extends StatelessWidget {
