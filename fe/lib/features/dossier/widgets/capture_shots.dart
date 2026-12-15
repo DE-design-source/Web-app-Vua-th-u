@@ -1,5 +1,6 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
+import 'package:buildmap/features/dossier/widgets/capture_save_button.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_videos.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
@@ -27,6 +28,11 @@ Future<void> showCaptureShots(
         const AppText('Ảnh, video đã chụp', size: AppTextSize.title),
         const AppText('Chạm vào ảnh để bỏ.', tone: AppTone.muted),
         CaptureShots(controller: controller),
+        CaptureSaveButton(
+          photos: [
+            for (final s in controller.shots) (name: s.name, bytes: s.bytes),
+          ],
+        ),
         AppButton(
           label: 'Chọn ảnh từ máy',
           icon: AppIcons.image,

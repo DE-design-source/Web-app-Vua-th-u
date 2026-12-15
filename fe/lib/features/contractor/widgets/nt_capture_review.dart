@@ -3,6 +3,7 @@ import 'package:buildmap/features/contractor/contractor_capture_controller.dart'
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_confirm.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_media.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_save_button.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
@@ -65,6 +66,12 @@ class NtCaptureReview extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpace.s4),
         children: [
           NtCaptureMedia(controller: controller, onMore: busy ? null : onBack),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s4),
+            child: NtCaptureSaveButton(
+              photos: [for (final s in shots) (name: s.name, bytes: s.bytes)],
+            ),
+          ),
           NtCaptureConfirm(
             controller: controller,
             note: note,

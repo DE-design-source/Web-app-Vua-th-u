@@ -18,7 +18,8 @@ Danh mục chuẩn của `fe/lib/shared`. Dùng đúng tên dưới đây, khôn
 | Các bước | `AppStageTrack` (mốc thi công), `AppStepList`, `AppStepItem`, `AppStepDot` (tiến trình duyệt) | `ui/app_detail_steps.dart` |
 | Bản đồ | `AppMapSearchBar`, `AppMapRoundButton`, `AppMapAttribution` | `ui/app_map_controls.dart` |
 | Chữ | `AppText`, `AppTone`, `toneColor` | `ui/app_text.dart` |
-| Phản hồi | `AppBadge`, `AppAlert`, `AppLoading`, `AppEmptyState` (có `.error`, `boxed`, `actionIcon`), `showAppSnackBar` | `ui/app_feedback.dart` |
+| Phản hồi | `AppBadge`, `AppAlert`, `AppLoading`, `AppEmptyState` (có `.error`, `boxed`, `actionIcon`), `showAppSnackBar` (có `tone`: `AppNoticeTone.info/success/error`), `showAppSuccess`, `showAppError` (mọi thao tác báo kết quả bằng các hàm này) | `ui/app_feedback.dart` |
+| Câu báo nổi | `AppNoticeHost` (đặt ở `MaterialApp.builder`, câu báo hiện ở mép trên, nổi trên trang, hộp thoại, thanh tab, bàn phím), `AppNoticeBanner` | `ui/app_notice.dart` |
 | Ảnh | `AppPhoto`, `AppPhotoTile`, `AppPhotoSource` | `ui/app_photo.dart` |
 | In chữ xác thực vào ảnh chụp | `stampAppPhoto`, `newAppStampCode`, `AppStampBrand` (tên / logo nhà thầu in trên ảnh) | `ui/app_photo_stamp.dart`, `ui/app_photo_brand_stamp.dart` |
 | Máy ảnh | `AppCameraGrid` (lưới chia ba trên khung ngắm), `AppCameraStamp` + `AppCameraBrandName` (dòng giờ, vị trí trên khung ngắm) và các phần `AppCamera*` | `ui/app_camera_grid.dart`, `ui/app_camera_*.dart` |
