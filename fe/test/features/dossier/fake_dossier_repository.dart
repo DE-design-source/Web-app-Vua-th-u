@@ -13,6 +13,9 @@ class FakeDossierRepository implements DossierRepository {
   /// request_id gửi kèm mỗi lần tạo hồ sơ.
   final List<String> createIds = [];
   ApiException? nextError;
+
+  /// Thông tin công trình gửi kèm lần lưu / gửi duyệt gần nhất.
+  DossierFields? sent;
   bool rejectAll = false;
 
   /// Dữ liệu `detail` trả về; mặc định là [detailJson].
@@ -42,6 +45,7 @@ class FakeDossierRepository implements DossierRepository {
 
   @override
   Future<DossierDetailModel> save(int id, DossierFields fields) async {
+    sent = fields;
     _call('save');
     await saveGate;
     return DossierDetailModel.fromJson(detailJson());
@@ -49,6 +53,7 @@ class FakeDossierRepository implements DossierRepository {
 
   @override
   Future<DossierDetailModel> submit(int id, DossierFields fields) async {
+    sent = fields;
     _call('submit');
     return DossierDetailModel.fromJson(
       detailJson(status: 'cho_duyet', editable: false),

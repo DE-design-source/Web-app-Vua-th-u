@@ -19,7 +19,7 @@ abstract interface class ContractorSettingsStore {
   Future<bool> readCameraGrid();
   Future<void> writeCameraGrid(bool on);
 
-  /// "Lưu ảnh vào máy": ảnh nhật ký lưu thêm vào thư viện ảnh khi tải lên.
+  /// "Lưu ảnh vào máy": ảnh nhật ký lưu vào thư viện ảnh ngay khi chụp. Mặc định bật.
   Future<bool> readSaveToDevice();
   Future<void> writeSaveToDevice(bool on);
   Future<OwnerContact> readOwner(int projectId);
@@ -47,7 +47,7 @@ class DeviceContractorSettingsStore implements ContractorSettingsStore {
 
   @override
   Future<bool> readSaveToDevice() async =>
-      (await SharedPreferences.getInstance()).getBool(_saveKey) ?? false;
+      (await SharedPreferences.getInstance()).getBool(_saveKey) ?? true;
 
   @override
   Future<void> writeSaveToDevice(bool on) async =>

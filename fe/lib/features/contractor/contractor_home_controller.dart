@@ -1,6 +1,5 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/utils/format.dart';
-import 'package:buildmap/features/contractor/contractor_capture_model.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
@@ -48,12 +47,7 @@ class ContractorHomeController extends ChangeNotifier {
   bool get isEmpty => projects.isEmpty && sites.isEmpty;
 
   /// Tên hiện trên thẻ công ty: tên công ty, chưa có thì tên người dùng (bỏ tên chỉ là SĐT).
-  String get company {
-    final h = home;
-    if (h == null) return '';
-    if (h.profile.company.isNotEmpty) return h.profile.company;
-    return ntIsPhoneLike(h.userName) ? '' : h.userName.trim();
-  }
+  String get company => home?.displayName ?? '';
 
   /// Chưa có tên để in lên ảnh (cá nhân bấm "Để sau" lúc đăng ký): Trang chủ nhắc thêm tên.
   bool get needsName =>

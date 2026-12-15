@@ -1,4 +1,5 @@
 import 'package:buildmap/core/utils/json_reader.dart';
+import 'package:buildmap/features/contractor/contractor_capture_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 
 /// Công trình CTV đã chụp có bảng hiệu ghi SĐT của nhà thầu (Vua Thầu ghi nhận).
@@ -115,6 +116,13 @@ class NtHome {
   final List<NtProject> projects;
   final List<NtSite> sites;
   final NtStats stats;
+
+  /// Tên hiện ở các màn: tên công ty, chưa có thì tên người dùng (bỏ tên chỉ là SĐT).
+  String get displayName {
+    final company = profile.company.trim();
+    if (company.isNotEmpty) return company;
+    return ntIsPhoneLike(userName) ? '' : userName.trim();
+  }
 }
 
 /// `GET /nt/projects/{id}`.

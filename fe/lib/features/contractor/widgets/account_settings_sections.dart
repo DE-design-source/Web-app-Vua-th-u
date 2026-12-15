@@ -17,12 +17,16 @@ class AccountSettingsSections extends StatelessWidget {
     required this.controller,
     required this.onLogo,
     required this.onShare,
+    required this.onCameraGrid,
+    required this.onSaveToDevice,
     this.onFeedback,
   });
 
   final ContractorAccountController controller;
   final VoidCallback onLogo;
   final VoidCallback? onShare;
+  final ValueChanged<bool> onCameraGrid;
+  final ValueChanged<bool> onSaveToDevice;
   final VoidCallback? onFeedback;
 
   @override
@@ -41,7 +45,7 @@ class AccountSettingsSections extends StatelessWidget {
                 leadingTone: AppTone.warning,
                 title: 'Logo trên ảnh',
                 subtitle: 'Thay bằng logo công ty bạn',
-                trailing: _Value(hasLogo ? 'Logo công ty' : 'Vua Thầu'),
+                trailing: _Value(hasLogo ? 'Logo công ty' : 'Tên công ty'),
                 onTap: onLogo,
               ),
               const Divider(height: 1),
@@ -64,7 +68,7 @@ class AccountSettingsSections extends StatelessWidget {
                 leading: AccountIcons.grid,
                 title: 'Lưới căn khung',
                 value: controller.cameraGrid,
-                onChanged: controller.setCameraGrid,
+                onChanged: onCameraGrid,
               ),
               if (!kIsWeb) ...[
                 const Divider(height: 1),
@@ -72,7 +76,7 @@ class AccountSettingsSections extends StatelessWidget {
                   leading: AccountIcons.download,
                   title: 'Lưu ảnh vào máy',
                   value: controller.saveToDevice,
-                  onChanged: controller.setSaveToDevice,
+                  onChanged: onSaveToDevice,
                 ),
               ],
             ],

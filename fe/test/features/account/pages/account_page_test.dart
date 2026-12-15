@@ -50,6 +50,34 @@ Future<FakeAccountRepository> _open(
 }
 
 void main() {
+  testWidgets('mở trang thì lấy lại tiền, ngân hàng mới nhất', (tester) async {
+    final server = signedInServer()
+      ..on('GET /me', {
+        ...meJson,
+        'money': {...moneyJson, 'owed': 0},
+      });
+    final api = server.client();
+    final session = SessionController(
+      api: api,
+      repository: SessionRepository(api),
+      store: FakeSessionStore(token: 'tok'),
+    );
+    await session.start();
+    server.on('GET /me', {...meJson, 'bank': _bank});
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: AccountPage(
+          session: session,
+          controller: AccountController(FakeAccountRepository(), session),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(session.me?.money.owed, 175000);
+    expect(find.text('Vietcombank · ****6789'), findsOneWidget);
+  });
+
   testWidgets('mở quy tắc thấy số tiền theo cấu hình', (tester) async {
     await _open(tester);
 

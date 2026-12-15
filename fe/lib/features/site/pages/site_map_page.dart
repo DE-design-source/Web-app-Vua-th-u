@@ -65,7 +65,7 @@ class _SiteMapPageState extends State<SiteMapPage> {
     final message = await widget.controller.locate();
     if (!mounted) return;
     final me = widget.controller.me;
-    if (message.isNotEmpty) showAppSnackBar(context, message);
+    if (message.isNotEmpty) showAppError(context, message);
     if (me != null) _map.move(LatLng(me.lat, me.lng), SiteCamera.streetZoom);
   }
 
@@ -74,7 +74,7 @@ class _SiteMapPageState extends State<SiteMapPage> {
     FocusScope.of(context).unfocus();
     final found = widget.controller.search(query);
     if (found.isEmpty) {
-      showAppSnackBar(context, 'Không thấy công trình nào khớp');
+      showAppError(context, 'Không thấy công trình nào khớp');
       return;
     }
     final site = found.first;

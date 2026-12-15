@@ -5,6 +5,7 @@ import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/app/guest_tabs.dart';
+import 'package:buildmap/app/pending_media_hint.dart';
 import 'package:buildmap/app/shell_tabs.dart';
 import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
@@ -47,9 +48,11 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    widget.deps.homeTab.addListener(_onTabRequest);
     if (!widget.guest) {
       widget.deps.dossiersChanged.addListener(_onDataChanged);
       unawaited(_dossiers.load());
+      unawaited(remindPendingMedia(context, widget.deps.pendingMedia));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoCapture());
   }
@@ -68,6 +71,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    widget.deps.homeTab.removeListener(_onTabRequest);
     widget.deps.dossiersChanged.removeListener(_onDataChanged);
     _dossiers.dispose();
     _sites.dispose();
@@ -75,6 +79,13 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   int get _mapIndex => widget.guest ? guestMapTab : 1;
+
+  void _onTabRequest() {
+    final index = widget.deps.homeTab.value;
+    if (index == null || !mounted) return;
+    widget.deps.homeTab.value = null;
+    _onTab(index);
+  }
 
   void _onTab(int index) {
     final reopened = !_opened.add(index);
@@ -100,7 +111,13 @@ class _HomeShellState extends State<HomeShell> {
       _capturing = false;
     }
     if (id is AppShellExit) {
-      if (mounted) _onTab(id.index);
+      if (mounted) {
+        _onTab(id.index);
+      } else {
+        widget.deps.homeTab
+          ..value = null
+          ..value = id.index;
+      }
       return;
     }
     final signedIn = widget.deps.session.status == SessionStatus.signedIn;
@@ -141,7 +158,7 @@ class _HomeShellState extends State<HomeShell> {
       builder: (_) => FeedbackSheet(repository: widget.deps.feedback),
     );
     if (sent == true && mounted) {
-      showAppSnackBar(context, 'Cảm ơn bạn đã đánh giá!');
+      showAppSuccess(context, 'Cảm ơn bạn đã đánh giá!');
     }
     return sent ?? false;
   }

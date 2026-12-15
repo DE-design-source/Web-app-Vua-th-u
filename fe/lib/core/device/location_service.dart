@@ -51,6 +51,8 @@ abstract interface class LocationService {
 
   /// Vị trí hiện tại khi đã được cho phép; không hỏi quyền, lỗi thì null.
   Future<DevicePosition?> currentIfGranted();
+
+  /// Mở đúng trang cài đặt của máy: GPS đang tắt thì trang định vị, còn lại thì quyền của app.
   Future<void> openSettings();
 }
 
@@ -133,6 +135,8 @@ class DeviceLocationService implements LocationService {
   @override
   Future<void> openSettings() async {
     if (isWeb) return;
-    await Geolocator.openAppSettings();
+    await (await Geolocator.isLocationServiceEnabled()
+        ? Geolocator.openAppSettings()
+        : Geolocator.openLocationSettings());
   }
 }

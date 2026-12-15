@@ -1,3 +1,4 @@
+import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
@@ -24,10 +25,16 @@ mixin NtCaptureMedia on ChangeNotifier {
   bool get videosFull => videos.length >= maxVideos;
   bool get hasMedia => shots.isNotEmpty || videos.isNotEmpty;
 
-  /// Thêm ảnh vừa chụp kèm vị trí hiện tại; trả về lý do khi không nhận.
-  String addShot(String name, Uint8List bytes, DateTime takenAt) {
+  /// Thêm ảnh vừa chụp kèm [place] lúc bấm (mặc định vị trí hiện tại); trả về lý do khi không nhận.
+  String addShot(
+    String name,
+    Uint8List bytes,
+    DateTime takenAt, {
+    CapturePlace? place,
+  }) {
     if (full) return 'Mỗi nhật ký tối đa $maxPhotos ảnh.';
-    final p = position;
+    final at = place ?? (position: position, address: address);
+    final p = at.position;
     shots = [
       ...shots,
       NtShot(
@@ -36,7 +43,7 @@ mixin NtCaptureMedia on ChangeNotifier {
         takenAt: takenAt,
         lat: p?.lat,
         lng: p?.lng,
-        address: address,
+        address: at.address,
       ),
     ];
     notifyMedia();

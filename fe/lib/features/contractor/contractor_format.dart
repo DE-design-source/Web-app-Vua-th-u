@@ -128,8 +128,9 @@ String timeAgo(DateTime value, DateTime now) {
   final m = now.difference(value).inMinutes;
   if (m < 60) return '${m < 1 ? 1 : m} phút trước';
   if (m < 60 * 24) return '${m ~/ 60} giờ trước';
-  final d = m ~/ (60 * 24);
-  return d == 1 ? 'Hôm qua' : '$d ngày trước';
+  // Theo ngày lịch Việt Nam như [freshness]: 37 giờ trước có thể đã là hôm kia.
+  final d = _day(now).difference(_day(value)).inDays;
+  return d <= 1 ? 'Hôm qua' : '$d ngày trước';
 }
 
 const String _accented =

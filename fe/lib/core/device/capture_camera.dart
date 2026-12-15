@@ -30,6 +30,9 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   @override
   CameraController? camera;
   String error = '';
+
+  /// Lỗi có thể hết khi mở lại (máy ảnh đang bận...), không phải do chặn quyền hay máy không có.
+  bool canRetry = false;
   CaptureMode mode = CaptureMode.photo;
   FlashMode flash = FlashMode.off;
   bool busy = false;
@@ -45,6 +48,9 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   /// Tăng mỗi lần đóng; lần mở đang chạy mà khác số này thì đã bị huỷ.
   int _generation = 0;
   bool _disposed = false;
+
+  /// Video đang quay bị bỏ khi rời app; báo lúc mở lại vì lúc đó người dùng mới nhìn màn hình.
+  bool _droppedVideo = false;
   Timer? _ticker;
 
   bool get ready => camera != null;
@@ -56,6 +62,10 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
       await inflight;
     }
     if (camera != null || _disposed) return;
+    if (_droppedVideo) {
+      _droppedVideo = false;
+      onError('Video đang quay đã bị bỏ vì rời app. Quay lại video nhé.');
+    }
     if (error.isNotEmpty) {
       error = '';
       _notify();
@@ -73,6 +83,7 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   Future<void> _openOnce(int generation) async {
     CameraController? next;
     var problem = '';
+    var retry = false;
     try {
       final cameras = await _listCameras();
       if (cameras.isEmpty) {
@@ -86,7 +97,8 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
         await next.initialize();
       }
     } on CameraException catch (e) {
-      problem = e.code == 'CameraAccessDenied'
+      retry = e.code != 'CameraAccessDenied';
+      problem = !retry
           ? 'Không mở được máy ảnh. Kiểm tra quyền máy ảnh trong Cài đặt.'
           : 'Không mở được máy ảnh (${e.code}). Bấm Mở máy ảnh để thử lại.';
     } on Exception {
@@ -97,6 +109,7 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
     if (cancelled) return;
     camera = problem.isEmpty ? next : null;
     error = problem;
+    canRetry = retry;
     if (camera case final c?) await _setup(c);
     _notify();
   }
@@ -116,6 +129,7 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
     final c = camera;
     if (c == null) return;
     _stopTicker();
+    if (recording && !busy) _droppedVideo = true;
     recording = false;
     camera = null;
     _notify();
@@ -169,11 +183,17 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   Future<void> startRecording() async {
     final c = camera;
     if (c == null || recording || busy) return;
+    busy = true;
+    _notify();
     try {
       await c.startVideoRecording();
-    } on CameraException {
+    } on Object {
+      // Web có thể ném lỗi khác CameraException, như lúc chụp ảnh.
       if (identical(camera, c)) onError('Chưa quay được video, thử lại nhé.');
       return;
+    } finally {
+      busy = false;
+      _notify();
     }
     if (!identical(camera, c) || recording) return;
     recording = true;
@@ -196,7 +216,7 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
       final file = await c.stopVideoRecording();
       recording = false;
       onVideo(file);
-    } on CameraException {
+    } on Object {
       recording = false;
       onError('Không lưu được video vừa quay.');
     } finally {

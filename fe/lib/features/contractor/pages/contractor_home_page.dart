@@ -49,14 +49,17 @@ class ContractorHomePage extends StatefulWidget {
   State<ContractorHomePage> createState() => _ContractorHomePageState();
 }
 
-class _ContractorHomePageState extends State<ContractorHomePage> {
+class _ContractorHomePageState extends State<ContractorHomePage>
+    with WidgetsBindingObserver {
   late final ContractorHomeController _controller = ContractorHomeController(
     widget.repo,
   );
+  late DateTime _now = widget.clock();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.refresh?.addListener(_onRefresh);
     unawaited(_controller.load());
   }
@@ -72,9 +75,19 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.refresh?.removeListener(_onRefresh);
     _controller.dispose();
     super.dispose();
+  }
+
+  /// App để nền qua đêm: mở lại thì đổi ngày, lời chào, nhãn "Cập nhật hôm nay"; sang ngày mới thì tải lại.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final newDay = homeToday(_now) != homeToday(widget.clock());
+    setState(() {});
+    if (newDay) _onRefresh();
   }
 
   void _onRefresh() => unawaited(_controller.load());
@@ -111,7 +124,7 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
 
   Future<void> _onAddName() async {
     await Navigator.pushNamed<Object?>(context, AppRoutes.ntProfile);
-    _onRefresh();
+    if (mounted) _changed();
   }
 
   /// Chụp nhật ký cho công trình; công trình chỉ thành dự án khi gửi nhật ký.
@@ -125,8 +138,13 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final now = widget.clock();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _controller,
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
+    final now = _now = widget.clock();
     final onOpenAccount = widget.onOpenAccount;
     return AppPage(
       title: 'Vua Thầu Map',
@@ -143,21 +161,19 @@ class _ContractorHomePageState extends State<ContractorHomePage> {
             onPressed: onOpenAccount,
           ),
       ],
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) => HomeBody(
-          controller: _controller,
-          repo: widget.repo,
-          now: now,
-          actions: HomeActions(
-            onCapture: widget.onCapture,
-            onOpenProjects: widget.onOpenProjects,
-            onOpenProject: (id) => unawaited(_onOpenProject(id)),
-            onNewProject: () => unawaited(_onNewProject()),
-            onReport: () => unawaited(_onReport()),
-            onClaim: (site) => unawaited(_onClaim(site)),
-            onAddName: () => unawaited(_onAddName()),
-          ),
+      body: HomeBody(
+        controller: _controller,
+        repo: widget.repo,
+        now: now,
+        actions: HomeActions(
+          onCapture: widget.onCapture,
+          onOpenProjects: widget.onOpenProjects,
+          onOpenProject: (id) => unawaited(_onOpenProject(id)),
+          onNewProject: () => unawaited(_onNewProject()),
+          onReport: () => unawaited(_onReport()),
+          onClaim: (site) => unawaited(_onClaim(site)),
+          onSiteClosed: _changed,
+          onAddName: () => unawaited(_onAddName()),
         ),
       ),
     );

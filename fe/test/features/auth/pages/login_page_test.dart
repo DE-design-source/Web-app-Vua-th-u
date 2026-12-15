@@ -165,6 +165,7 @@ void main() {
     await _open(tester, repo);
     await _submit(tester, '123');
     expect(find.textContaining('Số điện thoại chưa đúng'), findsOneWidget);
+    expect(find.text('Kiểm tra lại các ô báo đỏ.'), findsOneWidget);
     expect(repo.calls, isEmpty);
   });
 

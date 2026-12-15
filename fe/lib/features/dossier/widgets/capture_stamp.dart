@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
@@ -22,12 +23,17 @@ String captureCoordText(DevicePosition p) =>
     '${p.lat.abs().toStringAsFixed(6)}°${p.lat < 0 ? 'S' : 'N'}, '
     '${p.lng.abs().toStringAsFixed(6)}°${p.lng < 0 ? 'W' : 'E'}';
 
-/// Các dòng in lên ảnh chụp lúc [takenAt]: giờ, địa chỉ nếu có, toạ độ (hoặc "Chưa có vị trí").
-List<String> captureStampLines(CaptureController controller, DateTime takenAt) {
-  final position = controller.location?.position;
+/// Các dòng in lên ảnh chụp lúc [takenAt] tại [at] (mặc định vị trí hiện tại):
+/// giờ, địa chỉ nếu có, toạ độ (hoặc "Chưa có vị trí").
+List<String> captureStampLines(
+  CaptureController controller,
+  DateTime takenAt, {
+  CapturePlace? at,
+}) {
+  final (:position, :address) = at ?? controller.place;
   return [
     captureClockText(takenAt.toLocal()),
-    if (controller.address.isNotEmpty) controller.address,
+    if (address.isNotEmpty) address,
     if (position != null) captureCoordText(position) else 'Chưa có vị trí',
   ];
 }

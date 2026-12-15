@@ -17,7 +17,7 @@ Future<void> sharePortfolioText(BuildContext context, String text) async {
     opened = false;
   }
   if (!context.mounted) return;
-  showAppSnackBar(
+  showAppSuccess(
     context,
     opened
         ? 'Đã chép link hồ sơ năng lực. Dán vào Zalo / Messenger gửi khách.'

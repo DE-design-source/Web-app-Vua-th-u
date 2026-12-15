@@ -94,9 +94,11 @@ class _ContractorPinPageState extends State<ContractorPinPage> {
     final (:point, :stale) = await _controller.search(query);
     if (!mounted || stale) return;
     if (point == null) {
-      showAppSnackBar(
+      showAppError(
         context,
-        'Không tìm thấy địa chỉ này. Kéo bản đồ để ghim tay.',
+        _controller.searchError.isNotEmpty
+            ? _controller.searchError
+            : 'Không tìm thấy địa chỉ này. Kéo bản đồ để ghim tay.',
       );
       return;
     }
@@ -106,7 +108,7 @@ class _ContractorPinPageState extends State<ContractorPinPage> {
   Future<void> _onLocate() async {
     final (:point, :message) = await _controller.locate();
     if (!mounted) return;
-    if (message.isNotEmpty) showAppSnackBar(context, message);
+    if (message.isNotEmpty) showAppError(context, message);
     if (point != null) _moveTo(point, 18);
   }
 

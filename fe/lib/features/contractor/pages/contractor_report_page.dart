@@ -24,6 +24,7 @@ class ContractorReportPage extends StatefulWidget {
     this.settings = const DeviceContractorSettingsStore(),
     this.open = openExternalUrl,
     this.copy = copyToClipboard,
+    this.clock = DateTime.now,
   });
 
   final ContractorRepository repo;
@@ -35,6 +36,7 @@ class ContractorReportPage extends StatefulWidget {
   final ContractorSettingsStore settings;
   final NtUrlOpener open;
   final NtClipboard copy;
+  final DateTime Function() clock;
 
   @override
   State<ContractorReportPage> createState() => _ContractorReportPageState();
@@ -49,6 +51,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
         logId: widget.logId,
         open: widget.open,
         copy: widget.copy,
+        clock: widget.clock,
       );
   final TextEditingController _message = TextEditingController();
   final TextEditingController _owner = TextEditingController();
@@ -106,26 +109,30 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
         _editingOwner = true;
         _phoneError = result.message;
       });
+      showAppError(context, 'SĐT chưa đúng, kiểm tra lại ô báo đỏ.');
       return;
     }
     setState(() {
-      _phone.text = _controller.owner.phone.isEmpty
-          ? _phone.text
-          : _controller.owner.phone;
+      _phone.text = _controller.owner.phone;
       _editingOwner = zaloPhone(_phone.text) == null;
     });
-    showAppSnackBar(context, result.message);
+    // Không mở được Zalo: lời nhắn đã chép nhưng chưa gửi, báo đỏ để người dùng tự gửi.
+    if (_controller.openedZalo) {
+      showAppSuccess(context, result.message);
+    } else {
+      showAppError(context, result.message);
+    }
   }
 
   Future<void> _onCopy() async {
     final message = await _controller.copyLink();
-    if (mounted) showAppSnackBar(context, message);
+    if (mounted) showAppSuccess(context, message);
   }
 
   Future<void> _onOpen() async {
     final opened = await _controller.openInBrowser();
     if (!opened && mounted) {
-      showAppSnackBar(context, 'Không mở được trình duyệt.');
+      showAppError(context, 'Không mở được trình duyệt.');
     }
   }
 
@@ -137,7 +144,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
       final report = controller.report;
       return AppPage(
         title: 'Báo cáo cho khách hàng',
-        subtitle: 'Bước cuối · gửi cập nhật hôm nay',
+        subtitle: 'Bước cuối · gửi cập nhật ${controller.dayLabel}',
         bottom: Row(
           spacing: AppSpace.s2,
           children: [
@@ -173,7 +180,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
                 children: [
                   if (widget.uploaded > 0) ...[
                     AppAlert(
-                      'Đã tải lên ${widget.uploaded} ảnh/video. Gửi link cho chủ nhà xem tiến độ hôm nay.',
+                      'Đã tải lên ${widget.uploaded} ảnh/video. Gửi link cho chủ nhà xem tiến độ ${controller.dayLabel}.',
                       tone: AppStatusTone.ok,
                     ),
                     const SizedBox(height: AppSpace.s4),

@@ -9,7 +9,7 @@ class GuestPrompt extends StatelessWidget {
     super.key,
     required this.onLogin,
     this.title = 'Hồ sơ',
-    this.heading = 'Đăng nhập để xem hồ sơ và thu nhập',
+    this.heading = 'Đăng nhập để xem hồ sơ',
     this.icon = AppIcons.account,
   });
 

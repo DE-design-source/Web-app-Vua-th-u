@@ -22,13 +22,25 @@ Future<bool> guestSignIn(BuildContext context, AppDeps deps) async {
     return false;
   }
   if (_isCtv(session)) return true;
+  await closeCaptureForContractor(context, deps);
+  return false;
+}
+
+/// Khách vừa vào bằng tài khoản nhà thầu: báo ảnh chưa gửi (nếu có), đóng màn chụp của [context].
+Future<void> closeCaptureForContractor(
+  BuildContext context,
+  AppDeps deps, {
+  bool hasMedia = true,
+}) async {
   // Khách chụp thì ảnh đã lưu vào thư viện ảnh của máy (khi máy hỗ trợ và đang bật).
   final inGallery =
       deps.gallery.isSupported && await deps.captureSettings.readSaveToDevice();
-  if (!context.mounted) return false;
+  if (!context.mounted) return;
   showAppSnackBar(
     context,
-    inGallery
+    !hasMedia
+        ? 'Bạn đã đăng nhập bằng tài khoản nhà thầu.'
+        : inGallery
         ? 'Bạn đã đăng nhập bằng tài khoản nhà thầu. Ảnh vừa chụp chưa gửi '
               'nhưng đã lưu trong thư viện ảnh của máy.'
         : 'Bạn đã đăng nhập bằng tài khoản nhà thầu. '
@@ -38,6 +50,31 @@ Future<bool> guestSignIn(BuildContext context, AppDeps deps) async {
   if (route != null && route.isActive) {
     Navigator.of(context).removeRoute(route);
   }
+}
+
+/// Nhà thầu bấm Tải lên sau khi hết phiên: mời đăng nhập lại; true khi vào đúng tài khoản [ownerId]
+/// đã chụp. Sai tài khoản thì báo, ảnh vẫn giữ ở màn chụp.
+Future<bool> contractorSignIn(
+  BuildContext context,
+  AppDeps deps,
+  int? ownerId,
+) async {
+  final session = deps.session;
+  if (session.isGuest) {
+    final go = await showAppDialog<bool>(
+      context,
+      builder: (_) => const SignInRequiredSheet(),
+    );
+    if (go != true || !context.mounted) return false;
+    await Navigator.pushNamed(context, AppRoutes.login);
+    if (!context.mounted || session.isGuest) return false;
+  }
+  final user = session.me?.user;
+  if (user != null && user.isContractor && user.id == ownerId) return true;
+  showAppError(
+    context,
+    'Ảnh này chụp bằng tài khoản nhà thầu khác. Đăng nhập lại đúng tài khoản đó để tải lên.',
+  );
   return false;
 }
 

@@ -8,12 +8,11 @@ import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_project_controller.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/log_item.dart';
-import 'package:buildmap/features/contractor/widgets/log_viewer.dart';
-import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/project_detail_bar.dart';
 import 'package:buildmap/features/contractor/widgets/project_detail_body.dart';
 import 'package:buildmap/features/contractor/widgets/project_icons.dart';
 import 'package:buildmap/features/contractor/widgets/project_menu.dart';
+import 'package:buildmap/features/contractor/widgets/project_viewer.dart';
 import 'package:buildmap/shared/layout/app_cover_page.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
@@ -55,7 +54,7 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
     if (error == _shownLoadError) return;
     _shownLoadError = error;
     if (error.isNotEmpty && _controller.detail != null && mounted) {
-      showAppSnackBar(context, error);
+      showAppError(context, error);
     }
   }
 
@@ -65,9 +64,14 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
     super.dispose();
   }
 
-  void _toast(String? message) {
-    final text = message ?? _controller.error;
-    if (text.isNotEmpty && mounted) showAppSnackBar(context, text);
+  /// Báo kết quả thao tác: câu của máy chủ (rỗng thì [done]) khi xong, câu lỗi khi hỏng.
+  void _report(String? message, String done) {
+    if (!mounted) return;
+    if (message != null) {
+      return showAppSuccess(context, message.isNotEmpty ? message : done);
+    }
+    final error = _controller.error;
+    if (error.isNotEmpty) showAppError(context, error);
   }
 
   Future<void> _push(String route, {Object? arguments}) async {
@@ -84,7 +88,7 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
   Future<void> _onShare() async {
     final latest = _controller.latest;
     if (latest == null) {
-      showAppSnackBar(
+      showAppError(
         context,
         'Chưa có nhật ký. Chụp nhật ký hôm nay rồi gửi báo cáo cho khách.',
       );
@@ -119,7 +123,7 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
       );
       if (!ok) return;
     }
-    _toast(await _controller.toggleStatus());
+    _report(await _controller.toggleStatus(), 'Đã cập nhật tình trạng dự án.');
   }
 
   Future<void> _onDelete(NtProject project) async {
@@ -131,7 +135,7 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
     );
     if (!ok) return;
     final message = await _controller.deleteProject();
-    _toast(message);
+    _report(message, 'Đã xoá dự án.');
     if (message != null && mounted) Navigator.pop(context, true);
   }
 
@@ -150,39 +154,17 @@ class _ContractorProjectPageState extends State<ContractorProjectPage> {
               : 'Nhật ký ${logDay(log.takenAt)} và ảnh sẽ bị xoá.',
           confirmLabel: 'Xoá',
         );
-        if (ok) _toast(await _controller.deleteLog(log.id));
+        if (ok) _report(await _controller.deleteLog(log.id), 'Đã xoá nhật ký.');
     }
   }
 
   Future<void> _onPlay(NtMedia video) async {
     final opened = await openExternalUrl(_controller.videoUri(video.src));
-    if (!opened && mounted) showAppSnackBar(context, 'Không mở được video.');
+    if (!opened && mounted) showAppError(context, 'Không mở được video.');
   }
 
-  void _onOpen(List<NtMedia> media, int start, NtLog? log) {
-    final name = _controller.detail?.project.name ?? '';
-    final takenAt = log?.takenAt;
-    unawaited(
-      showLogViewer(
-        context,
-        photos: [for (final m in media) _controller.photo(m.id, small: false)],
-        thumbs: [for (final m in media) _controller.photo(m.id)],
-        start: start,
-        subtitle: [
-          name,
-          if (takenAt != null) logDay(takenAt),
-        ].where((x) => x.isNotEmpty).join(' · '),
-        info: switch (log) {
-          final l? => LogViewerInfo(
-            gps: l.hasGps,
-            when: ntReviewClock(l.takenAt),
-            place: l.address,
-          ),
-          null => null,
-        },
-      ),
-    );
-  }
+  void _onOpen(List<NtMedia> media, int start, NtLog? log) =>
+      unawaited(showProjectViewer(context, _controller, media, start, log));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

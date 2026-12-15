@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buildmap/core/config/env.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
@@ -6,6 +8,7 @@ import 'package:buildmap/features/account/account_controller.dart';
 import 'package:buildmap/features/account/widgets/account_bank_tile.dart';
 import 'package:buildmap/features/account/widgets/account_profile_card.dart';
 import 'package:buildmap/features/account/widgets/account_rules_tile.dart';
+import 'package:buildmap/features/account/widgets/account_save_tile.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
@@ -21,10 +24,14 @@ class AccountPage extends StatefulWidget {
     super.key,
     required this.session,
     required this.controller,
+    this.unsent = '',
   });
 
   final SessionController session;
   final AccountController controller;
+
+  /// "2 ảnh" còn chưa gửi ở màn chụp đang mở bên dưới; đăng xuất, xoá tài khoản là mất.
+  final String unsent;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -32,19 +39,46 @@ class AccountPage extends StatefulWidget {
 
 class _AccountPageState extends State<AccountPage> {
   @override
+  void initState() {
+    super.initState();
+    // Phiên giữ bản lúc mở app: admin duyệt, đổi ngân hàng sau đó chưa có.
+    unawaited(widget.controller.refresh());
+    unawaited(widget.controller.loadSettings());
+  }
+
+  Future<void> _onSaveToDevice(bool on) async {
+    final ok = await widget.controller.setSaveToDevice(on);
+    if (!mounted) return;
+    if (!ok) {
+      showAppError(context, 'Chưa lưu được cài đặt, thử lại nhé.');
+      return;
+    }
+    showAppSuccess(
+      context,
+      on ? 'Ảnh chụp sẽ lưu vào máy.' : 'Đã tắt lưu ảnh vào máy.',
+    );
+  }
+
+  @override
   void dispose() {
     widget.controller.dispose();
     super.dispose();
   }
 
+  String get _unsentWarning => widget.unsent.isEmpty
+      ? ''
+      : 'Còn ${widget.unsent} chưa gửi ở màn chụp, sẽ mất. ';
+
   Future<void> _onLogout() async {
     final ok = await showAppConfirmDialog(
       context,
       title: 'Đăng xuất?',
-      message: 'Lần sau nhập lại số điện thoại để vào.',
+      message: '${_unsentWarning}Lần sau nhập lại số điện thoại để vào.',
       confirmLabel: 'Đăng xuất',
     );
-    if (ok) await widget.session.signOut();
+    if (!ok || !mounted) return;
+    showAppSuccess(context, 'Đã đăng xuất.');
+    await widget.session.signOut();
   }
 
   Future<void> _onDelete() async {
@@ -53,11 +87,14 @@ class _AccountPageState extends State<AccountPage> {
       context,
       title: 'Xóa tài khoản?',
       message: owed > 0
-          ? 'Bạn còn ${formatMoney(owed)} chưa thanh toán. Xóa rồi không lấy lại được thông tin cá nhân.'
-          : 'Thông tin cá nhân sẽ bị xóa và không lấy lại được.',
+          ? '${_unsentWarning}Bạn còn ${formatMoney(owed)} chưa thanh toán. Xóa rồi không lấy lại được thông tin cá nhân.'
+          : '${_unsentWarning}Thông tin cá nhân sẽ bị xóa và không lấy lại được.',
       confirmLabel: 'Xóa tài khoản',
     );
-    if (ok) await widget.controller.deleteAccount();
+    if (!ok) return;
+    final deleted = await widget.controller.deleteAccount();
+    final error = widget.controller.error;
+    if (!deleted && error.isNotEmpty && mounted) showAppError(context, error);
   }
 
   @override
@@ -90,6 +127,15 @@ class _AccountPageState extends State<AccountPage> {
             const SizedBox(height: AppSpace.s3),
             AccountBankTile(bank: me.bank),
             line,
+            if (controller.canSaveToDevice && controller.settings != null) ...[
+              const AppSectionHeader('Máy ảnh'),
+              const SizedBox(height: AppSpace.s3),
+              AccountSaveTile(
+                value: controller.saveToDevice,
+                onChanged: (on) => unawaited(_onSaveToDevice(on)),
+              ),
+              line,
+            ],
             const AppSectionHeader('Tài khoản'),
             const SizedBox(height: AppSpace.s3),
             AppListTile(

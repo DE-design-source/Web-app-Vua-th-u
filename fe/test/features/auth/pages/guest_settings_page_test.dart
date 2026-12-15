@@ -76,6 +76,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.grid, isTrue);
     expect(store.saveToDevice, isFalse);
+    expect(find.text('Đã bật lưới căn khung.'), findsOneWidget);
+    expect(find.text('Đã tắt lưu ảnh vào máy.'), findsOneWidget);
   });
 
   testWidgets('đủ mục theo thiết kế; mục cần tài khoản mời đăng nhập', (

@@ -87,7 +87,11 @@ void main() {
   testWidgets('gửi duyệt chưa đủ điều kiện: hiện lý do máy chủ báo', (
     tester,
   ) async {
-    final repository = await _open(tester);
+    final repository = await _open(
+      tester,
+      repository: FakeDossierRepository()
+        ..detailData = () => detailJson(kind: 'nha_pho', floors: 3),
+    );
     repository.nextError = const ApiException(
       'Chưa gửi được: thiếu SĐT nhà thầu.',
       code: 'not_submitted',
@@ -97,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.calls, contains('submit'));
-    expect(find.text('Chưa gửi được: thiếu SĐT nhà thầu.'), findsOneWidget);
+    expect(find.text('Chưa gửi được: thiếu SĐT nhà thầu.'), findsNWidgets(2));
   });
 
   testWidgets('xoá ảnh phải hỏi lại', (tester) async {

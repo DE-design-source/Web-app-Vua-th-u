@@ -15,12 +15,12 @@ void main() {
     expect(await store.readCameraGrid(), isFalse);
   });
 
-  test('lưu ảnh vào máy mặc định tắt, bật rồi đọc lại được', () async {
+  test('lưu ảnh vào máy mặc định bật, tắt rồi đọc lại được', () async {
     SharedPreferences.setMockInitialValues({});
 
-    expect(await store.readSaveToDevice(), isFalse);
-    await store.writeSaveToDevice(true);
     expect(await store.readSaveToDevice(), isTrue);
+    await store.writeSaveToDevice(false);
+    expect(await store.readSaveToDevice(), isFalse);
     expect(await store.readCameraGrid(), isTrue);
   });
 

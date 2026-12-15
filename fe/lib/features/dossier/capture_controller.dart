@@ -1,16 +1,20 @@
 import 'dart:math' as math;
 
+import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
-import 'package:buildmap/core/utils/request_id.dart';
+import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/dossier/capture_checks.dart';
+import 'package:buildmap/features/dossier/capture_pending.dart';
+import 'package:buildmap/features/dossier/capture_rejects.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:flutter/foundation.dart';
 
 /// Gom ảnh, video rồi tải lên: ảnh theo lô (tạo hồ sơ khi chưa có [dossierId]), sau đó từng video.
-class CaptureController extends ChangeNotifier with CaptureChecks {
+class CaptureController extends ChangeNotifier
+    with CaptureLocation, CaptureChecks, CapturePending {
   CaptureController({
     required this._repository,
     required this._location,
@@ -19,6 +23,7 @@ class CaptureController extends ChangeNotifier with CaptureChecks {
     required this.maxVideos,
     this.dossierId,
     this.checkPhotos = false,
+    this.pendingStore = const NoPendingMediaStore(),
   });
 
   static const int _batch = 4;
@@ -26,36 +31,37 @@ class CaptureController extends ChangeNotifier with CaptureChecks {
 
   final DossierRepository _repository;
   final LocationService _location;
+  @override
+  final PendingMediaStore pendingStore;
 
-  /// Nhờ AI kiểm ảnh ngay sau khi chụp; tắt với khách (máy chủ cần đăng nhập CTV).
-  final bool checkPhotos;
+  /// Nhờ AI kiểm ảnh ngay sau khi chụp; tắt với khách, bật khi khách đăng nhập giữa chừng.
+  bool checkPhotos;
   final int maxPhotos;
   final int minPhotos;
   final int maxVideos;
   bool _disposed = false;
-  final String _createId = newRequestId(); // gửi lại lô tạo hồ sơ cùng mã
 
+  /// Ảnh của lô tạo hồ sơ đã gửi mà chưa rõ kết quả (mất mạng): máy chủ có thể đã nhận.
+  final Set<ShotModel> _unsure = Set.identity();
+  final CaptureRejects _rejects = CaptureRejects();
+  @override
   int? dossierId;
   @override
   List<ShotModel> shots = const [];
+  @override
   List<UploadFile> videos = const [];
-  LocationResult? location;
 
-  /// Địa chỉ máy chủ đổi từ vị trí hiện tại; in lên ảnh và gửi kèm ảnh.
-  String address = '';
-  bool locating = false;
   @override
   bool uploading = false;
   int uploaded = 0;
   String error = '';
-  List<String> messages = const [];
+
+  /// Lý do ảnh, video không được nhận, kể cả ở những lần tải lỗi trước đó.
+  List<String> get messages => List.unmodifiable(_rejects.notes);
 
   bool get full => shots.length >= maxPhotos;
   bool get videosFull => videos.length >= maxVideos;
   bool get hasMedia => shots.isNotEmpty || videos.isNotEmpty;
-
-  /// Đã có GPS: chỉ khi đó mới chụp ảnh được (ảnh không vị trí không được tính).
-  bool get hasPosition => location?.position != null;
 
   /// Đã đủ số ảnh tối thiểu để gửi.
   bool get enough => shots.length >= minPhotos;
@@ -66,68 +72,52 @@ class CaptureController extends ChangeNotifier with CaptureChecks {
     return videos.isEmpty ? photos : '$photos · ${videos.length} video';
   }
 
-  Future<void> locate() async {
-    if (locating) return;
-    locating = true;
-    _notify();
-    location = await _location.current();
-    locating = false;
-    _notify();
-    final p = location?.position;
-    if (p == null) return;
-    try {
-      address = await _repository.geocode(p.lat, p.lng);
-    } on ApiException {
-      address = '';
-    }
+  @override
+  LocationService get locationService => _location;
+
+  @override
+  Future<String> geocode(double lat, double lng) =>
+      _repository.geocode(lat, lng);
+
+  /// Khách vừa đăng nhập: điền địa chỉ cho ảnh đã chụp, mỗi ảnh theo đúng nơi của nó.
+  Future<void> refreshAddress() async {
+    final here = location?.position;
+    if (address.isEmpty && here == null) await locate();
+    if (address.isEmpty && here != null) address = await _addressOf(here);
+    shots = await fillShotAddresses(shots, place, _addressOf);
     _notify();
   }
 
-  /// Khách vừa đăng nhập: lấy lại địa chỉ (trước đó /geocode cần đăng nhập), điền cho ảnh chụp chưa có.
-  Future<void> refreshAddress() async {
-    final p = location?.position;
-    if (address.isEmpty && p == null) await locate();
-    if (address.isEmpty && p != null) {
-      try {
-        address = await _repository.geocode(p.lat, p.lng);
-      } on ApiException {
-        address = '';
-      }
+  /// Rỗng khi chưa đổi được (khách chưa đăng nhập, mất mạng): ảnh vẫn có toạ độ.
+  Future<String> _addressOf(DevicePosition p) async {
+    try {
+      return await geocode(p.lat, p.lng);
+    } on ApiException {
+      return '';
     }
-    if (address.isEmpty) return;
-    shots = [
-      for (final s in shots)
-        s.address.isEmpty && s.position != null
-            ? ShotModel(
-                name: s.name,
-                bytes: s.bytes,
-                takenAt: s.takenAt,
-                position: s.position,
-                address: address,
-                fingerprint: s.fingerprint,
-              )
-            : s,
-    ];
-    _notify();
   }
 
   Future<void> openSettings() => _location.openSettings();
 
-  /// Thêm ảnh vừa chụp; trả về lý do khi không nhận (gần giống ảnh đã chụp), rỗng khi nhận.
+  /// Thêm ảnh vừa chụp tại [at] (mặc định vị trí hiện tại); trả về lý do khi không nhận
+  /// (đủ ảnh, gần giống ảnh đã chụp), rỗng khi nhận.
   String addShot(
     String name,
     Uint8List bytes,
     DateTime takenAt, {
     Uint8List? fingerprint,
+    CapturePlace? at,
   }) {
+    if (full) return 'Đã đủ $maxPhotos ảnh, ảnh vừa chụp không được thêm.';
     final problem = similarProblem(fingerprint);
     if (problem.isNotEmpty) return problem;
+    final taken = at ?? place;
     final shot = ShotModel(
       name: name,
       bytes: bytes,
       takenAt: takenAt,
-      position: location?.position,
-      address: address,
+      position: taken.position,
+      address: taken.address,
       fingerprint: fingerprint,
     );
     addPicked([shot]);
@@ -165,66 +155,72 @@ class CaptureController extends ChangeNotifier with CaptureChecks {
     uploading = true;
     uploaded = 0;
     error = '';
-    final notes = <String>[];
     final hadShots = shots.isNotEmpty;
+    _rejects.number(shots);
     _notify();
     try {
       while (shots.isNotEmpty) {
-        final batch = shots.take(_batch).toList();
-        notes.addAll(await _send(batch));
-        shots = shots.skip(batch.length).toList();
+        final batch = _nextBatch();
+        await _send(batch);
+        shots = shots.where((s) => !batch.contains(s)).toList();
         uploaded += batch.length;
         _notify();
       }
       final id = dossierId;
       if (id == null) {
-        error = _noDossier(notes, hadShots);
+        error = _rejects.takeNoDossier(hadShots, videos.isNotEmpty);
       } else {
-        await _sendVideos(id, notes);
+        await _sendVideos(id);
       }
     } on ApiException catch (e) {
       error = e.message;
     }
-    messages = notes;
     uploading = false;
     _notify();
     return error.isEmpty;
   }
 
-  String _noDossier(List<String> notes, bool hadShots) {
-    const why = 'Video chưa tải: hồ sơ cần ít nhất 1 ảnh được nhận.';
-    if (!hadShots) return why;
-    final base = notes.isEmpty
-        ? 'Không ảnh nào được nhận.'
-        : 'Không ảnh nào được nhận:\n${notes.join('\n')}';
-    return videos.isEmpty ? base : '$base\n$why';
-  }
-
-  Future<void> _sendVideos(int id, List<String> notes) async {
+  Future<void> _sendVideos(int id) async {
     while (videos.isNotEmpty) {
       final result = await _repository.addVideo(id, videos.first);
-      notes.addAll(result.messages);
+      _rejects.add(result.messages);
       videos = videos.skip(1).toList();
       uploaded += 1;
       _notify();
     }
   }
 
-  Future<List<String>> _send(List<ShotModel> batch) async {
+  /// Lô tạo hồ sơ chưa rõ kết quả thì gửi lại đúng những ảnh đó trước: máy chủ trả hồ sơ
+  /// đã tạo mà không nhận thêm ảnh, trộn ảnh mới vào là mất ảnh mới.
+  List<ShotModel> _nextBatch() {
+    final again = dossierId == null
+        ? shots.where(_unsure.contains).toList()
+        : const <ShotModel>[];
+    return again.isNotEmpty ? again : shots.take(_batch).toList();
+  }
+
+  Future<void> _send(List<ShotModel> batch) async {
     final id = dossierId;
     try {
       final result = id == null
-          ? await _repository.create(batch, requestId: _createId)
+          ? await _repository.create(batch, requestId: createRequestId)
           : await _repository.addPhotos(id, batch);
       dossierId = result.dossierId ?? id;
-      if (result.added == 0 && result.messages.isEmpty) {
-        return [result.message];
+      if (id == null && result.added == 0 && dossierId != null) {
+        // Hồ sơ đã tạo từ lần gửi trước: ảnh không nằm trong lần đó thì thêm vào.
+        if (!batch.any(_unsure.contains)) await _send(batch);
+      } else if (result.added == 0 && result.messages.isEmpty) {
+        _rejects.add([result.message]);
+      } else {
+        _rejects.add(result.messages, batch);
       }
-      return result.messages;
     } on ApiException catch (e) {
       // Một lô bị chặn (vd. ảnh trùng) thì báo lý do, vẫn gửi tiếp lô sau.
-      if (e.status != 400 && e.status != 409) rethrow;
-      return [e.message];
+      if (e.status != 400 && e.status != 409) {
+        if (dossierId == null) _unsure.addAll(batch);
+        rethrow;
+      }
+      _rejects.add([e.message]);
     }
   }
 

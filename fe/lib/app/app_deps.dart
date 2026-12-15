@@ -6,6 +6,7 @@ import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/core/storage/capture_settings_store.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
+import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/core/storage/session_store.dart';
 import 'package:buildmap/features/account/account_repository.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
@@ -26,11 +27,13 @@ class AppDeps {
     this.contractorSettings = const DeviceContractorSettingsStore(),
     this.gallery = const DeviceGallerySaver(),
     this.captureSettings = const DeviceCaptureSettingsStore(),
+    PendingMediaStore? pendingMedia,
     this.ntAutoCapture = true,
     this.guestAutoCapture = true,
     this.ctvAutoCapture = true,
     this.openUrl = openExternalUrl,
-  }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl) {
+  }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl),
+       pendingMedia = pendingMedia ?? MemoryPendingMediaStore() {
     session = SessionController(
       api: this.api,
       repository: SessionRepository(this.api),
@@ -49,6 +52,10 @@ class AppDeps {
   /// Lưới căn khung, lưu ảnh vào máy ở màn chụp CTV và khách.
   final CaptureSettingsStore captureSettings;
 
+  /// Ảnh, video chưa tải lên, giữ tới khi tải xong hoặc người dùng bỏ; [main] truyền kho trên máy,
+  /// mặc định giữ trong bộ nhớ (test không ghi xuống đĩa).
+  final PendingMediaStore pendingMedia;
+
   /// Nhà thầu: còn tự mở máy ảnh lần đầu vào app không (1 lần, chỉ khi mở app đã sẵn phiên đăng nhập).
   bool ntAutoCapture;
 
@@ -61,6 +68,9 @@ class AppDeps {
 
   /// Nhà thầu bấm tab ở màn chụp mở từ trong dự án: khung tab chuyển sang tab này.
   final ValueNotifier<int?> ntTab = ValueNotifier<int?>(null);
+
+  /// Bấm tab ở màn chụp sau khi khung tab đã đổi (khách vừa đăng nhập, hết phiên): khung mới chuyển sang tab này.
+  final ValueNotifier<int?> homeTab = ValueNotifier<int?>(null);
 
   /// Tăng khi khung khách đã bị thay mà vẫn tạo hồ sơ (khách đăng nhập lúc gửi ảnh).
   final ValueNotifier<int> dossiersChanged = ValueNotifier<int>(0);

@@ -15,7 +15,7 @@ Future<bool> openFeedbackSheet(
     builder: (_) => FeedbackSheet(repository: repository),
   );
   if (sent == true && context.mounted) {
-    showAppSnackBar(context, 'Cảm ơn bạn đã đánh giá!');
+    showAppSuccess(context, 'Cảm ơn bạn đã đánh giá!');
   }
   return sent ?? false;
 }

@@ -1,3 +1,4 @@
+import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:camera/camera.dart';
@@ -12,6 +13,13 @@ bool ntShouldCloseCamera(AppLifecycleState state, {bool isWeb = kIsWeb}) =>
     isWeb
     ? state == AppLifecycleState.hidden || state == AppLifecycleState.paused
     : state == AppLifecycleState.inactive;
+
+/// Nhả máy ảnh khi app rời màn hình (cuộc gọi, thanh thông báo); đang quay thì dừng trước
+/// để video đã quay được nhận qua `onVideo`, không bị bỏ.
+Future<void> releaseNtCamera(CaptureCamera camera) async {
+  if (camera.recording) await camera.stopRecording();
+  await camera.close();
+}
 
 const _videoExtensions = {
   'video/mp4': 'mp4',

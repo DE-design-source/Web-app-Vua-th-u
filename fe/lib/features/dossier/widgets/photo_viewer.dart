@@ -6,6 +6,7 @@ import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/shared/layout/app_viewer_frame.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
@@ -22,7 +23,7 @@ Future<void> showPhotoViewer(
   (_) => PhotoViewer(
     controller: controller,
     photos: detail.photos,
-    editable: detail.editable,
+    editable: controller.mediaEditable,
     initial: index,
   ),
 );
@@ -35,6 +36,18 @@ Future<bool> confirmDeletePhoto(BuildContext context, int number) =>
       message: 'Ảnh sẽ bị xoá khỏi hồ sơ.',
       confirmLabel: 'Xoá ảnh',
     );
+
+/// Báo kết quả xoá ảnh, video của hồ sơ: [done] khi xong, câu lỗi của máy chủ khi hỏng.
+void reportDossierDelete(
+  BuildContext context,
+  DossierDetailController controller, {
+  required bool ok,
+  required String done,
+}) {
+  if (!context.mounted) return;
+  if (ok) return showAppSuccess(context, done);
+  if (controller.error.isNotEmpty) showAppError(context, controller.error);
+}
 
 /// Xem lớn từng ảnh, vuốt ngang để chuyển; giờ chụp, địa chỉ, lý do lỗi.
 class PhotoViewer extends StatefulWidget {
@@ -71,8 +84,18 @@ class _PhotoViewerState extends State<PhotoViewer> {
     final photo = widget.photos[_index];
     final ok = await confirmDeletePhoto(context, _index + 1);
     if (!ok || !mounted) return;
-    Navigator.pop(context);
-    await widget.controller.deletePhoto(photo.id);
+    // Màn xem ảnh đóng ngay: báo kết quả qua Navigator còn sống.
+    final navigator = Navigator.of(context)..pop();
+    final controller = widget.controller;
+    final number = _index + 1;
+    final deleted = await controller.deletePhoto(photo.id);
+    if (!navigator.mounted) return;
+    reportDossierDelete(
+      navigator.context,
+      controller,
+      ok: deleted,
+      done: 'Đã xoá ảnh $number.',
+    );
   }
 
   @override

@@ -101,6 +101,7 @@ void main() {
     await _tap(tester, find.text('Hoàn tất'));
     expect(find.text('Đã gửi đăng ký'), findsOneWidget);
     expect(find.textContaining('Vua Thầu xác minh xong'), findsOneWidget);
+    expect(find.text('Đã gửi hồ sơ nhà thầu.'), findsOneWidget);
     await _tap(tester, find.text('Về màn đăng nhập'));
     expect(find.text('Mở'), findsOneWidget);
   });
@@ -111,6 +112,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(2), 'Nguyễn Văn A');
     await _tap(tester, find.text('Hoàn tất'));
     expect(find.text('Nhập tên công ty.'), findsOneWidget);
+    expect(find.text('Kiểm tra lại các ô báo đỏ.'), findsOneWidget);
     expect(repo.contractorInput, isNull);
   });
 

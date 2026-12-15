@@ -1,11 +1,10 @@
-import 'dart:typed_data';
-
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/register_contractor_controller.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fakes.dart';
@@ -46,7 +45,37 @@ Future<bool> _submit(
   street: ' 12 Lê Lợi ',
 );
 
+class _BrokenStore extends FakeSessionStore {
+  @override
+  Future<void> writeToken(String? value) async {
+    if (value != null) throw PlatformException(code: 'keystore');
+  }
+}
+
 void main() {
+  test('kho bảo mật lỗi: báo lỗi, nút không quay mãi', () async {
+    final api = (FakeServer()..on('GET /me', contractorMeJson)).client();
+    final controller = RegisterContractorController(
+      FakeAuthRepository(),
+      SessionController(
+        api: api,
+        repository: SessionRepository(api),
+        store: _BrokenStore(),
+      ),
+    );
+    addTearDown(controller.dispose);
+    expect(await _submit(controller), isFalse);
+    expect(controller.busy, isFalse);
+    expect(controller.error, isNotEmpty);
+  });
+
+  test('chỉ mới chọn logo: thoát vẫn phải hỏi', () {
+    final controller = _controller(FakeAuthRepository());
+    expect(controller.hasPicks, isFalse);
+    controller.setLogo(UploadFile(name: 'logo.png', bytes: Uint8List(1)));
+    expect(controller.hasPicks, isTrue);
+  });
+
   test('thiếu họ tên, SĐT sai, thiếu tên công ty: báo dưới từng ô', () async {
     final repo = FakeAuthRepository();
     final controller = _controller(repo);

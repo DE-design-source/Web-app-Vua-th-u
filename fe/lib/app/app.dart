@@ -2,6 +2,7 @@ import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_router.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
+import 'package:buildmap/shared/ui/app_notice.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BuildMapApp extends StatefulWidget {
@@ -31,8 +32,8 @@ class _BuildMapAppState extends State<BuildMapApp> {
   }
 
   /// Đăng xuất hoặc hết phiên khi đang ở trang con: về trang gốc (chế độ khách).
-  /// Hết phiên giữa chừng thì giữ màn chụp CTV để không mất ảnh chưa gửi:
-  /// bấm Xong sẽ mời đăng nhập lại rồi gửi tiếp.
+  /// Hết phiên giữa chừng thì giữ màn chụp (CTV, nhà thầu) để không mất ảnh chưa gửi:
+  /// bấm Xong, Tải lên sẽ mời đăng nhập lại rồi gửi tiếp.
   void _onSession() {
     final session = widget.deps.session;
     final status = session.status;
@@ -55,6 +56,8 @@ class _BuildMapAppState extends State<BuildMapApp> {
     theme: AppTheme.light,
     // Chỉ nền trắng (09/12/2026): điện thoại bật chế độ tối không đổi app sang nền đen.
     themeMode: ThemeMode.light,
+    builder: (context, child) =>
+        AppNoticeHost(child: child ?? const SizedBox.shrink()),
     initialRoute: initialRoute,
     onGenerateInitialRoutes: (_) => buildInitialRoutes(widget.deps),
     onGenerateRoute: (settings) => buildRoute(widget.deps, settings),

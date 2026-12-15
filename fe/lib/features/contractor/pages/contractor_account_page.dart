@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buildmap/core/config/env.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
@@ -68,7 +70,24 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
     await _controller.load();
     final error = _controller.error;
     if (mounted && _controller.home != null && error.isNotEmpty) {
-      showAppSnackBar(context, error);
+      showAppError(context, error);
+    }
+  }
+
+  void _onCameraGrid(bool on) =>
+      unawaited(_onToggle(_controller.setCameraGrid(on), on, 'lưới căn khung'));
+
+  void _onSaveToDevice(bool on) => unawaited(
+    _onToggle(_controller.setSaveToDevice(on), on, 'lưu ảnh vào máy'),
+  );
+
+  Future<void> _onToggle(Future<bool> saving, bool on, String what) async {
+    final ok = await saving;
+    if (!mounted) return;
+    if (ok) {
+      showAppSuccess(context, on ? 'Đã bật $what.' : 'Đã tắt $what.');
+    } else {
+      showAppError(context, 'Không lưu được cài đặt $what. Thử lại.');
     }
   }
 
@@ -76,7 +95,8 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
     final url = await _controller.portfolioUrl();
     if (!mounted) return;
     if (url == null) {
-      showAppSnackBar(context, _controller.error);
+      final error = _controller.error;
+      if (error.isNotEmpty) showAppError(context, error);
       return;
     }
     await showAccountLinkSheet(
@@ -97,7 +117,10 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
       confirmLabel: 'Đăng xuất',
       danger: false,
     );
-    if (ok) await widget.session.signOut();
+    if (!ok || !mounted) return;
+    // Báo trước khi đăng xuất: sau đó trang này đóng, câu báo vẫn còn trên trang đăng nhập.
+    showAppSuccess(context, 'Đã đăng xuất.');
+    await widget.session.signOut();
   }
 
   Future<void> _onDelete() async {
@@ -113,8 +136,8 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
         notice: SessionController.deletedNotice,
         forget: true,
       );
-    } else if (mounted) {
-      showAppSnackBar(context, _controller.error);
+    } else if (mounted && _controller.error.isNotEmpty) {
+      showAppError(context, _controller.error);
     }
   }
 
@@ -144,6 +167,8 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
                 controller: controller,
                 onLogo: () => _onOpen(AppRoutes.ntLogo),
                 onShare: controller.isSharing ? null : _onSharePortfolio,
+                onCameraGrid: _onCameraGrid,
+                onSaveToDevice: _onSaveToDevice,
                 onFeedback: widget.onFeedback,
               ),
               const SizedBox(height: AppSpace.s6),

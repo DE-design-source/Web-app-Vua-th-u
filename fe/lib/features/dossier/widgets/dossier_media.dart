@@ -87,7 +87,15 @@ class DossierPhotos extends StatelessWidget {
 
   Future<void> _onDelete(BuildContext context, int index) async {
     final ok = await confirmDeletePhoto(context, index + 1);
-    if (ok) await controller.deletePhoto(detail.photos[index].id);
+    if (!ok) return;
+    final deleted = await controller.deletePhoto(detail.photos[index].id);
+    if (!context.mounted) return;
+    reportDossierDelete(
+      context,
+      controller,
+      ok: deleted,
+      done: 'Đã xoá ảnh ${index + 1}.',
+    );
   }
 
   @override
@@ -123,7 +131,7 @@ class DossierPhotos extends StatelessWidget {
                 detail: detail,
                 index: index,
               ),
-              action: detail.editable
+              action: controller.mediaEditable
                   ? AppIconButton(
                       icon: AppIcons.delete,
                       label: 'Xoá ảnh ${index + 1}',
@@ -133,7 +141,7 @@ class DossierPhotos extends StatelessWidget {
                   : null,
             ),
           ),
-        if (detail.editable && photos.length < maxPhotos)
+        if (controller.mediaEditable && photos.length < maxPhotos)
           AppButton(
             label: 'Chụp thêm bằng camera',
             icon: AppIcons.camera,

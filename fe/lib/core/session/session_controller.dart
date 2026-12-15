@@ -130,7 +130,9 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    me = await _repository.me();
+    final next = await _repository.me();
+    if (status != SessionStatus.signedIn) return; // đã đăng xuất trong lúc chờ
+    me = next;
     notifyListeners();
   }
 

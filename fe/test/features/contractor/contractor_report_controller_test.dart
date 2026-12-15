@@ -32,6 +32,8 @@ void main() {
         return canOpen;
       },
       copy: (text) async => copied.add(text),
+      // 18:00 ngày 04/12/2026, cùng ngày với nhật ký mẫu.
+      clock: () => DateTime.utc(2026, 12, 4, 11),
     );
     addTearDown(c.dispose);
     return c;

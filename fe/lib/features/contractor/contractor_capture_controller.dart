@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
+import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/contractor/contractor_capture_media.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
+import 'package:buildmap/features/contractor/contractor_capture_pending.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_gallery_backup.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
@@ -17,7 +20,8 @@ import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:flutter/foundation.dart';
 
 /// Chụp nhật ký thi công: in thương hiệu nhà thầu lên ảnh, chọn dự án, tải lên (ảnh trước, rồi từng video).
-class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
+class ContractorCaptureController extends ChangeNotifier
+    with CaptureLocation, NtCaptureMedia, NtCapturePending {
   ContractorCaptureController({
     required this._repository,
     required this._location,
@@ -26,6 +30,7 @@ class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
     this._projectId,
     this.site,
     this.brandWait = const Duration(seconds: 3),
+    this.pendingStore = const NoPendingMediaStore(),
   });
 
   static const int maxPhotos = NtCaptureMedia.maxPhotos;
@@ -39,6 +44,10 @@ class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
   late final NtGalleryBackup _backup = NtGalleryBackup(_gallery, _settings);
   late final NtLogUpload _log = NtLogUpload(_repository);
   int? _projectId;
+  @override
+  final PendingMediaStore pendingStore;
+  @override
+  late final String pendingScope = ntPendingScope(_projectId, site?.id);
 
   /// Công trình Vua Thầu ghi nhận: chỉ nhận thành dự án lúc gửi nhật ký đầu tiên.
   final NtSite? site;
@@ -61,15 +70,16 @@ class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
   /// Lưới căn khung chia ba trên khung ngắm (bật ở Tài khoản).
   bool grid = false;
 
-  LocationResult? location;
-  bool locating = false;
-  @override
-  String address = '';
-
   bool uploading = false;
+
+  /// Đang tải danh sách dự án để chọn (mạng chậm): nút Tải lên quay, không bấm chồng.
+  bool loadingProjects = false;
+
+  /// Ảnh đã lưu vào nhật ký trên máy chủ, còn video chưa gửi: dự án, ghi chú không đổi được nữa.
+  bool get started => _log.started;
   String error = '';
 
-  /// "Lưu ảnh vào máy" lỗi ở lần tải gần nhất; không chặn việc tải lên.
+  /// "Lưu ảnh vào máy" lỗi (lúc chụp hoặc lúc tải lên thử lại); không chặn việc tải lên.
   String saveError = '';
 
   int? get projectId => project?.id ?? _projectId;
@@ -78,15 +88,17 @@ class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
   String get targetName => project?.name ?? (hasSite ? site?.name ?? '' : '');
   @override
   DevicePosition? get position => location?.position;
-  bool get hasPosition => location?.position != null;
 
   double get brandScale => ntBrandScale(logoSize);
 
   AppStampBrand get stampBrand =>
       AppStampBrand(name: brand, logo: logo, scale: brandScale, badge: badge);
 
-  /// Lưới căn khung, hồ sơ nhà thầu (tên in trên ảnh, logo) và dự án đã chọn sẵn; lỗi thì in tên trống.
+  /// Lưới căn khung, hồ sơ nhà thầu (tên in trên ảnh, logo) và dự án đã chọn sẵn; gọi lại sau khi
+  /// đóng Tài khoản. Lỗi thì giữ tên, logo đang có (lần đầu: in tên trống).
   Future<void> load() async {
+    brandLoading = true;
+    _brandTimer?.cancel();
     _brandTimer = Timer(brandWait, _brandDone);
     grid = await _settings.readCameraGrid();
     await _backup.load();
@@ -104,12 +116,10 @@ class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
         }
       }
       _notify();
-      if (profile.hasLogo) {
-        final bytes = await _repository.logoBytes();
-        logo = bytes.isEmpty ? null : bytes;
-      }
+      final bytes = profile.hasLogo ? await _repository.logoBytes() : null;
+      logo = bytes == null || bytes.isEmpty ? null : bytes;
     } on ApiException {
-      logo = null;
+      _notify();
     }
     _brandDone();
   }
@@ -121,33 +131,27 @@ class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
     _notify();
   }
 
-  Future<void> locate() async {
-    if (locating) return;
-    locating = true;
-    _notify();
-    location = await _location.current();
-    locating = false;
-    _notify();
-    final p = location?.position;
-    if (p == null) return;
-    try {
-      address = await _repository.geocode(p.lat, p.lng);
-    } on ApiException {
-      address = '';
-    }
-    _notify();
-  }
+  @override
+  LocationService get locationService => _location;
+
+  @override
+  Future<String> geocode(double lat, double lng) =>
+      _repository.geocode(lat, lng);
 
   Future<void> openSettings() => _location.openSettings();
 
   /// Dự án để chọn cho nhật ký; lỗi thì báo ở [error], trả về null.
   Future<List<NtProject>?> loadProjects() async {
+    loadingProjects = true;
+    _notify();
     try {
       return await _repository.projects();
     } on ApiException catch (e) {
       error = e.message;
-      _notify();
       return null;
+    } finally {
+      loadingProjects = false;
+      _notify();
     }
   }
 
@@ -213,8 +217,15 @@ class ContractorCaptureController extends ChangeNotifier with NtCaptureMedia {
     return claimed.id;
   }
 
+  /// Lưu ngay ảnh vừa chụp vào thư viện ảnh của máy (khi bật); trả câu báo khi chưa lưu được,
+  /// ảnh đó được thử lại lúc tải lên.
+  Future<String> saveShots() => _backup.save(shots);
+
   @override
   void notifyMedia() => _notify();
+
+  @override
+  bool get closed => _disposed;
 
   void _notify() {
     if (!_disposed) notifyListeners();

@@ -88,6 +88,7 @@ void main() {
     expect(find.byType(LoginPage), findsNothing);
     expect(find.text('Mở đã về'), findsOneWidget);
     expect(deps.session.status, SessionStatus.signedIn);
+    expect(find.text('Đăng nhập thành công.'), findsOneWidget);
   });
 
   testWidgets('đăng ký CTV từ trang đăng nhập: đóng cả hai, về nơi mở', (

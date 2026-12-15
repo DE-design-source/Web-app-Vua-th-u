@@ -40,8 +40,15 @@ class _BankPageState extends State<BankPage> {
       number: _number.text.trim(),
       owner: _owner.text.trim(),
     );
-    if (!ok || !mounted) return;
-    showAppSnackBar(context, 'Đã lưu tài khoản nhận tiền.');
+    if (!mounted) return;
+    if (!ok) {
+      final error = widget.controller.error;
+      return showAppError(
+        context,
+        error.isNotEmpty ? error : 'Chưa lưu được, kiểm tra lại các ô báo đỏ.',
+      );
+    }
+    showAppSuccess(context, 'Đã lưu tài khoản nhận tiền.');
     Navigator.pop(context);
   }
 

@@ -2,9 +2,11 @@ import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
+import 'package:buildmap/features/dossier/dossier_kinds.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_form.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_header.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_media.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_photo_edit.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_progress.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_review.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_stage.dart';
@@ -98,6 +100,8 @@ class _DetailContent extends StatelessWidget {
             ),
           if (detail.photos.isNotEmpty)
             DossierGallery(controller: controller, detail: detail),
+          if (dossier.status == 'pending')
+            DossierPhotoEdit(controller: controller),
           DossierPhotos(
             controller: controller,
             detail: detail,
@@ -105,7 +109,7 @@ class _DetailContent extends StatelessWidget {
             onAdd: onAddPhotos,
             onShare: onShare,
           ),
-          if (detail.editable || detail.videos.isNotEmpty)
+          if (controller.mediaEditable || detail.videos.isNotEmpty)
             DossierVideos(
               controller: controller,
               detail: detail,
@@ -135,6 +139,7 @@ class _DetailContent extends StatelessWidget {
           DossierForm(
             state: form,
             stages: config.stages,
+            kinds: dossierKindsFrom(config.kinds),
             errors: controller.fieldErrors,
             enabled: detail.editable && controller.busy.isEmpty,
             aiFields: detail.editable ? detail.aiFields : const {},

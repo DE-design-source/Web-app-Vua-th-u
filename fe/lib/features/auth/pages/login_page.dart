@@ -77,6 +77,11 @@ class _LoginPageState extends State<LoginPage> {
       withVietnamCode(_phone.text),
     );
     if (!mounted) return;
+    final failure = widget.controller.failure;
+    if (outcome is PhoneFailed || outcome is PhoneWrongRole) {
+      if (failure.isNotEmpty) showAppError(context, failure);
+      return;
+    }
     if (outcome case PhoneNotRegistered(:final phone, ntPending: false)) {
       await Navigator.pushNamed(
         context,
@@ -112,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
       opened = false;
     }
     if (!opened && mounted) {
-      showAppSnackBar(context, 'Không mở được form đăng ký nhà thầu.');
+      showAppError(context, 'Không mở được form đăng ký nhà thầu.');
     }
   }
 

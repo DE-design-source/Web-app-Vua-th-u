@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
@@ -43,11 +44,14 @@ String ntCoordText(DevicePosition p) =>
 List<String> ntStampLines(
   ContractorCaptureController controller,
   DateTime takenAt,
-) {
-  final position = controller.location?.position;
+) => ntStampLinesAt(controller.place, takenAt);
+
+/// Như [ntStampLines] theo vị trí đã chốt lúc bấm chụp.
+List<String> ntStampLinesAt(CapturePlace place, DateTime takenAt) {
+  final (:position, :address) = place;
   return [
     ntStampClock(takenAt),
-    if (controller.address.isNotEmpty) controller.address,
+    if (address.isNotEmpty) address,
     if (position != null) ntCoordText(position) else 'Đang lấy vị trí GPS…',
   ];
 }

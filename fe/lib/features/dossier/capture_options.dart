@@ -2,7 +2,7 @@ import 'package:buildmap/core/storage/capture_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:flutter/foundation.dart';
 
-/// Cài đặt máy ảnh trên máy: lưới căn khung; khi có [gallery] (khách) thì lưu ảnh vừa chụp vào máy.
+/// Cài đặt máy ảnh trên máy: lưới căn khung; khi có [gallery] thì lưu ảnh vừa chụp vào máy.
 class CaptureOptions extends ChangeNotifier {
   CaptureOptions({this.settings, this.gallery});
 

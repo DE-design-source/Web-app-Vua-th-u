@@ -181,6 +181,30 @@ void main() {
     expect(find.text('Đã xoá dự án Nhà phố Hải Châu.'), findsOneWidget);
   });
 
+  testWidgets('xoá dự án lỗi: báo lỗi, ở lại trang', (tester) async {
+    final repo = await _open(tester);
+
+    await _menu(tester, 'Xoá dự án');
+    repo.nextError = const ApiException('Không xoá được dự án.');
+    await tester.tap(find.text('Xoá'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Không xoá được dự án.'), findsOneWidget);
+    expect(find.text('Cập nhật mới nhất'), findsOneWidget);
+  });
+
+  testWidgets('đổi tình trạng lỗi thì báo lỗi', (tester) async {
+    final repo = await _open(tester);
+
+    await _menu(tester, 'Đánh dấu Hoàn thành');
+    repo.nextError = const ApiException('Mất mạng.');
+    await tester.tap(find.text('Hoàn thành'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mất mạng.'), findsOneWidget);
+    expect(find.text('Đã lưu dự án.'), findsNothing);
+  });
+
   testWidgets('tùy chọn nhật ký: gửi báo cáo cho khách', (tester) async {
     final routes = <String>[];
     await _open(tester, routes: routes);
@@ -254,6 +278,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(platform.launched, ['http://test/api/v1/nt/videos/32?e=1&s=x']);
+  });
+
+  testWidgets('không mở được video thì báo lỗi', (tester) async {
+    mockProjectPlatform(tester, opened: false);
+    await _open(tester);
+
+    await tester.tap(find.text('Xem video'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Không mở được video.'), findsOneWidget);
   });
 
   testWidgets('đã có chi tiết mà kéo tải lại lỗi: báo lỗi, giữ nội dung', (

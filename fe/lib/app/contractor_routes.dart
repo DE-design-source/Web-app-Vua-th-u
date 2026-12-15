@@ -1,7 +1,6 @@
-import 'dart:async';
-
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_gate.dart';
+import 'package:buildmap/app/guest_sign_in.dart';
 import 'package:buildmap/app/shell_tabs.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
@@ -21,15 +20,20 @@ import 'package:material_ui/material_ui.dart';
 /// Trang của nhà thầu theo đường dẫn `/nt/...`; chỉ gọi khi đã đăng nhập bằng tài khoản nhà thầu.
 Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
   final repo = deps.contractor;
+  // Hết phiên thì màn chụp được giữ lại: chỉ tải lên khi vào lại đúng tài khoản đã chụp.
+  final ownerId = deps.session.me?.user.id;
+  Future<bool> ensureSignedIn(BuildContext context) =>
+      contractorSignIn(context, deps, ownerId);
   return switch (parts) {
     ['nt', 'capture'] => ContractorCapturePage(
       repo: repo,
       location: deps.location,
       settings: deps.contractorSettings,
       gallery: deps.gallery,
+      pending: deps.pendingMedia,
       navBar: shellNavBar(mainNavTabs),
-      onAccount: (context) =>
-          unawaited(Navigator.pushNamed(context, AppRoutes.ntAccount)),
+      ensureSignedIn: ensureSignedIn,
+      onAccount: (context) => Navigator.pushNamed(context, AppRoutes.ntAccount),
     ),
     ['nt', 'profile'] => ContractorProfilePage(
       repo: repo,
@@ -60,8 +64,10 @@ Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
         repo: repo,
         location: deps.location,
         projectId: int.parse(id),
+        ensureSignedIn: ensureSignedIn,
         settings: deps.contractorSettings,
         gallery: deps.gallery,
+        pending: deps.pendingMedia,
         navBar: shellNavBar(mainNavTabs),
         onExit: _exitTo(deps),
       ),
@@ -70,8 +76,10 @@ Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
         repo: repo,
         location: deps.location,
         site: arguments is NtSite ? arguments : _site(int.parse(id)),
+        ensureSignedIn: ensureSignedIn,
         settings: deps.contractorSettings,
         gallery: deps.gallery,
+        pending: deps.pendingMedia,
         navBar: shellNavBar(mainNavTabs),
         onExit: _exitTo(deps),
       ),

@@ -28,7 +28,7 @@ class FormAddress extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final busy = controller.isBusy;
-    final pinned = controller.pin != null;
+    final pinned = controller.pinStart != null;
     final preview = controller.preview;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

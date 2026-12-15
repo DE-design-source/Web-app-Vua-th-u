@@ -50,7 +50,9 @@ mixin CaptureChecks {
     return problem.isEmpty ? '' : 'Ảnh ${shots.length}: $problem';
   }
 
-  bool hasProblem(ShotModel shot) => (_problems[shot] ?? '').isNotEmpty;
+  /// Lỗi AI nhắc của [shot]; rỗng khi ảnh đạt hoặc chưa kiểm.
+  String problemOf(ShotModel shot) => _problems[shot] ?? '';
+  bool hasProblem(ShotModel shot) => problemOf(shot).isNotEmpty;
 
   void checkShot(ShotModel shot) {
     _waiting.add(shot);

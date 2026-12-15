@@ -46,7 +46,7 @@ class ContractorProjectsController extends ChangeNotifier {
 
   int get totalProjects => all.length + (home?.sites.length ?? 0);
   int get totalLogs => all.fold(0, (sum, p) => sum + p.logs);
-  String get company => home?.profile.company ?? '';
+  String get company => home?.displayName ?? '';
   String get regions => home?.profile.regions ?? '';
 
   AppPhotoSource? cover(NtProject p) => _repo.coverSource(p.cover, p.coverUrl);

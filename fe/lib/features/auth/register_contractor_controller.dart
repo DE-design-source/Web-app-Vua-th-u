@@ -60,8 +60,9 @@ class RegisterContractorController extends ChangeNotifier {
       if (_categories.contains(c)) c,
   ];
 
-  /// Đã chọn gì ngoài ô nhập chữ (tỉnh, hạng mục): thoát phải hỏi lại.
-  bool get hasPicks => province.isNotEmpty || _categories.isNotEmpty;
+  /// Đã chọn gì ngoài ô nhập chữ (tỉnh, hạng mục, logo): thoát phải hỏi lại.
+  bool get hasPicks =>
+      province.isNotEmpty || _categories.isNotEmpty || logo != null;
 
   bool isPicked(String category) => _categories.contains(category);
 
@@ -164,8 +165,12 @@ class RegisterContractorController extends ChangeNotifier {
         error = e.fields.isEmpty ? e.message : '';
         fields = e.fields;
       }
+    } on Exception catch (e) {
+      // Kho bảo mật trên máy lỗi khi lưu phiên (PlatformException...).
+      error = errorText(e);
+    } finally {
+      busy = false;
     }
-    busy = false;
     _notify();
     return signedIn || sent.isNotEmpty;
   }

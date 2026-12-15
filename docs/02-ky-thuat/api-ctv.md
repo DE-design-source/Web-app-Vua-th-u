@@ -158,7 +158,7 @@ Không ảnh nào nhận → 200:
 ```json
 {"success":true,"data":{"message":"Không ảnh nào được nhận, xem lý do bên dưới.","messages":["p0.jpg: ảnh này đã nộp ở hồ sơ #1"],"house_id":null,"added":0}}
 ```
-`POST /houses/{id}/photos` trả cùng dạng (200). Hồ sơ không còn sửa được: 403.
+`POST /houses/{id}/photos` trả cùng dạng (200). Hồ sơ không còn sửa được: 403 (hồ sơ vừa gửi: còn thêm được tới `edit_until`, xem "Sửa ảnh sau khi gửi").
 
 ### `GET /houses/{id}`
 ```json
@@ -172,7 +172,7 @@ Không ảnh nào nhận → 200:
  "todo":["Thiếu địa chỉ công trình","Thiếu tên nhà thầu","Thiếu SĐT nhà thầu","Thiếu số tầng","Thiếu giai đoạn thi công"],
  "bad_fields":[],"issues":[],"ai_fields":[],
  "valid":6,"pay":50000,"pay_scope":{"ngoai":35000,"trong_ngoai":50000},"video_bonus":10000,
- "editable":true,"queue_left":0,
+ "editable":true,"queue_left":0,"edit_until":null,"can_edit_photos":true,
  "journal":[{"house_id":1,"stage":"","status":"nhap","at":"...","photos":[1,2,3,4,5,6],"self":true}]
 }}
 ```
@@ -181,8 +181,13 @@ Không ảnh nào nhận → 200:
 - `pay`: tiền dự kiến theo số ảnh đạt; `video_bonus`: cộng thêm khi có video.
 - `journal`: các bộ ảnh của cùng công trình (kể cả hồ sơ khác), dùng cho "Xem ảnh nhật ký công trình".
 - Hồ sơ của CTV khác: 404 "Không tìm thấy hồ sơ."
+- `edit_until` (RFC 3339 hoặc `null`, thêm 15/12/2026): hồ sơ vừa gửi duyệt (`cho_duyet`), CTV còn thêm / xoá ảnh, video tới lúc này (1 tiếng sau mỗi lần bấm Gửi duyệt thành công). `null`: chưa gửi, hết hạn, admin đã xử lý (duyệt, trả lại, từ chối; hoàn tác về chờ duyệt không mở lại), hồ sơ Messenger hoặc gửi trước khi có tính năng. `can_edit_photos`: CTV thêm / xoá ảnh, video được lúc này (đang soạn, bị trả lại, hay còn hạn). App: nút "Sửa ảnh" khi `edit_until` còn ở tương lai.
 
-### `PUT /houses/{id}` `{address, floors, stage, contractor_name, contractor_phone, submit}`
+### Sửa ảnh sau khi gửi
+Trong hạn `edit_until`, `POST`/`DELETE` `/houses/{id}/photos` và `/houses/{id}/videos` chạy như lúc soạn (kiểm trùng ảnh, chụp lại cùng khung, tối đa ảnh / video; AI đọc ảnh vừa thêm). Tiền tính lại ngay (trừ khi admin đã sửa tay), `message` có thêm "Tiền hồ sơ A → B."; lịch sử ghi "CTV sửa ảnh sau khi gửi". Thông tin công trình (`PUT /houses/{id}`) vẫn khoá. Xoá ảnh cuối cùng: 400 "Hồ sơ đã gửi phải còn ít nhất 1 ảnh...". Hết hạn: 403 "Hồ sơ đã gửi quá 1 tiếng, không sửa ảnh được nữa."; admin đã xử lý: 403 như cũ ("Hồ sơ đang được duyệt, ...").
+
+### `PUT /houses/{id}` `{address, floors, kind, stage, contractor_name, contractor_phone, submit}`
+`kind` (loại công trình): `nha_pho`, `biet_thu`, `nha_xuong`, `can_ho`, `toa_nha`, `khac`; rỗng là chưa chọn. App chặn gửi duyệt (`submit:true`) khi thiếu `kind` hoặc `floors`; lưu nháp không bắt buộc.
 ```json
 {"success":true,"data":{"message":"Đã lưu nháp.","submitted":false}}
 {"success":true,"data":{"message":"Chưa gửi được. Còn thiếu: Thiếu địa chỉ công trình.","submitted":false}}

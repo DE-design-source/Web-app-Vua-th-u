@@ -9,7 +9,7 @@ import 'package:buildmap/features/auth/widgets/sign_in_required_sheet.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Trang `/guest-settings`: đăng nhập xong thì đóng; tài khoản nhà thầu thì về hẳn trang gốc.
+/// Trang `/guest-settings`: đăng nhập xong thì đóng, về màn chụp đang mở trang này.
 Widget guestSettingsPage(AppDeps deps) => Builder(
   builder: (context) => GuestSettingsPage(
     controller: GuestSettingsController(
@@ -36,10 +36,5 @@ Future<void> _signIn(BuildContext context, AppDeps deps) async {
   if (!context.mounted || deps.session.status != SessionStatus.signedIn) {
     return;
   }
-  final navigator = Navigator.of(context);
-  if (deps.session.me?.user.isContractor ?? false) {
-    navigator.popUntil((r) => r.isFirst);
-  } else {
-    navigator.pop();
-  }
+  Navigator.pop(context);
 }

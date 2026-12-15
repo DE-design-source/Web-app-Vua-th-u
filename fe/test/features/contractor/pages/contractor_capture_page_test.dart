@@ -358,6 +358,28 @@ void main() {
     expect(arguments.last, 2);
   });
 
+  testWidgets('tải xong không có báo cáo: báo đã lưu, đóng màn chụp', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository()
+      ..uploadData = const NtUploadResult(
+        logId: null,
+        photos: 1,
+        videos: 0,
+        skipped: [],
+        message: '',
+      );
+    final results = <Object?>[];
+    final c = await _open(tester, repo: repo, projectId: 5, results: results);
+    _shoot(c);
+    await tester.pump();
+    await _review(tester);
+    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.pumpAndSettle();
+    expect(results, [true]);
+    expect(find.text('Đã lưu nhật ký.'), findsOneWidget);
+  });
+
   testWidgets('lưu ảnh vào máy lỗi: vẫn tải lên, báo một câu', (tester) async {
     final repo = FakeContractorRepository()
       ..uploadData = NtUploadResult.fromJson(ntUploadJson(logId: null));

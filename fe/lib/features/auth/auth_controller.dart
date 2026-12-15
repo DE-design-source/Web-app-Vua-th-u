@@ -20,6 +20,13 @@ class AuthController extends ChangeNotifier {
   String error = '';
   Map<String, String> fields = const {};
 
+  /// Câu báo nổi cho lần gửi vừa rồi: lỗi máy chủ, hoặc nhắc xem ô báo đỏ; rỗng khi không lỗi.
+  String get failure => error.isNotEmpty
+      ? error
+      : fields.isEmpty
+      ? ''
+      : 'Kiểm tra lại các ô báo đỏ.';
+
   /// Máy chủ báo chọn nhầm vai trò: gợi ý chuyển sang vai trò này.
   UserRole? switchTo;
 

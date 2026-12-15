@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
@@ -22,6 +20,7 @@ class ProjectListBody extends StatelessWidget {
     required this.onOpen,
     required this.onCreate,
     required this.onShoot,
+    required this.onSiteClosed,
     this.onShare,
   });
 
@@ -29,6 +28,9 @@ class ProjectListBody extends StatelessWidget {
   final ValueChanged<NtProject> onOpen;
   final VoidCallback onCreate;
   final ValueChanged<NtSite> onShoot;
+
+  /// Trang chi tiết công trình vừa đóng (có thể đã thành dự án).
+  final VoidCallback onSiteClosed;
 
   /// Nút "Chia sẻ" của thẻ công ty; null thì khoá.
   final VoidCallback? onShare;
@@ -99,7 +101,7 @@ class ProjectListBody extends StatelessWidget {
             cover: controller.siteCover,
             onShoot: onShoot,
             busy: controller.busy,
-            onClosed: () => unawaited(controller.load()),
+            onClosed: onSiteClosed,
           ),
         ],
       ],

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/contractor_home_controller.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
@@ -28,6 +26,7 @@ class HomeActions {
     required this.onNewProject,
     required this.onReport,
     required this.onClaim,
+    required this.onSiteClosed,
     this.onAddName,
   });
 
@@ -37,6 +36,9 @@ class HomeActions {
   final VoidCallback onNewProject;
   final VoidCallback onReport;
   final ValueChanged<NtSite> onClaim;
+
+  /// Trang chi tiết công trình vừa đóng (có thể đã thành dự án).
+  final VoidCallback onSiteClosed;
 
   /// Mở Hồ sơ để thêm tên (tài khoản chưa có tên); null thì không nhắc.
   final VoidCallback? onAddName;
@@ -183,7 +185,7 @@ class HomeBody extends StatelessWidget {
             site: site,
             cover: repo.coverSource(null, site.coverUrl),
             onClaim: () => actions.onClaim(site),
-            onClosed: () => unawaited(controller.load()),
+            onClosed: actions.onSiteClosed,
           );
         },
       ),

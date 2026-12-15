@@ -21,6 +21,7 @@ class _Harness {
   final FakeContractorSettingsStore settings = FakeContractorSettingsStore();
   final List<Uri> opened = [];
   final List<String> copied = [];
+  bool canOpen = true;
 
   Future<void> open(WidgetTester tester, {int uploaded = 0}) => pumpHomePage(
     tester,
@@ -32,9 +33,11 @@ class _Harness {
       settings: settings,
       open: (uri) async {
         opened.add(uri);
-        return true;
+        return canOpen;
       },
       copy: (text) async => copied.add(text),
+      // 18:00 ngày 04/12/2026, cùng ngày với nhật ký mẫu.
+      clock: () => DateTime.utc(2026, 12, 4, 11),
     ),
     pushed: [],
   );
@@ -110,7 +113,8 @@ void main() {
     await tester.tap(find.text('Gửi khách hàng'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('SĐT chưa đúng'), findsOneWidget);
+    expect(find.textContaining('số di động 10 số'), findsOneWidget);
+    expect(find.text('SĐT chưa đúng, kiểm tra lại ô báo đỏ.'), findsOneWidget);
     expect(h.copied, isEmpty);
   });
 
@@ -155,5 +159,38 @@ void main() {
     expect(find.text('+2'), findsOneWidget);
     expect(find.text('LỜI NHẮN'), findsOneWidget);
     expect(find.text('XEM TRƯỚC BÁO CÁO'), findsOneWidget);
+  });
+
+  testWidgets('gửi Zalo được thì báo đã chép; SĐT sai thì báo kiểm tra', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await h.open(tester);
+
+    await tester.enterText(_field('SĐT Zalo của chủ nhà'), '123');
+    await tester.tap(find.text('Gửi khách hàng'));
+    await tester.pumpAndSettle();
+    expect(find.text('SĐT chưa đúng, kiểm tra lại ô báo đỏ.'), findsOneWidget);
+
+    await tester.enterText(_field('SĐT Zalo của chủ nhà'), '0912345678');
+    await tester.tap(find.text('Gửi khách hàng'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Trong Zalo, chạm giữ ô nhập tin'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('không mở được Zalo, trình duyệt thì báo lỗi', (tester) async {
+    final h = _Harness()..canOpen = false;
+    await h.open(tester);
+
+    await tester.tap(find.text('Gửi khách hàng'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mở Zalo / Messenger, dán'), findsOneWidget);
+
+    await tester.tap(find.text('Xem'));
+    await tester.pumpAndSettle();
+    expect(find.text('Không mở được trình duyệt.'), findsOneWidget);
   });
 }

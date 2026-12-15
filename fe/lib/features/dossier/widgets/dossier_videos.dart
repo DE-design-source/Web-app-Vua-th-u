@@ -2,6 +2,7 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
+import 'package:buildmap/features/dossier/widgets/photo_viewer.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_detail_media.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
@@ -43,14 +44,22 @@ class DossierVideos extends StatelessWidget {
       message: 'Video sẽ bị xoá khỏi hồ sơ.',
       confirmLabel: 'Xoá video',
     );
-    if (ok) await controller.deleteVideo(id);
+    if (!ok) return;
+    final deleted = await controller.deleteVideo(id);
+    if (!context.mounted) return;
+    reportDossierDelete(
+      context,
+      controller,
+      ok: deleted,
+      done: 'Đã xoá video $number.',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final videos = detail.videos;
     final idle = controller.busy.isEmpty;
-    final canAdd = detail.editable && videos.length < maxVideos;
+    final canAdd = controller.mediaEditable && videos.length < maxVideos;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s3,
@@ -76,7 +85,7 @@ class DossierVideos extends StatelessWidget {
                 label: '${index + 1} · ${videoSizeText(video.size)}',
                 playLabel: 'Phát video ${index + 1}',
                 onPlay: () => onPlay(video),
-                action: detail.editable
+                action: controller.mediaEditable
                     ? AppIconButton(
                         icon: AppIcons.delete,
                         label: 'Xoá video ${index + 1}',
@@ -112,7 +121,7 @@ class DossierVideos extends StatelessWidget {
               ),
             ],
           ),
-        if (detail.editable)
+        if (controller.mediaEditable)
           AppText(
             'Quay 1 vòng quanh công trình, tối đa 3 phút. Video không tính '
             'vào số ảnh đạt, nhưng hồ sơ có video được cộng thêm '

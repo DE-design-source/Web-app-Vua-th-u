@@ -2,8 +2,12 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
+import 'package:buildmap/shared/ui/app_notice.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:buildmap/shared/ui/app_notice.dart'
+    show AppNoticeHost, AppNoticeTone;
 
 /// Tông của nhãn, hộp báo; khớp `tone` của máy chủ.
 enum AppStatusTone {
@@ -203,8 +207,23 @@ class AppEmptyState extends StatelessWidget {
   }
 }
 
-void showAppSnackBar(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+/// Báo kết quả một thao tác. Có [AppNoticeHost] (app thật) thì hiện ở mép trên,
+/// nổi trên mọi thứ; không có (một trang lẻ trong test) thì hiện ở lớp phủ gốc.
+void showAppSnackBar(
+  BuildContext context,
+  String message, {
+  AppNoticeTone tone = AppNoticeTone.info,
+}) {
+  if (AppNoticeHost.maybeOf(context) case final host?) {
+    return host.show(message, tone);
+  }
+  showAppNoticeOverlay(context, message, tone);
 }
+
+/// Báo thao tác đã xong.
+void showAppSuccess(BuildContext context, String message) =>
+    showAppSnackBar(context, message, tone: AppNoticeTone.success);
+
+/// Báo thao tác thất bại, kèm câu lỗi.
+void showAppError(BuildContext context, String message) =>
+    showAppSnackBar(context, message, tone: AppNoticeTone.error);

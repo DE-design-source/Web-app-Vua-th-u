@@ -51,6 +51,10 @@ class CaptureTopBar extends StatelessWidget {
       'Ảnh nghiệm thu bắt buộc có vị trí. '
       'Bật quyền Vị trí cho app trong cài đặt máy.';
 
+  static const String offMessage =
+      'Ảnh nghiệm thu bắt buộc có vị trí. '
+      'Vị trí (GPS) của máy đang tắt, bật lên rồi quay lại app.';
+
   static const String noGpsMessage =
       'Chưa lấy được vị trí GPS. Ảnh không có vị trí sẽ không được tính tiền. '
       'Ra chỗ thoáng rồi chạm để thử lại.';
@@ -130,7 +134,9 @@ class CaptureTopBar extends StatelessWidget {
           if (_blocked)
             canOpenSettings
                 ? AppCameraBanner(
-                    blockedMessage,
+                    controller.location?.problem == LocationProblem.off
+                        ? offMessage
+                        : blockedMessage,
                     hint: 'Mở cài đặt máy',
                     onTap: controller.openSettings,
                   )

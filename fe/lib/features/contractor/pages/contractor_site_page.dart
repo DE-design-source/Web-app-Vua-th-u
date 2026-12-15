@@ -56,7 +56,13 @@ class _ContractorSitePageState extends State<ContractorSitePage> {
       AppRoutes.ntCaptureForSite(widget.site.id),
       arguments: widget.site,
     );
-    if (shot == true && mounted) Navigator.pop(context, true);
+    if (shot != true || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    if (route.isCurrent) return Navigator.pop(context, true);
+    // Gửi xong màn chụp đã thay bằng "Báo cáo cho khách hàng" đè lên đây:
+    // chỉ gỡ trang công trình bên dưới, không đóng báo cáo.
+    Navigator.removeRoute(context, route);
   }
 
   void _onOpen(int start) {
@@ -82,7 +88,16 @@ class _ContractorSitePageState extends State<ContractorSitePage> {
       }),
     );
     if (!opened && mounted) {
-      showAppSnackBar(context, 'Không mở được Google Maps.');
+      showAppError(context, 'Không mở được Google Maps.');
+    }
+  }
+
+  /// Kéo tải lại lỗi khi đã có chi tiết: báo lỗi, giữ nội dung cũ.
+  Future<void> _onRefresh() async {
+    await _controller.load();
+    final error = _controller.loadError;
+    if (error.isNotEmpty && _controller.detail != null && mounted) {
+      showAppError(context, error);
     }
   }
 
@@ -107,7 +122,7 @@ class _ContractorSitePageState extends State<ContractorSitePage> {
                 onRetry: _controller.load,
               )
             : RefreshIndicator(
-                onRefresh: _controller.load,
+                onRefresh: _onRefresh,
                 color: AppColors.of(context).primary,
                 child: SiteDetailBody(
                   detail: detail,

@@ -8,11 +8,12 @@ import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_actions.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_detail_body.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_form.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_share.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_submitted_dialog.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_update_message.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -75,8 +76,7 @@ class _DossierPageState extends State<DossierPage> {
     final form = _form;
     if (form == null) return;
     FocusScope.of(context).unfocus();
-    final ok = await _saved(() => _controller.save(form.fields));
-    if (ok && mounted) showAppSnackBar(context, 'Đã lưu nháp.');
+    _report(await _saved(() => _controller.save(form.fields)), 'Đã lưu nháp.');
   }
 
   Future<void> _onSubmit() async {
@@ -84,8 +84,15 @@ class _DossierPageState extends State<DossierPage> {
     if (form == null) return;
     FocusScope.of(context).unfocus();
     final ok = await _saved(() => _controller.submit(form.fields));
-    if (ok && mounted) {
-      showAppSnackBar(context, 'Đã gửi hồ sơ cho Vua Thầu duyệt.');
+    if (!mounted) return;
+    if (ok) {
+      await showDossierSubmitted(
+        context,
+        _controller.detail?.dossier.code ?? '',
+      );
+    } else if (_controller.busy.isEmpty) {
+      form.reveal(_controller.fieldErrors);
+      _report(false, '');
     }
   }
 
@@ -106,7 +113,7 @@ class _DossierPageState extends State<DossierPage> {
     if (form != null &&
         _dirty &&
         !await _saved(() => _controller.save(form.fields))) {
-      return;
+      return _report(false, '');
     }
     if (!mounted) return;
     await Navigator.pushNamed(context, AppRoutes.captureFor(_controller.id));
@@ -121,13 +128,14 @@ class _DossierPageState extends State<DossierPage> {
       );
       if (file == null || !mounted) return;
       if (await file.length() > _maxVideoBytes) {
-        if (mounted) showAppSnackBar(context, 'Video tối đa 100 MB.');
+        if (mounted) showAppError(context, 'Video tối đa 100 MB.');
         return;
       }
       final bytes = await file.readAsBytes();
-      await _controller.addVideo(UploadFile(name: file.name, bytes: bytes));
+      final upload = UploadFile(name: file.name, bytes: bytes);
+      _report(await _controller.addVideo(upload), 'Đã tải video lên.');
     } on Exception {
-      if (mounted) showAppSnackBar(context, 'Không mở được video.');
+      if (mounted) showAppError(context, 'Không mở được video.');
     }
   }
 
@@ -136,30 +144,23 @@ class _DossierPageState extends State<DossierPage> {
       _controller.videoUri(video.url),
       mode: LaunchMode.externalApplication,
     );
-    if (!opened && mounted) showAppSnackBar(context, 'Không mở được video.');
+    if (!opened && mounted) showAppError(context, 'Không mở được video.');
   }
 
   Future<void> _onShareZalo() async {
     final detail = _controller.detail;
     if (detail == null) return;
     final text = dossierUpdateMessage(detail, widget.config.stages);
-    await Clipboard.setData(ClipboardData(text: text));
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        Uri.parse('https://zalo.me/'),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Exception {
-      opened = false;
-    }
+    await shareDossierToZalo(context, text);
+  }
+
+  /// Báo kết quả một thao tác: [done] khi xong, câu lỗi của máy chủ khi hỏng.
+  void _report(bool ok, String done) {
     if (!mounted) return;
-    showAppSnackBar(
-      context,
-      opened
-          ? 'Đã chép nội dung cập nhật. Dán vào Zalo để gửi chủ nhà.'
-          : 'Đã chép nội dung cập nhật. Mở Zalo rồi dán để gửi chủ nhà.',
-    );
+    final error = _controller.error;
+    if (ok) return showAppSuccess(context, done);
+    if (error.isEmpty && _controller.busy.isNotEmpty) return;
+    showAppError(context, error.isEmpty ? 'Chưa làm được, thử lại.' : error);
   }
 
   Future<void> _onLeave() async {

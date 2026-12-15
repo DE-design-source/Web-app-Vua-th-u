@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_logo_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
@@ -165,5 +166,30 @@ void main() {
     expect(repo.calls.last, 'saveBranding HP 3 false');
     expect(find.text('Đã lưu logo trên ảnh.'), findsOneWidget);
     expect(find.text('Mở'), findsOneWidget);
+  });
+
+  testWidgets('lưu lỗi thì báo lỗi, ở lại trang', (tester) async {
+    final repo = await _open(tester);
+    repo.nextError = const ApiException('Tên thương hiệu quá dài');
+
+    await tester.tap(find.text('Lưu thay đổi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tên thương hiệu quá dài'), findsOneWidget);
+    expect(find.text('XEM TRƯỚC'), findsOneWidget);
+  });
+
+  testWidgets('tải logo lỗi thì báo lỗi', (tester) async {
+    final repo = await _open(
+      tester,
+      picked: UploadFile(name: 'logo.png', bytes: Uint8List(0)),
+    );
+    repo.nextError = const ApiException('Ảnh quá lớn');
+
+    await tester.tap(find.text('Tải logo công ty lên'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ảnh quá lớn'), findsOneWidget);
+    expect(find.text('Tải logo công ty lên'), findsOneWidget);
   });
 }

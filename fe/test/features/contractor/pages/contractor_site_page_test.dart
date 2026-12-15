@@ -67,6 +67,35 @@ void main() {
     expect(opened.single.queryParameters['query'], '16.07,108.2');
   });
 
+  testWidgets('không mở được Google Maps thì báo lỗi', (tester) async {
+    await openProjectPage(
+      tester,
+      (_) => ContractorSitePage(
+        repo: repo,
+        site: site,
+        openUrl: (_) async => false,
+      ),
+    );
+    await tester.ensureVisible(find.text('Xem trên Google Maps'));
+    await tester.tap(find.text('Xem trên Google Maps'));
+    await tester.pumpAndSettle();
+    expect(find.text('Không mở được Google Maps.'), findsOneWidget);
+  });
+
+  testWidgets('đã có chi tiết mà kéo tải lại lỗi: báo lỗi, giữ nội dung', (
+    tester,
+  ) async {
+    await openProjectPage(tester, page);
+    repo.nextError = const ApiException('Mất mạng.');
+    final refresh = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    await refresh.onRefresh();
+    await tester.pumpAndSettle();
+    expect(find.text('Mất mạng.'), findsOneWidget);
+    expect(find.text('Thông tin công trình'), findsOneWidget);
+  });
+
   testWidgets('tải lỗi hiện câu báo và thử lại được', (tester) async {
     repo.nextError = const ApiException('Không tìm thấy công trình.');
     await openProjectPage(tester, page);

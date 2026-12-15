@@ -44,6 +44,16 @@ class _GuestSettingsPageState extends State<GuestSettingsPage> {
     super.dispose();
   }
 
+  Future<void> _onToggle(Future<bool> saving, bool on, String what) async {
+    final ok = await saving;
+    if (!mounted) return;
+    if (ok) {
+      showAppSuccess(context, on ? 'Đã bật $what.' : 'Đã tắt $what.');
+    } else {
+      showAppError(context, 'Không lưu được cài đặt $what. Thử lại.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AppPage(
     title: 'Cài đặt hồ sơ',
@@ -60,6 +70,16 @@ class _GuestSettingsPageState extends State<GuestSettingsPage> {
             GuestSettingsSections(
               controller: controller,
               onNeedAccount: widget.onNeedAccount,
+              onCameraGrid: (on) => unawaited(
+                _onToggle(controller.setCameraGrid(on), on, 'lưới căn khung'),
+              ),
+              onSaveToDevice: (on) => unawaited(
+                _onToggle(
+                  controller.setSaveToDevice(on),
+                  on,
+                  'lưu ảnh vào máy',
+                ),
+              ),
             ),
             const SizedBox(height: AppSpace.s4),
             const AppText(

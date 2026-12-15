@@ -104,6 +104,7 @@ void main() {
     await tester.tap(find.text('Bỏ ảnh'));
     await tester.pumpAndSettle();
     expect(c.shots, isEmpty);
+    expect(find.text('Đã bỏ ảnh 1.'), findsOneWidget);
     await tester.tap(find.text('Chọn ảnh từ máy'));
     await tester.pumpAndSettle();
     expect(picks, 1);

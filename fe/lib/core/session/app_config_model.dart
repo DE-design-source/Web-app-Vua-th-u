@@ -27,6 +27,7 @@ class AppConfigModel {
     required this.stages,
     required this.banks,
     this.ntForm = '',
+    this.kinds = const {},
   });
 
   /// `GET /config` của máy chủ Vua Thầu. Số video tối đa, hạn tuổi ảnh và số ngày chặn trùng
@@ -55,6 +56,11 @@ class AppConfigModel {
       stages: json.strings('stages'),
       banks: json.strings('banks'),
       ntForm: json['nt_form'] is String ? json.str('nt_form') : '',
+      kinds: {
+        for (final k in json.listOf('kinds', (j) => j))
+          if (k['key'] is String && k['label'] is String)
+            k.str('key'): k.str('label'),
+      },
     );
   }
 
@@ -77,6 +83,10 @@ class AppConfigModel {
 
   /// Link form đăng ký nhà thầu; rỗng khi máy chủ chưa cấu hình.
   final String ntForm;
+
+  /// Loại công trình máy chủ gửi (`kinds: [{key, label}]`, khoá → nhãn, giữ thứ tự);
+  /// rỗng khi máy chủ chưa gửi, app dùng danh sách cố định.
+  final Map<String, String> kinds;
 
   StatusInfo status(String key) =>
       statuses[key] ?? StatusInfo(label: key, tone: 'draft');

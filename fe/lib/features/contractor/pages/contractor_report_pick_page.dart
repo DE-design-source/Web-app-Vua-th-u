@@ -50,8 +50,13 @@ class _ContractorReportPickPageState extends State<ContractorReportPickPage> {
     final logId = await _controller.latestLog(project);
     if (!mounted) return;
     if (logId == null) {
-      if (_controller.notice.isNotEmpty) {
-        showAppSnackBar(context, _controller.notice);
+      final notice = _controller.notice;
+      if (notice.isEmpty) return;
+      // Chưa có nhật ký: chỉ nhắc việc; còn lại là lỗi tải.
+      if (project.logs == 0) {
+        showAppSnackBar(context, notice);
+      } else {
+        showAppError(context, notice);
       }
       return;
     }
@@ -63,7 +68,7 @@ class _ContractorReportPickPageState extends State<ContractorReportPickPage> {
     await _controller.load();
     final error = _controller.error;
     if (mounted && _controller.rows != null && error.isNotEmpty) {
-      showAppSnackBar(context, error);
+      showAppError(context, error);
     }
   }
 

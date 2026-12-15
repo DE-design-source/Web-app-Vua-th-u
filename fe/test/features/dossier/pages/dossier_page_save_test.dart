@@ -17,7 +17,10 @@ Map<String, Object?> _savedWithContractor() {
   final json = detailJson();
   return {
     ...json,
-    'house': {...dossierJson(), 'contractor_name': 'Thiết Thạch'},
+    'house': {
+      ...dossierJson(kind: 'nha_pho', floors: 3),
+      'contractor_name': 'Thiết Thạch',
+    },
     'checklist': [
       {
         'key': 'contractor_name',
@@ -51,7 +54,11 @@ void main() {
   testWidgets('gửi duyệt chưa đủ điều kiện: tải lại, số mục thiếu đúng', (
     tester,
   ) async {
-    final repository = await openDossierPage(tester);
+    final repository = await openDossierPage(
+      tester,
+      repository: FakeDossierRepository()
+        ..detailData = () => detailJson(kind: 'nha_pho', floors: 3),
+    );
     expect(find.text('Còn 1 mục cần bổ sung'), findsOneWidget);
 
     await tester.enterText(_field('Tên nhà thầu'), 'Thiết Thạch');
@@ -68,7 +75,7 @@ void main() {
       'submit',
       'detail',
     ]);
-    expect(find.text('Hồ sơ cần ít nhất 3 ảnh đạt.'), findsOneWidget);
+    expect(find.text('Hồ sơ cần ít nhất 3 ảnh đạt.'), findsNWidgets(2));
     expect(find.text('Còn 1 mục cần bổ sung'), findsNothing);
 
     await tester.pageBack();

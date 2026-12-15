@@ -4,6 +4,7 @@ import 'package:buildmap/features/dossier/widgets/dossier_videos.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
@@ -50,14 +51,19 @@ class CaptureShots extends StatelessWidget {
 
   Future<void> _onRemove(BuildContext context, int index) async {
     final shot = controller.shots[index];
+    final problem = controller.problemOf(shot);
     final remove = await showAppConfirmDialog(
       context,
       title: 'Bỏ ảnh ${index + 1}?',
-      message: 'Ảnh này sẽ không được tải lên.',
+      message: problem.isEmpty
+          ? 'Ảnh này sẽ không được tải lên.'
+          : 'Lỗi của ảnh: $problem.\nBỏ ảnh này rồi chụp lại để được tính.',
       confirmLabel: 'Bỏ ảnh',
     );
     final at = controller.shots.indexOf(shot);
-    if (remove && at >= 0) controller.removeAt(at);
+    if (!remove || at < 0) return;
+    controller.removeAt(at);
+    if (context.mounted) showAppSuccess(context, 'Đã bỏ ảnh ${index + 1}.');
   }
 
   Future<void> _onRemoveVideo(BuildContext context, int index) async {
@@ -69,7 +75,9 @@ class CaptureShots extends StatelessWidget {
       confirmLabel: 'Bỏ video',
     );
     final at = controller.videos.indexOf(video);
-    if (remove && at >= 0) controller.removeVideoAt(at);
+    if (!remove || at < 0) return;
+    controller.removeVideoAt(at);
+    if (context.mounted) showAppSuccess(context, 'Đã bỏ video ${index + 1}.');
   }
 
   @override

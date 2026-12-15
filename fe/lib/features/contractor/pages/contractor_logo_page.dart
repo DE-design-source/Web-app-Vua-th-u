@@ -6,6 +6,7 @@ import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/account_logo_card.dart';
 import 'package:buildmap/features/contractor/widgets/account_logo_preview.dart';
 import 'package:buildmap/features/contractor/widgets/account_logo_size_card.dart';
+import 'package:buildmap/features/contractor/widgets/account_outcome.dart';
 import 'package:buildmap/features/contractor/widgets/account_unsaved_guard.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
@@ -99,16 +100,14 @@ class _ContractorLogoPageState extends State<ContractorLogoPage> {
     try {
       file = await widget.pick();
     } on Exception {
-      if (mounted) showAppSnackBar(context, 'Không mở được thư viện ảnh.');
+      if (mounted) showAppError(context, 'Không mở được thư viện ảnh.');
       return;
     } finally {
       if (mounted) setState(() => _picking = false);
     }
     if (file == null || !mounted) return;
     final result = await _controller.uploadLogo(file);
-    if (mounted && result.message.isNotEmpty) {
-      showAppSnackBar(context, result.message);
-    }
+    if (mounted) showAccountOutcome(context, result, done: 'Đã tải logo lên.');
   }
 
   Future<void> _onRemove() async {
@@ -120,15 +119,13 @@ class _ContractorLogoPageState extends State<ContractorLogoPage> {
     );
     if (!ok) return;
     final result = await _controller.deleteLogo();
-    if (mounted && result.message.isNotEmpty) {
-      showAppSnackBar(context, result.message);
-    }
+    if (mounted) showAccountOutcome(context, result, done: 'Đã bỏ logo.');
   }
 
   Future<void> _onSave() async {
     final result = await _controller.save(_brand.text);
-    if (!mounted || result.message.isEmpty) return;
-    showAppSnackBar(context, result.message);
+    if (!mounted) return;
+    showAccountOutcome(context, result, done: 'Đã lưu logo trên ảnh.');
     if (result.ok) Navigator.pop(context, true);
   }
 

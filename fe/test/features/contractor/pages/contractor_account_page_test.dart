@@ -2,6 +2,8 @@ import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
+import 'package:buildmap/features/contractor/widgets/account_switch_tile.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fakes.dart';
@@ -10,8 +12,11 @@ import '../fake_contractor_settings_store.dart';
 import 'home_harness.dart';
 
 class _Harness {
+  _Harness({FakeContractorSettingsStore? settings})
+    : settings = settings ?? FakeContractorSettingsStore();
+
   final FakeContractorRepository repo = FakeContractorRepository();
-  final FakeContractorSettingsStore settings = FakeContractorSettingsStore();
+  final FakeContractorSettingsStore settings;
   final List<String> pushed = [];
   final List<Uri> opened = [];
   final List<String> copied = [];
@@ -211,4 +216,70 @@ void main() {
     expect(find.text('Logo trên ảnh'), findsOneWidget);
     expect(find.byType(ContractorAccountPage), findsOneWidget);
   });
+
+  testWidgets('bật / tắt lưới căn khung: báo đã bật, đã tắt', (tester) async {
+    final h = _Harness();
+    await h.open(tester);
+
+    await tester.tap(find.text('Lưới căn khung'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã bật lưới căn khung.'), findsOneWidget);
+
+    await tester.tap(find.text('Lưới căn khung'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã tắt lưới căn khung.'), findsOneWidget);
+  });
+
+  testWidgets('máy không lưu được cài đặt: báo lỗi, công tắc trở lại', (
+    tester,
+  ) async {
+    final h = _Harness(settings: _FailingSettings());
+    await h.open(tester);
+
+    await tester.tap(find.text('Lưu ảnh vào máy'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Không lưu được cài đặt lưu ảnh vào máy. Thử lại.'),
+      findsOneWidget,
+    );
+    final tile = find.ancestor(
+      of: find.text('Lưu ảnh vào máy'),
+      matching: find.byType(AccountSwitchTile),
+    );
+    expect(tester.widget<AccountSwitchTile>(tile).value, isFalse);
+  });
+
+  testWidgets('đăng xuất xong thì báo', (tester) async {
+    final h = _Harness();
+    await h.open(tester);
+
+    await tester.tap(find.text('Đăng xuất'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đăng xuất').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã đăng xuất.'), findsOneWidget);
+  });
+
+  testWidgets('xoá tài khoản lỗi thì báo, vẫn đăng nhập', (tester) async {
+    final h = _Harness();
+    await h.open(tester);
+    h.repo.nextError = const ApiException('Không xoá được tài khoản');
+
+    await tester.tap(find.text('Xoá tài khoản'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xoá tài khoản').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Không xoá được tài khoản'), findsOneWidget);
+    expect(h.session.status, SessionStatus.signedIn);
+  });
+}
+
+/// Kho cài đặt hỏng: ghi lưu ảnh vào máy thì lỗi.
+class _FailingSettings extends FakeContractorSettingsStore {
+  @override
+  Future<void> writeSaveToDevice(bool on) async =>
+      throw PlatformException(code: 'storage');
 }

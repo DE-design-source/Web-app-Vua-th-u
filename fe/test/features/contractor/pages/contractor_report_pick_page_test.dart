@@ -96,4 +96,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
   });
+
+  testWidgets('mở nhật ký mới nhất lỗi thì báo lỗi, không mở trang', (
+    tester,
+  ) async {
+    await open(tester);
+    repo.nextError = const ApiException('Mất kết nối');
+    await tester.tap(find.text('Nhà phố Hải Châu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mất kết nối'), findsOneWidget);
+    expect(pushed, isEmpty);
+  });
 }

@@ -93,7 +93,7 @@ class _ContractorProjectFormPageState extends State<ContractorProjectFormPage> {
   Future<void> _onPickProvince() async {
     final message = await _controller.loadDivisions();
     if (!mounted) return;
-    if (message.isNotEmpty) return showAppSnackBar(context, message);
+    if (message.isNotEmpty) return showAppError(context, message);
     final value = await showFormPickSheet(
       context,
       title: 'Tỉnh / Thành phố',
@@ -106,11 +106,11 @@ class _ContractorProjectFormPageState extends State<ContractorProjectFormPage> {
   Future<void> _onPickWard() async {
     final province = _controller.province;
     if (province.isEmpty) {
-      return showAppSnackBar(context, 'Chọn tỉnh / thành phố trước.');
+      return showAppError(context, 'Chọn tỉnh / thành phố trước.');
     }
     final message = await _controller.loadDivisions();
     if (!mounted) return;
-    if (message.isNotEmpty) return showAppSnackBar(context, message);
+    if (message.isNotEmpty) return showAppError(context, message);
     final value = await showFormPickSheet(
       context,
       title: 'Phường / Xã · $province',
@@ -132,30 +132,45 @@ class _ContractorProjectFormPageState extends State<ContractorProjectFormPage> {
         ),
       ),
     );
-    if (point != null) _controller.setPin(point);
+    if (point == null || !mounted) return;
+    _controller.setPin(point);
+    showAppSuccess(context, 'Đã ghim vị trí công trình.');
   }
 
   Future<void> _onAddPhotos() async {
     if (!_controller.canAddPhotos) {
-      return showAppSnackBar(context, 'Dự án tối đa $ntMaxProjectPhotos ảnh.');
+      return showAppError(context, 'Dự án tối đa $ntMaxProjectPhotos ảnh.');
     }
     final List<Uint8List> picked;
     try {
       picked = await widget.pickPhotos(_controller.room);
     } on Exception {
-      if (mounted) showAppSnackBar(context, 'Không mở được thư viện ảnh.');
+      if (mounted) showAppError(context, 'Không mở được thư viện ảnh.');
       return;
     }
     if (!mounted) return;
     final message = _controller.addPhotos(picked);
-    if (message.isNotEmpty) showAppSnackBar(context, message);
+    if (message.isNotEmpty) showAppError(context, message);
   }
 
   Future<void> _onSave() async {
     FocusScope.of(context).unfocus();
     final result = await _controller.save();
-    if (result == null || !mounted) return;
-    showAppSnackBar(context, result.message);
+    if (!mounted) return;
+    if (result == null) {
+      // Lỗi máy chủ hiện cả trên nút lưu; ô báo đỏ có thể khuất khỏi màn hình.
+      if (_controller.error.isNotEmpty) {
+        showAppError(context, _controller.error);
+      } else if (_controller.hasFieldErrors) {
+        showAppError(context, 'Kiểm tra lại các ô báo đỏ.');
+      }
+      return;
+    }
+    if (result.photosFailed) {
+      showAppError(context, result.message);
+    } else {
+      showAppSuccess(context, result.message);
+    }
     Navigator.pop(context, result.project);
   }
 

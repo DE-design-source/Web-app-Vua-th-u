@@ -35,7 +35,8 @@ class NtCaptureConfirm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final idle = !controller.uploading;
+    // Ảnh đã lưu, còn video: gửi tiếp vào đúng nhật ký đó, đổi dự án hay ghi chú lúc này sẽ không được nhận.
+    final idle = !controller.uploading && !controller.started;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

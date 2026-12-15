@@ -1,4 +1,5 @@
 import 'package:buildmap/shared/ui/app_dialog.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Hỏi lại khi thoát biểu mẫu còn thay đổi chưa lưu.
@@ -20,7 +21,9 @@ class AccountUnsavedGuard extends StatelessWidget {
       message: 'Thay đổi chưa lưu sẽ mất.',
       confirmLabel: 'Bỏ thay đổi',
     );
-    if (leave && context.mounted) Navigator.pop(context);
+    if (!leave || !context.mounted) return;
+    showAppSnackBar(context, 'Đã bỏ thay đổi chưa lưu.');
+    Navigator.pop(context);
   }
 
   @override

@@ -82,7 +82,7 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
     try {
       file = await pick();
     } on Exception {
-      if (mounted) showAppSnackBar(context, 'Không mở được thư viện ảnh.');
+      if (mounted) showAppError(context, 'Không mở được thư viện ảnh.');
       return;
     }
     if (file != null) widget.controller.setLogo(file);
@@ -104,9 +104,19 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
         (ModalRoute.of(context)?.isCurrent ?? false)) {
       Navigator.popUntil(context, (route) => route.isFirst);
     }
-    final logoError = widget.controller.logoError;
+    final controller = widget.controller;
+    if (mounted && !controller.signedIn) {
+      if (controller.error.isNotEmpty) {
+        showAppError(context, controller.error);
+      } else if (controller.fields.isNotEmpty) {
+        showAppError(context, 'Kiểm tra lại các ô báo đỏ.');
+      } else if (controller.sent.isNotEmpty) {
+        showAppSuccess(context, 'Đã gửi hồ sơ nhà thầu.');
+      }
+    }
+    final logoError = controller.logoError;
     if (logoError.isNotEmpty && root.mounted) {
-      showAppSnackBar(
+      showAppError(
         root,
         'Chưa tải được logo ($logoError). Thêm lại ở Cài đặt > Logo trên ảnh.',
       );

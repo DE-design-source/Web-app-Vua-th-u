@@ -114,7 +114,7 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
 
   Future<void> _open(NtUrlOpener open, Uri uri, String failure) async {
     final opened = await open(uri);
-    if (!opened && mounted) showAppSnackBar(context, failure);
+    if (!opened && mounted) showAppError(context, failure);
   }
 
   @override
@@ -123,8 +123,8 @@ class _ContractorExplorePageState extends State<ContractorExplorePage> {
     builder: (context, _) {
       final controller = _controller;
       return AppPage(
-        title: widget.initialMap ? 'Bản đồ' : 'Khám phá',
-        subtitle: widget.initialMap
+        title: controller.showMap ? 'Bản đồ' : 'Khám phá',
+        subtitle: controller.showMap
             ? 'Dự án của bạn trên bản đồ'
             : 'Hoạt động gần bạn',
         showLogo: true,

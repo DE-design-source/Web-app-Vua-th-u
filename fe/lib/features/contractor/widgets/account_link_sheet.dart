@@ -17,60 +17,67 @@ Future<void> showAccountLinkSheet(
   required NtClipboard copy,
 }) => showAppBottomSheet<void>(
   context,
-  builder: (sheet) {
-    Future<void> onCopy() async {
-      await copy(text);
-      if (!sheet.mounted) return;
-      showAppSnackBar(
-        sheet,
-        'Đã chép lời nhắn và link. Dán vào Zalo / Messenger gửi khách.',
-      );
-    }
-
-    Future<void> onZalo() async {
-      await copy(text);
-      final opened = await open(zaloUri());
-      if (!sheet.mounted) return;
-      showAppSnackBar(
-        sheet,
-        opened
-            ? 'Đã chép lời nhắn và link. Trong Zalo, chọn người nhận rồi dán.'
-            : 'Đã chép lời nhắn và link. Mở Zalo / Messenger rồi dán gửi khách.',
-      );
-    }
-
-    Future<void> onOpen() async {
-      final opened = await open(Uri.parse(url));
-      if (!opened && sheet.mounted) {
-        showAppSnackBar(sheet, 'Không mở được trình duyệt.');
-      }
-    }
-
-    return AccountLinkSheet(
-      title: title,
-      url: url,
-      onCopy: onCopy,
-      onZalo: onZalo,
-      onOpen: onOpen,
-    );
-  },
+  builder: (_) => AccountLinkSheet(
+    title: title,
+    url: url,
+    text: text,
+    open: open,
+    copy: copy,
+  ),
 );
 
-class AccountLinkSheet extends StatelessWidget {
+/// Câu báo hiện ngay trong bảng: SnackBar của trang nằm bên dưới, bị bảng che mất.
+class AccountLinkSheet extends StatefulWidget {
   const AccountLinkSheet({
     super.key,
     required this.title,
     required this.url,
-    required this.onCopy,
-    required this.onZalo,
-    required this.onOpen,
+    required this.text,
+    required this.open,
+    required this.copy,
   });
 
   final String title;
   final String url;
-  final VoidCallback onCopy;
-  final VoidCallback onZalo;
-  final VoidCallback onOpen;
+  final String text;
+  final NtUrlOpener open;
+  final NtClipboard copy;
+
+  @override
+  State<AccountLinkSheet> createState() => _AccountLinkSheetState();
+}
+
+class _AccountLinkSheetState extends State<AccountLinkSheet> {
+  String _message = '';
+  bool _failed = false;
+
+  void _show(String message, {bool failed = false}) {
+    if (!mounted) return;
+    setState(() {
+      _message = message;
+      _failed = failed;
+    });
+  }
+
+  Future<void> _onCopy() async {
+    await widget.copy(widget.text);
+    _show('Đã chép lời nhắn và link. Dán vào Zalo / Messenger gửi khách.');
+  }
+
+  Future<void> _onZalo() async {
+    await widget.copy(widget.text);
+    final opened = await widget.open(zaloUri());
+    _show(
+      opened
+          ? 'Đã chép lời nhắn và link. Trong Zalo, chọn người nhận rồi dán.'
+          : 'Đã chép lời nhắn và link. Mở Zalo / Messenger rồi dán gửi khách.',
+    );
+  }
+
+  Future<void> _onOpen() async {
+    final opened = await widget.open(Uri.parse(widget.url));
+    if (!opened) _show('Không mở được trình duyệt.', failed: true);
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -78,28 +85,33 @@ class AccountLinkSheet extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     spacing: AppSpace.s3,
     children: [
-      AppText(title, size: AppTextSize.large, bold: true),
+      AppText(widget.title, size: AppTextSize.large, bold: true),
       AppText(
-        url.replaceFirst(RegExp(r'^https?://'), ''),
+        widget.url.replaceFirst(RegExp(r'^https?://'), ''),
         size: AppTextSize.small,
         tone: AppTone.muted,
       ),
+      if (_message.isNotEmpty)
+        AppAlert(
+          _message,
+          tone: _failed ? AppStatusTone.bad : AppStatusTone.ok,
+        ),
       AppButton(
         label: 'Mở Zalo gửi khách',
         icon: AccountIcons.chat,
-        onPressed: onZalo,
+        onPressed: _onZalo,
       ),
       AppButton(
         label: 'Chép lời nhắn và link',
         icon: AccountIcons.copy,
         variant: AppButtonVariant.secondary,
-        onPressed: onCopy,
+        onPressed: _onCopy,
       ),
       AppButton(
         label: 'Xem trên trình duyệt',
         icon: AccountIcons.openExternal,
         variant: AppButtonVariant.ghost,
-        onPressed: onOpen,
+        onPressed: _onOpen,
       ),
     ],
   );

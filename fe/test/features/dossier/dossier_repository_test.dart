@@ -16,6 +16,7 @@ const _fields = DossierFields(
   contractorPhone: '0905000000',
   floors: 3,
   stage: 'Hoàn thiện',
+  kind: 'nha_pho',
 );
 
 void main() {
@@ -61,10 +62,42 @@ void main() {
       'contractor_phone': '0905000000',
       'floors': 3,
       'stage': 'Hoàn thiện',
+      'kind': 'nha_pho',
       'submit': false,
     });
     expect(server.calls.last, 'GET /houses/12');
   });
+
+  test('gửi duyệt: PUT kèm loại công trình, số tầng và submit true', () async {
+    final server = signedInServer();
+    Map<String, dynamic>? body;
+    server.routes['PUT /houses/12'] = (request) {
+      body = jsonDecode(request.body) as Map<String, dynamic>;
+      return (200, ok({'message': 'Đã gửi.', 'submitted': true}));
+    };
+    await ApiDossierRepository(server.client()).submit(12, _fields);
+    expect(body?['kind'], 'nha_pho');
+    expect(body?['floors'], 3);
+    expect(body?['submit'], isTrue);
+  });
+
+  test(
+    'chi tiết: đọc loại công trình; máy chủ cũ không gửi thì rỗng',
+    () async {
+      final server = signedInServer()
+        ..on('GET /houses/12', detailJson(kind: 'biet_thu', floors: 4));
+      final repo = ApiDossierRepository(server.client());
+      final detail = await repo.detail(12);
+      expect(detail.fields.kind, 'biet_thu');
+      expect(detail.fields.floors, 4);
+      expect(detail.fields.toJson()['kind'], 'biet_thu');
+
+      final old = detailJson();
+      (old['house']! as Map<String, Object?>).remove('kind');
+      server.on('GET /houses/12', old);
+      expect((await repo.detail(12)).fields.kind, '');
+    },
+  );
 
   test('gửi duyệt chưa đủ điều kiện: báo đúng câu của máy chủ', () async {
     final server = signedInServer()

@@ -9,14 +9,17 @@ class DossierFields {
     required this.contractorPhone,
     required this.floors,
     required this.stage,
+    this.kind = '',
   });
 
+  /// Máy chủ cũ chưa gửi `kind`: coi như chưa chọn.
   factory DossierFields.fromJson(Json json) => DossierFields(
     address: json.str('address'),
     contractorName: json.str('contractor_name'),
     contractorPhone: json.str('contractor_phone'),
     floors: json.intOrNull('floors'),
     stage: json.str('stage'),
+    kind: json['kind'] is String ? json.str('kind') : '',
   );
 
   final String address;
@@ -25,12 +28,22 @@ class DossierFields {
   final int? floors;
   final String stage;
 
+  /// Loại công trình (khoá như "nha_pho"); rỗng là chưa chọn.
+  final String kind;
+
+  /// Ô còn thiếu để gửi duyệt (khoá ô → lỗi); rỗng là đủ. Lưu nháp không cần.
+  Map<String, String> get submitGaps => {
+    if (kind.isEmpty) 'kind': 'Chọn loại công trình',
+    if ((floors ?? 0) <= 0) 'floors': 'Nhập số tầng',
+  };
+
   Map<String, Object?> toJson() => {
     'address': address,
     'contractor_name': contractorName,
     'contractor_phone': contractorPhone,
     'floors': floors,
     'stage': stage,
+    'kind': kind,
   };
 
   @override
@@ -40,12 +53,28 @@ class DossierFields {
       other.contractorName == contractorName &&
       other.contractorPhone == contractorPhone &&
       other.floors == floors &&
-      other.stage == stage;
+      other.stage == stage &&
+      other.kind == kind;
 
   @override
-  int get hashCode =>
-      Object.hash(address, contractorName, contractorPhone, floors, stage);
+  int get hashCode => Object.hash(
+    address,
+    contractorName,
+    contractorPhone,
+    floors,
+    stage,
+    kind,
+  );
 }
+
+/// Câu báo khi chặn gửi duyệt vì thiếu ô trong [DossierFields.submitGaps].
+String submitGapMessage(Map<String, String> gaps) =>
+    switch ((gaps.containsKey('kind'), gaps.containsKey('floors'))) {
+      (true, true) => 'Chọn loại công trình và số tầng trước khi gửi duyệt.',
+      (true, false) => 'Chọn loại công trình trước khi gửi duyệt.',
+      (false, true) => 'Nhập số tầng trước khi gửi duyệt.',
+      (false, false) => '',
+    };
 
 class DossierPhotoModel {
   const DossierPhotoModel({
@@ -166,6 +195,7 @@ class DossierDetailModel {
     required this.estimatedAmount,
     required this.editable,
     this.aiFields = const {},
+    this.editUntil,
   });
 
   factory DossierDetailModel.fromJson(Json json) {
@@ -183,6 +213,7 @@ class DossierDetailModel {
       estimatedAmount: json.integer('pay'),
       editable: json.flag('editable'),
       aiFields: {for (final f in json.strings('ai_fields')) fieldFromApi(f)},
+      editUntil: json.timeOrNull('edit_until'),
     );
   }
 
@@ -200,4 +231,8 @@ class DossierDetailModel {
 
   /// Ô còn giữ nguyên giá trị AI đọc trên ảnh (khoá trong app: "address", "contractorName"...).
   final Set<String> aiFields;
+
+  /// Hồ sơ đã gửi: CTV còn thêm / xoá ảnh, video tới lúc này (UTC); null là
+  /// không có hoặc đã hết hạn (máy chủ cũ không gửi trường này).
+  final DateTime? editUntil;
 }

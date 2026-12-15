@@ -134,6 +134,7 @@ void main() {
     expect(find.text('Cần tên dự án.'), findsOneWidget);
     expect(find.text('Cần tỉnh / thành phố.'), findsOneWidget);
     expect(find.text('Cần phường / xã.'), findsOneWidget);
+    expect(find.text('Kiểm tra lại các ô báo đỏ.'), findsOneWidget);
     expect(repo.calls, ['divisions']);
   });
 
@@ -193,8 +194,32 @@ void main() {
     repo.nextError = const ApiException('Tên dự án đã có.');
     await tester.tap(find.text('Tạo dự án'));
     await tester.pumpAndSettle();
-    expect(find.text('Tên dự án đã có.'), findsOneWidget);
+    // Dưới nút và trong câu báo nổi.
+    expect(find.text('Tên dự án đã có.'), findsNWidgets(2));
+    expect(find.text('Kiểm tra lại các ô báo đỏ.'), findsNothing);
     expect(result.popped, isFalse);
+  });
+
+  testWidgets('lưu được dự án mà ảnh tải lỗi: báo lỗi ảnh, vẫn trả dự án', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository()
+      ..onCall = (name) {
+        if (name.startsWith('addProjectPhotos')) {
+          throw const ApiException('Mất mạng.');
+        }
+      };
+    final result = await _open(tester, repo);
+    await tester.enterText(_field('Tên dự án *'), 'Nhà anh Hưng');
+    await _pickAddress(tester);
+    await _tap(tester, 'Tải ảnh lên');
+    await tester.tap(find.text('Tạo dự án'));
+    await tester.pumpAndSettle();
+    expect(result.value?.id, 5);
+    expect(
+      find.textContaining('Đã lưu dự án nhưng chưa tải được ảnh: Mất mạng.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('thoát khi chưa lưu thì hỏi lại', (tester) async {
@@ -263,5 +288,6 @@ void main() {
     await tester.tap(find.text('Dùng vị trí này'));
     await tester.pumpAndSettle();
     expect(find.text('Đã ghim · sửa'), findsOneWidget);
+    expect(find.text('Đã ghim vị trí công trình.'), findsOneWidget);
   });
 }

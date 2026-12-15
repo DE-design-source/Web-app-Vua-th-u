@@ -195,6 +195,50 @@ void main() {
     h.camera.dispose();
   });
 
+  test(
+    'đang quay mà rời app: mở lại thì báo video đã bị bỏ, một lần',
+    () async {
+      final h = _Harness();
+      await h.openReady();
+      h.controllers.single.recordingStarted.complete();
+      await h.camera.startRecording();
+
+      await h.camera.close();
+      await h.openReady();
+      expect(h.errors.single, contains('Video đang quay đã bị bỏ'));
+
+      await h.camera.close();
+      await h.openReady();
+      expect(h.errors, hasLength(1));
+      h.camera.dispose();
+    },
+  );
+
+  test('bấm quay hai lần liền: chỉ gọi máy ảnh một lần', () async {
+    final h = _Harness();
+    await h.openReady();
+    final first = h.camera.startRecording();
+    final second = h.camera.startRecording();
+    h.controllers.single.recordingStarted.complete();
+    await Future.wait([first, second]);
+
+    expect(h.controllers.single.startCalls, 1);
+    expect(h.camera.recording, isTrue);
+    expect(h.camera.busy, isFalse);
+    h.camera.dispose();
+  });
+
+  test('bắt đầu quay lỗi không phải CameraException (web): vẫn báo', () async {
+    final h = _Harness();
+    await h.openReady();
+    final starting = h.camera.startRecording();
+    h.controllers.single.recordingStarted.completeError(StateError('DOM'));
+    await starting;
+
+    expect(h.errors, ['Chưa quay được video, thử lại nhé.']);
+    expect(h.camera.busy, isFalse);
+  });
+
   test('bị từ chối quyền thì báo kiểm tra quyền trong Cài đặt', () async {
     final h = _Harness();
     await h.openFailing('CameraAccessDenied');

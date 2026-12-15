@@ -97,6 +97,7 @@ void main() {
     await tester.tap(find.text('Bỏ thay đổi'));
     await tester.pumpAndSettle();
     expect(find.text('Mở'), findsOneWidget);
+    expect(find.text('Đã bỏ thay đổi chưa lưu.'), findsOneWidget);
   });
 
   testWidgets('tải lỗi có nút thử lại', (tester) async {

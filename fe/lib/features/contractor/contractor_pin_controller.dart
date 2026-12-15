@@ -30,6 +30,9 @@ class ContractorPinController extends ChangeNotifier {
   LatLng center;
   String address = '';
   bool locating = false;
+
+  /// Câu lỗi mạng của lần tìm gần nhất; rỗng khi tìm được hoặc thật sự không có địa chỉ.
+  String searchError = '';
   Timer? _timer;
   int _seq = 0;
   int _searchSeq = 0;
@@ -52,12 +55,14 @@ class ContractorPinController extends ChangeNotifier {
     if (q.isEmpty) return (point: null, stale: false);
     final seq = ++_searchSeq;
     NtPlace? place;
+    var problem = '';
     try {
       place = await _repo.searchPlace(q);
-    } on ApiException {
-      place = null;
+    } on ApiException catch (e) {
+      problem = e.message;
     }
     if (seq != _searchSeq || _disposed) return (point: null, stale: true);
+    searchError = problem;
     if (place == null) return (point: null, stale: false);
     center = LatLng(place.lat, place.lng);
     hasPicked = true;

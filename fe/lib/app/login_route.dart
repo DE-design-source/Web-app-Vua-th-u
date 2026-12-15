@@ -3,6 +3,7 @@ import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/login_link_model.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
+import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Trang `/login`: vào phiên xong thì đóng chính nó và các trang đăng ký mở từ đây,
@@ -55,6 +56,7 @@ class _LoginRouteState extends State<LoginRoute> {
     if (_closed || route == null || !mounted) return;
     if (widget.deps.session.status != SessionStatus.signedIn) return;
     _closed = true;
+    showAppSuccess(context, 'Đăng nhập thành công.');
     final navigator = Navigator.of(context);
     if (widget.link != null) {
       navigator.popUntil((r) => r.isFirst);

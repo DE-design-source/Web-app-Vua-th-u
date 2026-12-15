@@ -125,7 +125,8 @@ class _DossierListPageState extends State<DossierListPage> {
                     boxed: true,
                     title: 'Nộp hồ sơ đầu tiên',
                     message:
-                        'Chụp công trình đang xây (ít nhất 5 ảnh) rồi tải lên.',
+                        'Chụp công trình đang xây (ít nhất '
+                        '${widget.config.minPhotos} ảnh) rồi tải lên.',
                     icon: AppIcons.camera,
                     actionLabel: widget.onCapture == null
                         ? null

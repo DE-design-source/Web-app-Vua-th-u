@@ -193,6 +193,7 @@ void main() {
     tester,
   ) async {
     final server = signedInServer()
+      ..on('GET /houses/12', detailJson(kind: 'nha_pho', floors: 3))
       ..on('PUT /houses/12', {
         'message': 'Chưa gửi được: thiếu SĐT nhà thầu.',
         'submitted': false,
@@ -202,7 +203,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gửi duyệt'));
     await tester.pumpAndSettle();
-    expect(find.text('Chưa gửi được: thiếu SĐT nhà thầu.'), findsOneWidget);
+    expect(find.text('Chưa gửi được: thiếu SĐT nhà thầu.'), findsNWidgets(2));
     expect(server.calls, contains('PUT /houses/12'));
     final field = find.widgetWithText(TextField, '12 Lê Lợi, Đà Nẵng');
     await tester.ensureVisible(field);

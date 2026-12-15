@@ -25,6 +25,14 @@ class _FakeGeolocator extends GeolocatorPlatform {
   int lastKnownCalls = 0;
   int currentCalls = 0;
   int settingsCalls = 0;
+  int locationSettingsCalls = 0;
+  bool enabled = true;
+
+  @override
+  Future<bool> openLocationSettings() async {
+    locationSettingsCalls++;
+    return true;
+  }
 
   @override
   Future<bool> openAppSettings() async {
@@ -33,7 +41,7 @@ class _FakeGeolocator extends GeolocatorPlatform {
   }
 
   @override
-  Future<bool> isLocationServiceEnabled() async => true;
+  Future<bool> isLocationServiceEnabled() async => enabled;
 
   @override
   Future<LocationPermission> checkPermission() async =>
@@ -63,6 +71,14 @@ void main() {
 
   setUp(() => original = GeolocatorPlatform.instance);
   tearDown(() => GeolocatorPlatform.instance = original);
+
+  test('GPS của máy tắt: mở cài đặt định vị, không mở quyền app', () async {
+    final fake = _FakeGeolocator()..enabled = false;
+    GeolocatorPlatform.instance = fake;
+    await const DeviceLocationService(isWeb: false).openSettings();
+    expect(fake.locationSettingsCalls, 1);
+    expect(fake.settingsCalls, 0);
+  });
 
   test('vị trí gần nhất ném UnsupportedError thì vẫn lấy vị trí mới', () async {
     final fake = _FakeGeolocator(

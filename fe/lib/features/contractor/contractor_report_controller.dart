@@ -1,5 +1,6 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
+import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_account_controller.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_links.dart';
@@ -24,12 +25,14 @@ class ContractorReportController extends ChangeNotifier {
     required this.logId,
     required this._open,
     required this._copy,
+    this._clock = DateTime.now,
   });
 
   final ContractorRepository _repo;
   final ContractorSettingsStore _settings;
   final NtUrlOpener _open;
   final NtClipboard _copy;
+  final DateTime Function() _clock;
   final int projectId;
   final int logId;
   bool _disposed = false;
@@ -41,6 +44,9 @@ class ContractorReportController extends ChangeNotifier {
   String error = '';
   bool isSending = false;
   bool sent = false;
+
+  /// Lần gửi gần nhất có mở được Zalo không.
+  bool openedZalo = false;
 
   String get url {
     final l = link;
@@ -62,6 +68,17 @@ class ContractorReportController extends ChangeNotifier {
     isLoading = false;
     _notify();
   }
+
+  /// Nhật ký chụp hôm nay (giờ Việt Nam); nhật ký cũ thì lời nhắn ghi ngày chụp.
+  bool get isToday => switch (report) {
+    final r? => formatDate(r.takenAt) == formatDate(_clock()),
+    null => true,
+  };
+
+  String get dayLabel => switch (report) {
+    final r? when !isToday => 'ngày ${formatDate(r.takenAt)}',
+    _ => 'hôm nay',
+  };
 
   /// Hạng mục có trong mô tả nhật ký.
   List<String> get categories {
@@ -96,7 +113,7 @@ class ContractorReportController extends ChangeNotifier {
     ].join(', ');
     final name = ownerName.trim();
     final hi = name.isEmpty ? 'Chào anh chị' : 'Chào $name';
-    return '$hi, hôm nay đội thi công đã '
+    return '$hi, $dayLabel đội thi công đã '
         '${what.isNotEmpty ? what : 'cập nhật tiến độ công trình ${r.project}'}, '
         'anh chị xem qua ảnh báo cáo công trình ạ, em cám ơn anh chị ạ.';
   }
@@ -123,9 +140,14 @@ class ContractorReportController extends ChangeNotifier {
       if (p != null) {
         owner = OwnerContact(name: ownerName.trim(), phone: p);
         await _settings.writeOwner(projectId, owner);
+      } else if (owner.phone.isNotEmpty) {
+        // Người dùng xoá SĐT đã lưu: quên số cũ, lần sau không tự điền lại.
+        owner = OwnerContact(name: ownerName.trim(), phone: '');
+        await _settings.writeOwner(projectId, owner);
       }
       await _copy('${message.trim()}\n$url');
       final opened = await _open(zaloUri(p ?? ''));
+      openedZalo = opened;
       sent = sent || opened;
       final text = switch ((opened, p)) {
         (true, null) => 'Đã chép lời nhắn và link. Trong Zalo, chọn chủ nhà rồi dán vào ô nhập tin.',

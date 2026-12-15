@@ -61,6 +61,7 @@ void main() {
     await tester.tap(find.text('Bắt đầu dùng'));
     await tester.pumpAndSettle();
     expect(find.text('Nhập họ tên.'), findsOneWidget);
+    expect(find.text('Kiểm tra lại các ô báo đỏ.'), findsOneWidget);
     expect(repo.calls, isEmpty);
 
     await tester.enterText(find.byType(TextField).first, 'Trần B');

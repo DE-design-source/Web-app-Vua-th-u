@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/session/api_mapping.dart';
 
@@ -25,6 +26,15 @@ class ShotModel {
   /// dHash của ảnh chụp trong app để chặn chụp lặp; null với ảnh chọn từ máy hoặc khi không tính được.
   final Uint8List? fingerprint;
 
+  ShotModel _withAddress(String value) => ShotModel(
+    name: name,
+    bytes: bytes,
+    takenAt: takenAt,
+    position: position,
+    address: value,
+    fingerprint: fingerprint,
+  );
+
   /// Một phần tử của trường `meta` khi tải ảnh: {t, lat, lng, addr}, t là giờ Việt Nam.
   Map<String, Object?> metaJson() {
     final p = position;
@@ -35,4 +45,35 @@ class ShotModel {
       if (address.isNotEmpty) 'addr': address,
     };
   }
+}
+
+/// Điền địa chỉ cho ảnh đã có toạ độ mà chưa có địa chỉ: ảnh chụp gần [here] dùng địa chỉ
+/// của [here], chụp nơi khác thì hỏi [addressOf] theo toạ độ của ảnh.
+Future<List<ShotModel>> fillShotAddresses(
+  List<ShotModel> shots,
+  CapturePlace here,
+  Future<String> Function(DevicePosition position) addressOf,
+) async {
+  final known = <(DevicePosition, String)>[
+    if (here.position case final p?) (p, here.address),
+  ];
+  final filled = <ShotModel>[];
+  for (final shot in shots) {
+    final p = shot.position;
+    if (p == null || shot.address.isNotEmpty) {
+      filled.add(shot);
+      continue;
+    }
+    var at = known.indexWhere(
+      (k) =>
+          CaptureLocation.metersBetween(k.$1, p) <= CaptureLocation.movedMeters,
+    );
+    if (at < 0) {
+      known.add((p, await addressOf(p)));
+      at = known.length - 1;
+    }
+    final address = known[at].$2;
+    filled.add(address.isEmpty ? shot : shot._withAddress(address));
+  }
+  return filled;
 }

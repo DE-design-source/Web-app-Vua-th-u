@@ -24,10 +24,14 @@ class GuestSettingsSections extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onNeedAccount,
+    required this.onCameraGrid,
+    required this.onSaveToDevice,
   });
 
   final GuestSettingsController controller;
   final VoidCallback onNeedAccount;
+  final ValueChanged<bool> onCameraGrid;
+  final ValueChanged<bool> onSaveToDevice;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -66,7 +70,7 @@ class GuestSettingsSections extends StatelessWidget {
               leading: _Icons.grid,
               title: 'Lưới căn khung',
               value: controller.cameraGrid,
-              onChanged: controller.setCameraGrid,
+              onChanged: onCameraGrid,
             ),
             if (controller.canSaveToDevice) ...[
               const Divider(height: 1),
@@ -74,7 +78,7 @@ class GuestSettingsSections extends StatelessWidget {
                 leading: Icons.file_download_outlined,
                 title: 'Lưu ảnh vào máy',
                 value: controller.saveToDevice,
-                onChanged: controller.setSaveToDevice,
+                onChanged: onSaveToDevice,
               ),
             ],
           ],

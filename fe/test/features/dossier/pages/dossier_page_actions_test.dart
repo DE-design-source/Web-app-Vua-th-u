@@ -77,6 +77,35 @@ void main() {
     await tester.tap(find.text('Xoá video'));
     await tester.pumpAndSettle();
     expect(repository.calls, contains('deleteVideo 5'));
+    expect(find.text('Đã xoá video 1.'), findsOneWidget);
+  });
+
+  testWidgets('lưu nháp lỗi thì báo câu lỗi của máy chủ', (tester) async {
+    final repository = await openDossierPage(tester);
+    repository.nextError = const ApiException('Hồ sơ đã khoá.');
+
+    await tester.tap(find.text('Lưu nháp'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã lưu nháp.'), findsNothing);
+    // Dưới nút và trong câu báo nổi.
+    expect(find.text('Hồ sơ đã khoá.'), findsNWidgets(2));
+  });
+
+  testWidgets('xoá video lỗi thì báo câu lỗi', (tester) async {
+    final repository = FakeDossierRepository()..detailData = _withVideo;
+    await openDossierPage(tester, repository: repository);
+    repository.nextError = const ApiException.network();
+
+    final delete = find.byTooltip('Xoá video 1');
+    await tester.ensureVisible(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xoá video'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã xoá video 1.'), findsNothing);
+    expect(find.text(const ApiException.network().message), findsWidgets);
   });
 
   testWidgets('chụp thêm bằng camera mở màn chụp của hồ sơ', (tester) async {

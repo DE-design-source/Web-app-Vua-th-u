@@ -306,6 +306,44 @@ void main() {
       expect(c.saveError, '');
     });
 
+    test('chụp xong lưu ngay vào máy, tải lên không lưu lại lần nữa', () async {
+      final gallery = FakeGallerySaver();
+      final c = _controller(
+        FakeContractorRepository(),
+        projectId: 5,
+        settings: on,
+        gallery: gallery,
+      );
+      await c.load();
+      c.addShot('a.png', _bytes, _at);
+      expect(await c.saveShots(), '');
+      expect(gallery.saved.map((s) => s.bytes), [_bytes]);
+      c.addShot('b.png', second, _at);
+      expect(await c.saveShots(), '');
+      expect(await c.upload(''), isNotNull);
+      expect(gallery.saved.map((s) => s.bytes), [_bytes, second]);
+    });
+
+    test('lưu lúc chụp lỗi: báo lý do, lúc tải lên thử lại', () async {
+      final gallery = FakeGallerySaver()
+        ..error = const GallerySaveException('máy hết dung lượng.');
+      final c = _controller(
+        FakeContractorRepository(),
+        projectId: 5,
+        settings: on,
+        gallery: gallery,
+      );
+      await c.load();
+      c.addShot('a.png', _bytes, _at);
+      expect(
+        await c.saveShots(),
+        'Chưa lưu được ảnh vào máy: máy hết dung lượng.',
+      );
+      gallery.error = null;
+      expect(await c.upload(''), isNotNull);
+      expect(gallery.saved.map((s) => s.bytes), [_bytes]);
+    });
+
     test('tắt thì không lưu ảnh vào máy', () async {
       final gallery = FakeGallerySaver();
       final c = await ready(

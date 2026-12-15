@@ -16,8 +16,9 @@ const _fields = DossierFields(
   address: 'a',
   contractorName: '',
   contractorPhone: '',
-  floors: null,
+  floors: 3,
   stage: '',
+  kind: 'nha_pho',
 );
 
 CaptureController _capture(
@@ -86,6 +87,58 @@ void main() {
       expect(controller.error, 'Chưa gửi được: thiếu tên nhà thầu.');
       expect(controller.detail?.editable, isTrue);
       expect(controller.busy, isEmpty);
+    });
+
+    test('thiếu loại công trình và số tầng: chặn, không gọi máy chủ', () async {
+      final repository = FakeDossierRepository();
+      final controller = DossierDetailController(repository, 12);
+      await controller.load();
+      const missing = DossierFields(
+        address: 'a',
+        contractorName: '',
+        contractorPhone: '',
+        floors: 0,
+        stage: '',
+      );
+      expect(await controller.submit(missing), isFalse);
+      expect(repository.calls, isNot(contains('submit')));
+      expect(
+        controller.error,
+        'Chọn loại công trình và số tầng trước khi gửi duyệt.',
+      );
+      expect(controller.fieldErrors.keys, {'kind', 'floors'});
+
+      expect(await controller.save(missing), isTrue);
+      expect(repository.calls, contains('save'));
+      expect(controller.error, isEmpty);
+    });
+
+    test('chỉ thiếu một ô: câu báo nêu đúng ô đó', () {
+      const base = DossierFields(
+        address: '',
+        contractorName: '',
+        contractorPhone: '',
+        floors: 2,
+        stage: '',
+      );
+      expect(
+        submitGapMessage(base.submitGaps),
+        'Chọn loại công trình trước khi gửi duyệt.',
+      );
+      const noFloors = DossierFields(
+        address: '',
+        contractorName: '',
+        contractorPhone: '',
+        floors: null,
+        stage: '',
+        kind: 'khac',
+      );
+      expect(noFloors.submitGaps.keys, ['floors']);
+      expect(
+        submitGapMessage(noFloors.submitGaps),
+        'Nhập số tầng trước khi gửi duyệt.',
+      );
+      expect(_fields.submitGaps, isEmpty);
     });
   });
 

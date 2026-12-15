@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/photo_similarity.dart';
-import 'package:buildmap/features/dossier/shot_model.dart';
+
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/features/dossier/widgets/capture_layout.dart';
+import 'package:buildmap/features/dossier/widgets/capture_rejects_dialog.dart';
 import 'package:buildmap/features/dossier/widgets/capture_stamp.dart';
+import 'package:buildmap/features/dossier/widgets/capture_top_bar.dart';
 import 'package:buildmap/features/dossier/widgets/capture_web_rules.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
@@ -63,6 +65,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     listCameras: widget.listCameras,
     maxVideo: captureVideoLimit(CaptureController.maxVideoBytes),
   );
+  bool _shooting = false;
   late final Listenable _changes = Listenable.merge([
     widget.controller,
     _camera,
@@ -96,13 +99,14 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (shouldCloseCamera(state)) {
       unawaited(_camera.close());
-    } else if (state == AppLifecycleState.resumed && !_camera.ready) {
-      unawaited(_camera.open());
+    } else if (state == AppLifecycleState.resumed) {
+      if (!_camera.ready) unawaited(_camera.open());
+      unawaited(widget.controller.onResumed());
     }
   }
 
   void _showError(String message) {
-    if (mounted && message.isNotEmpty) showAppSnackBar(context, message);
+    if (mounted && message.isNotEmpty) showAppError(context, message);
   }
 
   Future<void> _onPick() async {
@@ -110,14 +114,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     final room = controller.maxPhotos - controller.shots.length;
     if (room <= 0) return;
     try {
-      final files = await _picker.pickMultiImage(
-        limit: room > 1 ? room : null,
-        requestFullMetadata: true,
-      );
-      final shots = [
-        for (final f in files.take(room))
-          ShotModel(name: f.name, bytes: await f.readAsBytes()),
-      ];
+      final shots = await pickCaptureShots(_picker, room);
       if (mounted) controller.addPicked(shots);
     } on Exception {
       _showError('Không mở được ảnh. Kiểm tra quyền truy cập.');
@@ -131,28 +128,38 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           : _camera.startRecording());
       return;
     }
-    final shot = await _camera.takePicture();
+    if (_shooting) return;
+    _shooting = true;
+    final controller = widget.controller;
+    await controller.ensureFresh();
+    final at = controller.place;
+    final shot = mounted && at.position != null
+        ? await _camera.takePicture()
+        : null;
+    _shooting = false;
+    if (at.position == null) _showError(CaptureTopBar.noGpsMessage);
     if (shot == null || !mounted) return;
     final (file, takenAt) = shot;
     try {
       final source = await file.readAsBytes();
       final fingerprint = await photoFingerprintOf(source);
       if (!mounted) return;
-      final similar = widget.controller.similarProblem(fingerprint);
+      final similar = controller.similarProblem(fingerprint);
       if (similar.isNotEmpty) {
         _showError(similar);
         return;
       }
       final bytes = await stampAppPhoto(
         source,
-        lines: captureStampLines(widget.controller, takenAt),
+        lines: captureStampLines(controller, takenAt, at: at),
         code: newAppStampCode(),
       );
-      final problem = widget.controller.addShot(
+      final problem = controller.addShot(
         'camera_${takenAt.millisecondsSinceEpoch}.jpg',
         bytes,
         takenAt,
         fingerprint: fingerprint,
+        at: at,
       );
       _showError(problem);
       if (problem.isEmpty) {
@@ -180,17 +187,16 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     }
     final ok = await controller.upload();
     if (!ok || !mounted) return;
-    final messages = widget.controller.messages;
-    if (messages.isNotEmpty) showAppSnackBar(context, messages.join('\n'));
-    Navigator.pop(context, widget.controller.dossierId);
+    showAppSuccess(context, 'Đã tải lên hồ sơ.');
+    await showCaptureRejects(context, controller.messages);
+    if (mounted) Navigator.pop(context, controller.dossierId);
   }
 
   Future<void> _onLeave([AppShellExit? exit]) async {
     final controller = widget.controller;
     if (controller.uploading) return;
     final pending = [
-      if (controller.shots.isNotEmpty) '${controller.shots.length} ảnh',
-      if (controller.videos.isNotEmpty) '${controller.videos.length} video',
+      if (controller.hasMedia) controller.mediaLabel,
       if (_camera.recording) 'video đang quay',
     ];
     final leave =
@@ -201,7 +207,11 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           message: 'Ảnh, video chưa tải lên sẽ mất.',
           confirmLabel: 'Bỏ và thoát',
         );
-    if (leave && mounted) Navigator.pop(context, exit ?? controller.dossierId);
+    if (leave && controller.hasMedia) await controller.discardPending();
+    if (!leave || !mounted) return;
+    // Tải dở rồi thoát: lý do ảnh bị loại ở các lô đã gửi vẫn phải được xem.
+    await showCaptureRejects(context, controller.messages);
+    if (mounted) Navigator.pop(context, exit ?? controller.dossierId);
   }
 
   @override
@@ -220,7 +230,9 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           camera: _camera,
           onPick: pick,
           // Gọi open() ngay trong lần bấm để Safari coi là người dùng yêu cầu.
-          onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
+          onRetry: widget.isWeb || _camera.canRetry
+              ? () => unawaited(_camera.open())
+              : null,
           onClose: () => unawaited(_onLeave()),
           navBar: widget.navBar,
           onTab: (i) => unawaited(_onLeave(AppShellExit(i))),

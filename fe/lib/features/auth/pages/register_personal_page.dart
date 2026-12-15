@@ -40,8 +40,21 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
   Future<void> _onSubmit({bool later = false}) async {
     FocusScope.of(context).unfocus();
     final ok = await widget.controller.submit(name: _name.text, later: later);
+    if (!mounted) return;
+    final controller = widget.controller;
+    if (!ok) {
+      if (controller.error.isNotEmpty) {
+        showAppError(context, controller.error);
+      } else if (controller.fields.isNotEmpty) {
+        showAppError(context, 'Kiểm tra lại các ô báo đỏ.');
+      } else if (controller.notice.isNotEmpty) {
+        showAppSuccess(context, controller.notice);
+      }
+      return;
+    }
     // Mở từ /login thì trang đăng nhập đã tự đóng cả trang này khi vào phiên.
-    if (ok && mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      showAppSuccess(context, 'Đã tạo tài khoản.');
       Navigator.popUntil(context, (route) => route.isFirst);
     }
   }

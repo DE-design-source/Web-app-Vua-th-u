@@ -17,6 +17,10 @@ DateTime toVietnam(DateTime value) =>
 String formatDate(DateTime value) =>
     DateFormat('dd/MM/yyyy').format(toVietnam(value));
 
+/// Giờ:phút giờ Việt Nam, vd "14:05".
+String formatClock(DateTime value) =>
+    DateFormat('HH:mm').format(toVietnam(value));
+
 String formatDateTime(DateTime value) =>
     DateFormat('HH:mm dd/MM/yyyy').format(toVietnam(value));
 

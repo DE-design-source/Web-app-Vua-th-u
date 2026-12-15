@@ -5,6 +5,7 @@ import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_map_controls.dart';
 import 'package:buildmap/shared/ui/app_map_pin.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,35 @@ class _ProjectMapState extends State<ProjectMap> {
   static const LatLng _fallback = LatLng(10.78, 106.70);
 
   final MapController _map = MapController();
+  bool _ready = false;
+
+  List<LatLng> get _points => _pointsOf(widget.projects);
+
+  static List<LatLng> _pointsOf(List<NtProject> projects) => [
+    for (final p in projects) LatLng(p.lat ?? 0, p.lng ?? 0),
+  ];
+
+  /// Vừa khung mọi ghim (tên dự án nằm phía trên ghim); một ghim thì xem gần.
+  static CameraFit _fit(List<LatLng> points) => CameraFit.coordinates(
+    coordinates: points,
+    maxZoom: 13,
+    padding: const EdgeInsets.fromLTRB(
+      AppSize.thumb,
+      AppSize.thumb,
+      AppSize.thumb,
+      AppSize.header,
+    ),
+  );
+
+  /// Có thêm, bớt, đổi điểm thì xem lại đủ các ghim; tải lại như cũ thì giữ chỗ đang xem.
+  @override
+  void didUpdateWidget(ProjectMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final points = _points;
+    if (!_ready || points.isEmpty) return;
+    if (listEquals(points, _pointsOf(oldWidget.projects))) return;
+    _map.fitCamera(_fit(points));
+  }
 
   @override
   void dispose() {
@@ -43,14 +73,16 @@ class _ProjectMapState extends State<ProjectMap> {
   @override
   Widget build(BuildContext context) {
     final projects = widget.projects;
-    final points = [for (final p in projects) LatLng(p.lat ?? 0, p.lng ?? 0)];
+    final points = _points;
     return Stack(
       children: [
         FlutterMap(
           mapController: _map,
           options: MapOptions(
-            initialCenter: points.isNotEmpty ? points.first : _fallback,
-            initialZoom: points.isNotEmpty ? 13 : 11,
+            initialCenter: _fallback,
+            initialZoom: 11,
+            initialCameraFit: points.isEmpty ? null : _fit(points),
+            onMapReady: () => _ready = true,
             minZoom: 4,
             maxZoom: 18,
             interactionOptions: const InteractionOptions(

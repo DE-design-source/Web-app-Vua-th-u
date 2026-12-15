@@ -5,6 +5,7 @@ import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 /// Kết quả một thao tác: thành công hay không, kèm câu báo để hiện.
 typedef NtOutcome = ({bool ok, String message});
@@ -24,7 +25,7 @@ class ContractorAccountController extends ChangeNotifier {
   bool isDeleting = false;
   bool isSharing = false;
   bool cameraGrid = false;
-  bool saveToDevice = false;
+  bool saveToDevice = true;
 
   NtProfile? get profile => home?.profile;
 
@@ -99,21 +100,38 @@ class ContractorAccountController extends ChangeNotifier {
 
   /// Lời giới thiệu kèm link, để dán vào Zalo / Messenger.
   String portfolioText(String url) {
-    final company = displayCompanyName(profile?.company);
+    final company = displayCompanyName(home?.displayName);
     return 'Hồ sơ năng lực ${company.isNotEmpty ? company : 'của chúng tôi'}: '
         'các công trình đã và đang thi công, ảnh thực tế có giờ chụp + GPS.\n$url';
   }
 
-  Future<void> setCameraGrid(bool on) async {
+  /// false khi máy không lưu được: công tắc trở lại như cũ.
+  Future<bool> setCameraGrid(bool on) async {
     cameraGrid = on;
     _notify();
-    await _settings.writeCameraGrid(on);
+    final ok = await _write(() => _settings.writeCameraGrid(on));
+    if (!ok) cameraGrid = !on;
+    _notify();
+    return ok;
   }
 
-  Future<void> setSaveToDevice(bool on) async {
+  /// false khi máy không lưu được: công tắc trở lại như cũ.
+  Future<bool> setSaveToDevice(bool on) async {
     saveToDevice = on;
     _notify();
-    await _settings.writeSaveToDevice(on);
+    final ok = await _write(() => _settings.writeSaveToDevice(on));
+    if (!ok) saveToDevice = !on;
+    _notify();
+    return ok;
+  }
+
+  static Future<bool> _write(Future<void> Function() write) async {
+    try {
+      await write();
+      return true;
+    } on PlatformException {
+      return false;
+    }
   }
 
   Future<bool> deleteAccount() async {

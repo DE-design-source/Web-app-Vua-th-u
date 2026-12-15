@@ -118,7 +118,7 @@ class PublicSiteBody extends StatelessWidget {
               spacing: AppSpace.s3,
               children: [
                 const AppText(
-                  'Xem SĐT nhà thầu, chụp công trình nhận tiền: '
+                  'Xem SĐT nhà thầu, chụp công trình: '
                   'đăng nhập bằng số điện thoại.',
                 ),
                 AppButton(label: 'Đăng nhập / Đăng ký CTV', onPressed: login),

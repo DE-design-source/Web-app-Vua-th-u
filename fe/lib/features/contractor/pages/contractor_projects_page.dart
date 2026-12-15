@@ -101,7 +101,7 @@ class _ContractorProjectsPageState extends State<ContractorProjectsPage> {
     final text = await _controller.portfolioText();
     if (!mounted) return;
     if (text == null) {
-      showAppSnackBar(context, _controller.actionError);
+      showAppError(context, _controller.actionError);
       return;
     }
     await sharePortfolioText(context, text);
@@ -166,6 +166,7 @@ class _ContractorProjectsPageState extends State<ContractorProjectsPage> {
                   onOpen: _onOpen,
                   onCreate: _onCreate,
                   onShoot: _onShoot,
+                  onSiteClosed: _changed,
                   onShare: controller.busy ? null : _onShare,
                 ),
               ),

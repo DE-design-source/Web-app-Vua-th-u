@@ -4,6 +4,7 @@ import 'package:buildmap/features/contractor/contractor_account_controller.dart'
 import 'package:buildmap/features/contractor/contractor_format.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
+import 'package:buildmap/features/contractor/widgets/account_outcome.dart';
 import 'package:buildmap/features/contractor/widgets/account_unsaved_guard.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
@@ -36,7 +37,6 @@ class _ContractorProfilePageState extends State<ContractorProfilePage> {
   final TextEditingController _years = TextEditingController();
   Set<String> _specialties = {};
   NtProfile? _filled;
-  String _error = '';
 
   @override
   void initState() {
@@ -98,10 +98,9 @@ class _ContractorProfilePageState extends State<ContractorProfilePage> {
       years: _years.text,
     );
     if (!mounted) return;
-    setState(() => _error = result.ok ? '' : result.message);
+    showAccountOutcome(context, result, done: 'Đã lưu hồ sơ công ty.');
     if (!result.ok) return;
     _filled = _controller.profile;
-    showAppSnackBar(context, result.message);
     Navigator.pop(context, true);
   }
 
@@ -133,10 +132,6 @@ class _ContractorProfilePageState extends State<ContractorProfilePage> {
               : ListView(
                   padding: const EdgeInsets.all(AppSpace.s4),
                   children: [
-                    if (_error.isNotEmpty) ...[
-                      AppAlert(_error, tone: AppStatusTone.bad),
-                      const SizedBox(height: AppSpace.s4),
-                    ],
                     AppTextField(
                       label: 'Tên công ty',
                       controller: _company,

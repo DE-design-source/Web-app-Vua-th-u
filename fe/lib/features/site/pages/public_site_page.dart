@@ -54,7 +54,7 @@ class _PublicSitePageState extends State<PublicSitePage> {
         'query': '$lat,$lng',
       }),
     );
-    if (!opened && mounted) showAppSnackBar(context, 'Không mở được bản đồ');
+    if (!opened && mounted) showAppError(context, 'Không mở được bản đồ');
   }
 
   void _onPhoto(PublicSiteDetailModel site, int index) => unawaited(

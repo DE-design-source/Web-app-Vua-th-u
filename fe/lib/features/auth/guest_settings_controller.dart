@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:buildmap/core/storage/capture_settings_store.dart';
 import 'package:flutter/foundation.dart';
 
@@ -24,16 +22,33 @@ class GuestSettingsController extends ChangeNotifier {
     _notify();
   }
 
-  void setCameraGrid(bool on) {
+  /// false khi máy không lưu được: công tắc trở lại như cũ.
+  Future<bool> setCameraGrid(bool on) async {
     cameraGrid = on;
     _notify();
-    unawaited(_store.writeCameraGrid(on));
+    final ok = await _write(() => _store.writeCameraGrid(on));
+    if (!ok) cameraGrid = !on;
+    _notify();
+    return ok;
   }
 
-  void setSaveToDevice(bool on) {
+  /// false khi máy không lưu được: công tắc trở lại như cũ.
+  Future<bool> setSaveToDevice(bool on) async {
     saveToDevice = on;
     _notify();
-    unawaited(_store.writeSaveToDevice(on));
+    final ok = await _write(() => _store.writeSaveToDevice(on));
+    if (!ok) saveToDevice = !on;
+    _notify();
+    return ok;
+  }
+
+  static Future<bool> _write(Future<void> Function() write) async {
+    try {
+      await write();
+      return true;
+    } on Exception {
+      return false;
+    }
   }
 
   void _notify() {

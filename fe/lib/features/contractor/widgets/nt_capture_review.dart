@@ -11,14 +11,24 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Câu báo sau khi bấm Tải lên: lỗi lưu ảnh vào máy, tệp bị bỏ qua, ảnh dự án đã lưu.
-String ntUploadNotice(String saveError, NtUploadResult? result) => [
-  saveError,
-  if (result != null && result.skipped.isNotEmpty)
-    'Bỏ qua: ${result.skipped.join('; ')}',
-  if (result != null && result.logId == null)
-    result.message.isNotEmpty ? result.message : 'Đã lưu nhật ký.',
-].where((s) => s.isNotEmpty).join('\n');
+/// Câu báo sau khi bấm Tải lên: lỗi lưu ảnh vào máy, tệp bị bỏ qua, nhật ký đã lưu.
+/// [failed]: có phần hỏng (lỗi tải lên thì đã hiện ngay trên nút Tải lên).
+({String text, bool failed}) ntUploadNotice(
+  String saveError,
+  NtUploadResult? result,
+) {
+  final skipped = result?.skipped ?? const <String>[];
+  final text = [
+    saveError,
+    if (skipped.isNotEmpty) 'Bỏ qua: ${skipped.join('; ')}',
+    if (result != null)
+      result.message.isNotEmpty ? result.message : 'Đã lưu nhật ký.',
+  ].where((s) => s.isNotEmpty).join('\n');
+  return (
+    text: text,
+    failed: result == null || saveError.isNotEmpty || skipped.isNotEmpty,
+  );
+}
 
 /// Màn "Xác nhận nhật ký": ảnh, video vừa chụp (ô "Chụp thêm"), công trình, hạng mục, ghi chú; Tải lên.
 class NtCaptureReview extends StatelessWidget {
@@ -44,7 +54,7 @@ class NtCaptureReview extends StatelessWidget {
     final position = controller.location?.position;
     final gps = position == null ? '' : ' · GPS ±${position.accuracy.round()}m';
     final media = controller.mediaLabel;
-    final busy = controller.uploading;
+    final busy = controller.uploading || controller.loadingProjects;
     // Giờ của nhật ký là giờ chụp ảnh đầu tiên (chỉ có video thì lấy giờ hiện tại).
     final shots = controller.shots;
     final takenAt = shots.isEmpty ? DateTime.now() : shots.first.takenAt;
@@ -68,7 +78,10 @@ class NtCaptureReview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s3,
         children: [
-          if (busy) const AppText('Đang tải nhật ký…', tone: AppTone.muted),
+          if (controller.uploading)
+            const AppText('Đang tải nhật ký…', tone: AppTone.muted),
+          if (controller.loadingProjects)
+            const AppText('Đang tải danh sách dự án…', tone: AppTone.muted),
           if (controller.error.isNotEmpty)
             AppAlert(controller.error, tone: AppStatusTone.bad),
           AppButton(

@@ -2,10 +2,10 @@ import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
+import 'package:buildmap/features/contractor/contractor_form_address.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:flutter/foundation.dart';
-import 'package:latlong2/latlong.dart';
 
 /// Dự án tối đa 20 ảnh (ảnh bìa là ảnh đầu tiên).
 const int ntMaxProjectPhotos = 20;
@@ -13,9 +13,9 @@ const int ntMaxProjectPhotos = 20;
 enum NtFormBusy { none, saving, uploading }
 
 /// Form tạo / sửa dự án (app cũ: ProjectForm trong nt_form.dart).
-class ContractorFormController extends ChangeNotifier {
+class ContractorFormController extends ChangeNotifier with NtFormAddress {
   ContractorFormController(
-    this._repo, {
+    this.repo, {
     this.project,
     int? existingPhotos,
     DateTime? now,
@@ -23,9 +23,6 @@ class ContractorFormController extends ChangeNotifier {
        _nowYear = toVietnam(now ?? DateTime.now()).year {
     final p = project;
     name = p?.name ?? '';
-    street = p?.street ?? '';
-    province = p?.province ?? '';
-    ward = p?.ward ?? '';
     kind = p?.kind ?? '';
     status = p?.status ?? NtStatus.dangThiCong;
     progress = p?.progress ?? 0;
@@ -34,31 +31,25 @@ class ContractorFormController extends ChangeNotifier {
     _initialYear = year;
   }
 
-  final ContractorRepository _repo;
+  @override
+  final ContractorRepository repo;
+  @override
   final NtProject? project;
   final int _nowYear;
   late final int _initialYear;
   int? _existing;
-  List<NtDivision>? _divisions;
   bool _disposed = false;
 
   String name = '';
-  String street = '';
-  String province = '';
-  String ward = '';
   String kind = '';
   NtStatus status = NtStatus.dangThiCong;
   int year = 0;
   int progress = 0;
 
-  /// Ghim tay trên bản đồ; null thì máy chủ tra theo địa chỉ.
-  LatLng? pin;
   final List<Uint8List> photos = [];
   NtFormBusy busy = NtFormBusy.none;
   String error = '';
   String? nameError;
-  String? provinceError;
-  String? wardError;
 
   bool get isEditing => project != null;
   bool get isBusy => busy != NtFormBusy.none;
@@ -73,22 +64,10 @@ class ContractorFormController extends ChangeNotifier {
     if (year < _nowYear - 15) year,
   ];
 
-  String get preview =>
-      [street.trim(), ward, province].where((s) => s.isNotEmpty).join(', ');
-
-  /// Điểm mở bản đồ ghim: ghim mới, không có thì vị trí đã lưu.
-  LatLng? get pinStart => switch ((project?.lat, project?.lng)) {
-    _ when pin != null => pin,
-    (final double lat, final double lng) => LatLng(lat, lng),
-    _ => null,
-  };
-
   bool get isDirty {
     final p = project;
     return name.trim() != (p?.name ?? '') ||
-        street.trim() != (p?.street ?? '') ||
-        province != (p?.province ?? '') ||
-        ward != (p?.ward ?? '') ||
+        addressChanged ||
         kind != (p?.kind ?? '') ||
         status != (p?.status ?? NtStatus.dangThiCong) ||
         (status == NtStatus.hoanThanh && year != _initialYear) ||
@@ -97,36 +76,16 @@ class ContractorFormController extends ChangeNotifier {
         photos.isNotEmpty;
   }
 
-  List<String> get provinceNames => [
-    for (final d in _divisions ?? const <NtDivision>[]) d.name,
-  ];
-
-  List<String> get wardNames => [
-    for (final d in _divisions ?? const <NtDivision>[])
-      if (d.name == province) ...d.wards,
-  ];
-
   /// Tải sẵn danh sách tỉnh / phường và số ảnh đã có của dự án đang sửa.
   Future<void> start() async {
     await loadDivisions();
     final p = project;
     if (p == null || _existing != null) return;
     try {
-      _existing = (await _repo.project(p.id)).photos.length;
+      _existing = (await repo.project(p.id)).photos.length;
       _notify();
     } on ApiException {
       _existing = null; // không đếm được: máy chủ vẫn chặn quá 20 ảnh
-    }
-  }
-
-  /// '' khi đã có danh sách; lỗi thì trả câu báo (lần sau tải lại).
-  Future<String> loadDivisions() async {
-    if (_divisions != null) return '';
-    try {
-      _divisions = await _repo.divisions();
-      return '';
-    } on ApiException catch (e) {
-      return e.message;
     }
   }
 
@@ -135,31 +94,10 @@ class ContractorFormController extends ChangeNotifier {
     if (value.trim().isNotEmpty) nameError = null;
   });
 
-  void setStreet(String value) => _set(() => street = value);
   void setStatus(NtStatus value) => _set(() => status = value);
   void setYear(int value) => _set(() => year = value);
   void setProgress(int value) => _set(() => progress = value.clamp(0, 100));
-  void setPin(LatLng value) => _set(() => pin = value);
   void removePhoto(int index) => _set(() => photos.removeAt(index));
-
-  void setProvince(String value) {
-    if (value == province) return;
-    _set(() {
-      province = value;
-      ward = '';
-      pin = null;
-      provinceError = null;
-    });
-  }
-
-  void setWard(String value) {
-    if (value == ward) return;
-    _set(() {
-      ward = value;
-      pin = null;
-      wardError = null;
-    });
-  }
 
   /// Bấm lại loại đang chọn thì bỏ chọn.
   void toggleKind(String value) =>
@@ -176,14 +114,26 @@ class ContractorFormController extends ChangeNotifier {
         : '';
   }
 
-  /// Lưu dự án rồi tải ảnh; null khi lưu lỗi (xem [error]).
-  Future<({NtProject project, String message})?> save() async {
+  /// Dự án đã xong mà không đổi năm thì không gửi: máy chủ ghi lại ngày hoàn thành mỗi lần nhận năm.
+  int? get _yearToSend =>
+      status == NtStatus.hoanThanh &&
+          (!(project?.isDone ?? false) || year != _initialYear)
+      ? year
+      : null;
+
+  /// Có ô đang báo đỏ (tên, tỉnh, phường).
+  bool get hasFieldErrors =>
+      nameError != null || provinceError != null || wardError != null;
+
+  /// Lưu dự án rồi tải ảnh; null khi lưu lỗi (xem [error], [hasFieldErrors]).
+  /// [photosFailed]: dự án đã lưu nhưng ảnh chưa tải được.
+  Future<({NtProject project, String message, bool photosFailed})?>
+  save() async {
     if (isBusy) return null;
     error = '';
     nameError = name.trim().isEmpty ? 'Cần tên dự án.' : null;
-    provinceError = province.isEmpty ? 'Cần tỉnh / thành phố.' : null;
-    wardError = ward.isEmpty ? 'Cần phường / xã.' : null;
-    if (nameError != null || provinceError != null || wardError != null) {
+    final addressOk = checkAddress();
+    if (nameError != null || !addressOk) {
       _notify();
       return null;
     }
@@ -191,21 +141,22 @@ class ContractorFormController extends ChangeNotifier {
     final p = project;
     final input = NtProjectInput(
       name: name.trim(),
-      province: province,
-      ward: ward,
-      street: street.trim(),
+      address: keepsAddress ? p?.address ?? '' : '',
+      province: keepsAddress ? '' : province,
+      ward: keepsAddress ? '' : ward,
+      street: keepsAddress ? '' : street.trim(),
       kind: kind,
       status: status,
-      finishedYear: status == NtStatus.hoanThanh ? year : null,
+      finishedYear: _yearToSend,
       progress: p != null && status == NtStatus.dangThiCong ? progress : null,
-      lat: pin?.latitude,
-      lng: pin?.longitude,
+      lat: pinToSend?.latitude,
+      lng: pinToSend?.longitude,
     );
     final NtSaved<NtProject> saved;
     try {
       saved = p == null
-          ? await _repo.createProject(input)
-          : await _repo.updateProject(p.id, input);
+          ? await repo.createProject(input)
+          : await repo.updateProject(p.id, input);
     } on ApiException catch (e) {
       _set(() {
         error = e.message;
@@ -214,6 +165,7 @@ class ContractorFormController extends ChangeNotifier {
       return null;
     }
     var message = saved.message.isEmpty ? 'Đã lưu dự án.' : saved.message;
+    var photosFailed = false;
     if (photos.isNotEmpty) {
       _set(() => busy = NtFormBusy.uploading);
       try {
@@ -221,17 +173,21 @@ class ContractorFormController extends ChangeNotifier {
           for (final (i, bytes) in photos.indexed)
             UploadFile(name: 'du-an-${i + 1}.jpg', bytes: bytes),
         ];
-        final up = await _repo.addProjectPhotos(saved.value.id, files);
+        final up = await repo.addProjectPhotos(saved.value.id, files);
         message = '$message ${up.message}'.trim();
       } on ApiException catch (e) {
+        photosFailed = true;
         message =
             'Đã lưu dự án nhưng chưa tải được ảnh: ${e.message} '
             'Mở dự án để thêm ảnh lại.';
       }
     }
     _set(() => busy = NtFormBusy.none);
-    return (project: saved.value, message: message);
+    return (project: saved.value, message: message, photosFailed: photosFailed);
   }
+
+  @override
+  void update(VoidCallback change) => _set(change);
 
   void _set(VoidCallback change) {
     change();

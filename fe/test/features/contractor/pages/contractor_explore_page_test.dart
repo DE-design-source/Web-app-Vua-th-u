@@ -21,6 +21,7 @@ Future<List<Uri>> _open(
   bool initialMap = false,
   VoidCallback? onChanged,
   List<Uri>? pages,
+  bool canOpen = true,
 }) async {
   final opened = <Uri>[];
   await pumpHomePage(
@@ -34,11 +35,11 @@ Future<List<Uri>> _open(
       initialMap: initialMap,
       open: (uri) async {
         opened.add(uri);
-        return true;
+        return canOpen;
       },
       openPage: (uri) async {
         (pages ?? opened).add(uri);
-        return true;
+        return canOpen;
       },
     ),
     pushed: pushed ?? [],
@@ -346,5 +347,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hùng Phát'), findsOneWidget);
+  });
+
+  testWidgets('không gọi được, không mở được hồ sơ thì báo lỗi', (
+    tester,
+  ) async {
+    await _open(tester, FakeContractorRepository(), canOpen: false);
+
+    await tester.tap(find.text('Liên hệ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gọi điện'));
+    await tester.pumpAndSettle();
+    expect(find.text('Không gọi được.'), findsOneWidget);
+
+    await tester.tap(find.text('Xem hồ sơ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Không mở được hồ sơ năng lực.'), findsOneWidget);
   });
 }

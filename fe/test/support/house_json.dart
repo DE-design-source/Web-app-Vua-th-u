@@ -8,6 +8,8 @@ Map<String, Object?> dossierJson({
   int id = 12,
   String status = 'nhap',
   String address = '12 Lê Lợi, Đà Nẵng',
+  String kind = '',
+  int? floors,
 }) => {
   'id': id,
   'ctv_id': 7,
@@ -18,7 +20,8 @@ Map<String, Object?> dossierJson({
   'lng': null,
   'contractor_name': '',
   'contractor_phone': '',
-  'floors': null,
+  'floors': floors,
+  'kind': kind,
   'stage': '',
   'note': '',
   'dup': '',
@@ -42,8 +45,11 @@ Map<String, Object?> dossierJson({
 Map<String, Object?> detailJson({
   String status = 'nhap',
   bool editable = true,
+  String kind = '',
+  int? floors,
+  String? editUntil,
 }) => {
-  'house': dossierJson(status: status),
+  'house': dossierJson(status: status, kind: kind, floors: floors),
   'photos': [
     {
       'id': 101,
@@ -88,6 +94,7 @@ Map<String, Object?> detailJson({
   'pay_scope': <String, Object?>{},
   'video_bonus': 10000,
   'editable': editable,
+  'edit_until': editUntil,
   'queue_left': 0,
   'journal': null,
 };
