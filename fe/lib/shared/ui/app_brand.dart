@@ -35,7 +35,7 @@ class AppLogo extends StatelessWidget {
   }
 }
 
-/// Nền xanh đậm kẻ ô như màn đăng nhập Vua Thầu.
+/// Nền xanh đậm chuyển màu của màn đăng nhập (không kẻ ô).
 class AppBrandBackground extends StatelessWidget {
   const AppBrandBackground({super.key, required this.child});
 
@@ -52,27 +52,7 @@ class AppBrandBackground extends StatelessWidget {
           colors: [c.brandSoft, c.brand, c.brandStrong],
         ),
       ),
-      child: CustomPaint(painter: _GridPainter(c.brandLine), child: child),
+      child: child,
     );
   }
-}
-
-class _GridPainter extends CustomPainter {
-  const _GridPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    for (var x = AppSize.grid; x < size.width; x += AppSize.grid) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (var y = AppSize.grid; y < size.height; y += AppSize.grid) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GridPainter old) => old.color != color;
 }
