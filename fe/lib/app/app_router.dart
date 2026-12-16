@@ -120,6 +120,7 @@ Widget _page(AppDeps deps, RouteSettings settings) {
           deps.dossiers,
           int.parse(id),
           ensureSignedIn: _againAs(context, deps),
+          aiWait: config.aiWait,
         ),
         config: config,
         extra: dossierAppraisal(deps, int.parse(id)),

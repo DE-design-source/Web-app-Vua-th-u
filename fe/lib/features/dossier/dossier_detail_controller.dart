@@ -12,6 +12,7 @@ class DossierDetailController extends ChangeNotifier with DossierPhotoLock {
     this._repository,
     this.id, {
     this.aiPollEvery = const Duration(seconds: 4),
+    this.aiWait = minAiWait,
     DateTime Function()? clock,
     this.ensureSignedIn,
   }) : _clock = clock ?? DateTime.now;
@@ -25,12 +26,18 @@ class DossierDetailController extends ChangeNotifier with DossierPhotoLock {
   static const String reloadLaterNotice =
       'Đã xong, chưa tải lại được, kéo xuống để làm mới.';
 
-  /// Hỏi lại tối đa chừng này lần (khoảng 3 phút) khi AI đang đọc ảnh.
-  static const int maxAiPolls = 45;
+  /// Chờ AI đọc ảnh ít nhất chừng này; máy chủ cho chờ lâu hơn (`ai_wait` ở `/config`) thì chờ theo máy chủ.
+  static const Duration minAiWait = Duration(minutes: 3);
+
+  /// Số lần hỏi lại tối đa khi AI đang đọc ảnh.
+  int get maxAiPolls =>
+      (aiWait < minAiWait ? minAiWait : aiWait).inMilliseconds ~/
+      aiPollEvery.inMilliseconds.clamp(1, 1 << 31);
 
   final DossierRepository _repository;
   final int id;
   final Duration aiPollEvery;
+  final Duration aiWait;
   final DateTime Function() _clock;
   bool _disposed = false;
   Timer? _aiTimer;

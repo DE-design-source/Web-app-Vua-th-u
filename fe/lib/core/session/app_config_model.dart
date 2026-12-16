@@ -28,6 +28,7 @@ class AppConfigModel {
     required this.banks,
     this.ntForm = '',
     this.kinds = const {},
+    this.aiWait = Duration.zero,
   });
 
   /// `GET /config` của máy chủ Vua Thầu. Số video tối đa, hạn tuổi ảnh và số ngày chặn trùng
@@ -61,6 +62,7 @@ class AppConfigModel {
           if (k['key'] is String && k['label'] is String)
             k.str('key'): k.str('label'),
       },
+      aiWait: Duration(seconds: json.intOrNull('ai_wait') ?? 0),
     );
   }
 
@@ -87,6 +89,10 @@ class AppConfigModel {
   /// Loại công trình máy chủ gửi (`kinds: [{key, label}]`, khoá → nhãn, giữ thứ tự);
   /// rỗng khi máy chủ chưa gửi, app dùng danh sách cố định.
   final Map<String, String> kinds;
+
+  /// Máy chủ chờ AI trả lời tối đa chừng này mỗi lần (`ai_wait`, trang Cấu hình web): app hỏi lại
+  /// kết quả AI đọc hồ sơ ít nhất chừng này. Zero khi máy chủ chưa gửi.
+  final Duration aiWait;
 
   StatusInfo status(String key) =>
       statuses[key] ?? StatusInfo(label: key, tone: 'draft');
