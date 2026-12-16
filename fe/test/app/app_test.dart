@@ -174,20 +174,25 @@ void main() {
     expect(find.byKey(const ValueKey('guest')), findsOneWidget);
   });
 
-  testWidgets('hết phiên ở trang con: về khung khách, báo, xóa token', (
-    tester,
-  ) async {
-    final server = signedInServer();
-    final store = await _open(tester, server, token: 'tok');
-    server.fail('GET /houses/12', 401, error('Hết phiên'));
-    await tester.tap(await _scrollTo(tester, '12 Lê Lợi, Đà Nẵng'));
-    await _pumpFrames(tester);
-    expect(find.textContaining('hết hạn'), findsWidgets);
-    await _closeCapture(tester);
-    expect(find.byType(DossierPage), findsNothing);
-    expect(find.byKey(const ValueKey('guest')), findsOneWidget);
-    expect(store.token, isNull);
-  });
+  testWidgets(
+    'hết phiên ở trang hồ sơ: báo, xóa token, trang giữ lại tới khi quay lại',
+    (tester) async {
+      final server = signedInServer();
+      final store = await _open(tester, server, token: 'tok');
+      server.fail('GET /houses/12', 401, error('Hết phiên'));
+      await tester.tap(await _scrollTo(tester, '12 Lê Lợi, Đà Nẵng'));
+      await _pumpFrames(tester);
+      expect(find.textContaining('hết hạn'), findsWidgets);
+      await _closeCapture(tester);
+      // Slide 36: trang hồ sơ không tự đóng khi hết phiên (giữ chữ đang gõ).
+      expect(find.byType(DossierPage), findsOneWidget);
+      _navigator(tester).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(DossierPage), findsNothing);
+      expect(find.byKey(const ValueKey('guest')), findsOneWidget);
+      expect(store.token, isNull);
+    },
+  );
 
   testWidgets('gửi duyệt chưa đủ điều kiện: báo lý do, hỏi trước khi thoát', (
     tester,

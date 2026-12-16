@@ -1,7 +1,9 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/contractor/contractor_account_controller.dart';
+import 'package:buildmap/features/contractor/contractor_home_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'contractor_json.dart';
 import 'fake_contractor_repository.dart';
 import 'fake_contractor_settings_store.dart';
 
@@ -25,6 +27,19 @@ void main() {
     expect(controller.displayName, 'Công ty TNHH Xây dựng Hùng Phát');
     expect(controller.cameraGrid, isTrue);
     expect(controller.error, '');
+  });
+
+  test('chưa có tên công ty, tên chỉ là SĐT: ẩn như trang chủ', () async {
+    final json = ntHomeJson()..['profile'] = ntProfileJson(company: '');
+    if (json['user'] case final Map<String, Object?> user) {
+      user['name'] = '0905000111';
+    }
+    repo.homeData = NtHome.fromJson(json);
+
+    await controller.load();
+
+    expect(controller.displayName, '');
+    expect(controller.displayName, repo.homeData.displayName);
   });
 
   test('tải lỗi thì giữ câu báo', () async {

@@ -40,20 +40,33 @@ class FakeDossierRepository implements DossierRepository {
     return DossierDetailModel.fromJson(detailData());
   }
 
+  /// Bản đã tải mà controller đưa kèm khi lưu / gửi (để chỉ gửi ô đã đổi).
+  DossierFields? sentBase;
+
   /// Khi khác null, `save` chờ tới khi future này xong (giữ trạng thái bận).
   Future<void>? saveGate;
 
   @override
-  Future<DossierDetailModel> save(int id, DossierFields fields) async {
+  Future<DossierDetailModel> save(
+    int id,
+    DossierFields fields, {
+    DossierFields? base,
+  }) async {
     sent = fields;
+    sentBase = base;
     _call('save');
     await saveGate;
     return DossierDetailModel.fromJson(detailJson());
   }
 
   @override
-  Future<DossierDetailModel> submit(int id, DossierFields fields) async {
+  Future<DossierDetailModel> submit(
+    int id,
+    DossierFields fields, {
+    DossierFields? base,
+  }) async {
     sent = fields;
+    sentBase = base;
     _call('submit');
     return DossierDetailModel.fromJson(
       detailJson(status: 'cho_duyet', editable: false),

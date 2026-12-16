@@ -3,16 +3,27 @@ import 'dart:async';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
+import 'package:buildmap/features/dossier/dossier_photo_lock.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:flutter/foundation.dart';
 
-class DossierDetailController extends ChangeNotifier {
+class DossierDetailController extends ChangeNotifier with DossierPhotoLock {
   DossierDetailController(
     this._repository,
     this.id, {
     this.aiPollEvery = const Duration(seconds: 4),
     DateTime Function()? clock,
+    this.ensureSignedIn,
   }) : _clock = clock ?? DateTime.now;
+
+  static const String signInAgainMessage =
+      'Phiên đăng nhập đã hết hạn. Đăng nhập lại để gửi tiếp, thông tin vừa nhập vẫn còn.';
+
+  /// Hết phiên khi đang ở trang: mời đăng nhập lại trước mỗi thao tác ghi; false là dừng.
+  final Future<bool> Function()? ensureSignedIn;
+
+  static const String reloadLaterNotice =
+      'Đã xong, chưa tải lại được, kéo xuống để làm mới.';
 
   /// Hỏi lại tối đa chừng này lần (khoảng 3 phút) khi AI đang đọc ảnh.
   static const int maxAiPolls = 45;
@@ -24,21 +35,12 @@ class DossierDetailController extends ChangeNotifier {
   bool _disposed = false;
   Timer? _aiTimer;
   int _aiPolls = 0;
-  Timer? _lockTimer;
-
-  /// Hạn sửa ảnh mà hẹn giờ khoá đã chạy (giờ máy có thể chậm hơn hẹn giờ).
-  DateTime? _lockedAt;
-
-  /// CTV đã bấm "Sửa ảnh" trên hồ sơ vừa gửi.
-  bool editingPhotos = false;
-
-  /// Hết hạn sửa ảnh khi đang sửa (trang báo cho người dùng).
-  VoidCallback? onPhotoEditLocked;
 
   /// Gọi khi hồ sơ được tải lại (tự hỏi lại, kéo làm mới, xoá ảnh...) mà AI đã đọc xong:
   /// bản trước, bản mới.
   void Function(DossierDetailModel before, DossierDetailModel after)? onAiDone;
 
+  @override
   DossierDetailModel? detail;
   bool loading = true;
   String loadError = '';
@@ -49,6 +51,9 @@ class DossierDetailController extends ChangeNotifier {
   /// Việc đang chạy: save, submit, video, delete; rỗng là rảnh.
   String busy = '';
   String error = '';
+
+  /// Thao tác xong mà tải lại hồ sơ lỗi: [reloadLaterNotice]; rỗng là không.
+  String notice = '';
   Map<String, String> fieldErrors = const {};
 
   /// Đã thay đổi gì để trang danh sách cần tải lại.
@@ -58,49 +63,6 @@ class DossierDetailController extends ChangeNotifier {
   String photoUrl(int photoId, {bool card = false}) =>
       _repository.photoUrl(photoId, card: card);
   Uri videoUri(String path) => _repository.videoUri(path);
-
-  /// Hồ sơ đã gửi còn sửa ảnh được tới lúc này (theo giờ máy; máy chủ vẫn
-  /// kiểm lại mỗi lần thêm / xoá); null là không có hoặc đã khoá.
-  DateTime? get photoEditUntil {
-    final until = detail?.editUntil;
-    if (until == null || until == _lockedAt || !_clock().isBefore(until)) {
-      return null;
-    }
-    return until;
-  }
-
-  /// Thêm / xoá ảnh, video được: hồ sơ đang soạn, hoặc đang "Sửa ảnh" còn hạn.
-  bool get mediaEditable =>
-      detail?.editable == true || (editingPhotos && photoEditUntil != null);
-
-  /// Bấm "Sửa ảnh": false khi đã hết hạn.
-  bool startPhotoEdit() {
-    editingPhotos = photoEditUntil != null;
-    _notify();
-    return editingPhotos;
-  }
-
-  void stopPhotoEdit() {
-    editingPhotos = false;
-    _notify();
-  }
-
-  /// Hẹn giờ khoá sửa ảnh đúng lúc hết hạn để nút "Sửa ảnh" tự ẩn.
-  void _watchLock() {
-    _lockTimer?.cancel();
-    final until = photoEditUntil;
-    if (_disposed || until == null) {
-      editingPhotos = false;
-      return;
-    }
-    _lockTimer = Timer(until.difference(_clock()), () {
-      final wasEditing = editingPhotos;
-      _lockedAt = until;
-      editingPhotos = false;
-      _notify();
-      if (wasEditing && !_disposed) onPhotoEditLocked?.call();
-    });
-  }
 
   Future<void> load() async {
     loading = detail == null;
@@ -114,7 +76,7 @@ class DossierDetailController extends ChangeNotifier {
       notFound = e.status == 404;
     }
     loading = false;
-    _watchLock();
+    watchPhotoLock();
     _notify();
     _watchAi();
   }
@@ -142,7 +104,7 @@ class DossierDetailController extends ChangeNotifier {
       final next = await _repository.detail(id);
       if (_disposed || busy.isNotEmpty) return;
       _show(next);
-      _watchLock();
+      watchPhotoLock();
       _notify();
     } on ApiException {
       // Mạng chập chờn: thử lại ở lượt sau, giữ dữ liệu đang hiện.
@@ -150,8 +112,11 @@ class DossierDetailController extends ChangeNotifier {
     _watchAi();
   }
 
-  Future<bool> save(DossierFields fields) =>
-      _run('save', () async => detail = await _repository.save(id, fields));
+  Future<bool> save(DossierFields fields) => _run(
+    'save',
+    () async =>
+        detail = await _repository.save(id, fields, base: detail?.fields),
+  );
 
   /// Chưa đủ điều kiện gửi (`not_submitted`) thì máy chủ vẫn đã lưu thông tin:
   /// tải lại hồ sơ để số mục còn thiếu và bản đã lưu đúng rồi mới báo lỗi.
@@ -170,7 +135,7 @@ class DossierDetailController extends ChangeNotifier {
 
   Future<bool> _submit(DossierFields fields) => _run('submit', () async {
     try {
-      detail = await _repository.submit(id, fields);
+      detail = await _repository.submit(id, fields, base: detail?.fields);
     } on ApiException catch (e) {
       if (e.code == 'not_submitted') await _reloadQuietly();
       rethrow;
@@ -187,47 +152,79 @@ class DossierDetailController extends ChangeNotifier {
 
   Future<bool> deletePhoto(int photoId) => _run('delete', () async {
     await _repository.deletePhoto(id, photoId);
-    await _reload();
+    await _reloadAfterWrite();
   });
 
   Future<bool> addVideo(UploadFile file) => _run('video', () async {
     final result = await _repository.addVideo(id, file);
-    await _reload();
-    if (result.added == 0) {
-      throw ApiException(
-        result.messages.isEmpty ? result.message : result.messages.join('\n'),
-      );
-    }
+    if (result.added > 0) return _reloadAfterWrite();
+    await _reloadQuietly();
+    throw ApiException(
+      result.messages.isEmpty ? result.message : result.messages.join('\n'),
+    );
   });
 
   Future<bool> deleteVideo(int videoId) => _run('delete', () async {
     await _repository.deleteVideo(id, videoId);
-    await _reload();
+    await _reloadAfterWrite();
   });
+
+  /// Máy chủ đã ghi: tải lại lỗi thì báo bằng mã [dossierReloadFailed], không phải ghi hỏng.
+  Future<void> _reloadAfterWrite() async {
+    try {
+      await _reload();
+    } on ApiException catch (e) {
+      throw ApiException(
+        e.message,
+        code: dossierReloadFailed,
+        status: e.status,
+      );
+    }
+  }
 
   Future<bool> _run(String name, Future<void> Function() action) async {
     if (busy.isNotEmpty) return false;
     busy = name;
     error = '';
+    notice = '';
     fieldErrors = const {};
     _notify();
     var ok = false;
+    final signIn = ensureSignedIn;
+    if (signIn != null && !await signIn()) {
+      busy = '';
+      error = signInAgainMessage;
+      _notify();
+      return false;
+    }
     try {
       await action();
       changed = true;
       ok = true;
     } on ApiException catch (e) {
-      error = e.message;
-      fieldErrors = e.fields;
-      // Máy chủ khoá sửa ảnh (hết hạn, admin đã xử lý): tải lại để ẩn nút.
-      if (e.status == 403 && editingPhotos) await _reloadQuietly();
+      if (e.code == dossierReloadFailed) {
+        // Ghi đã xong: báo thành công, chỉ nhắc nhẹ kéo xuống làm mới.
+        changed = ok = true;
+        notice = reloadLaterNotice;
+      } else {
+        error = e.message;
+        fieldErrors = e.fields;
+        // Máy chủ khoá sửa ảnh (hết hạn, admin đã xử lý): tải lại để ẩn nút.
+        if (e.status == 403 && editingPhotos) await _reloadQuietly();
+      }
     }
     busy = '';
-    _watchLock();
+    watchPhotoLock();
     _notify();
     _watchAi();
     return ok;
   }
+
+  @override
+  DateTime now() => _clock();
+
+  @override
+  bool get closed => _disposed;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -237,7 +234,7 @@ class DossierDetailController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _aiTimer?.cancel();
-    _lockTimer?.cancel();
+    cancelPhotoLock();
     super.dispose();
   }
 }

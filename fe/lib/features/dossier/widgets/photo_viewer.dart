@@ -45,6 +45,9 @@ void reportDossierDelete(
   required String done,
 }) {
   if (!context.mounted) return;
+  if (ok && controller.notice.isNotEmpty) {
+    return showAppSnackBar(context, controller.notice);
+  }
   if (ok) return showAppSuccess(context, done);
   if (controller.error.isNotEmpty) showAppError(context, controller.error);
 }

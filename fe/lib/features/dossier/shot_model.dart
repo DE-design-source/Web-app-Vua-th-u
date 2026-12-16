@@ -77,3 +77,17 @@ Future<List<ShotModel>> fillShotAddresses(
   }
   return filled;
 }
+
+/// [current] sau khi đã điền địa chỉ: ảnh nào có trong [before] thì lấy bản tương ứng của
+/// [filled] (cùng chỗ), ảnh chụp thêm hoặc đã bỏ trong lúc chờ giữ đúng như [current].
+List<ShotModel> replaceShots(
+  List<ShotModel> current,
+  List<ShotModel> before,
+  List<ShotModel> filled,
+) {
+  final next = Map<ShotModel, ShotModel>.identity();
+  for (var i = 0; i < before.length && i < filled.length; i++) {
+    next[before[i]] = filled[i];
+  }
+  return [for (final s in current) next[s] ?? s];
+}

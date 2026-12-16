@@ -91,7 +91,7 @@ class CaptureShots extends StatelessWidget {
     final shots = controller.shots;
     final videos = controller.videos;
     if (shots.isEmpty && videos.isEmpty) return const SizedBox.shrink();
-    final idle = !controller.uploading;
+    final idle = !controller.busy;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

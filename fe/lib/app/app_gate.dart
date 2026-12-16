@@ -61,6 +61,7 @@ class _AppGateState extends State<AppGate> {
       case SessionStatus.signedIn:
         _link = null;
         widget.deps.guestAutoCapture = false;
+        if (changed && session.offline) _onOffline();
       case SessionStatus.failed:
         _link = null;
       case SessionStatus.signedOut when changed:
@@ -68,6 +69,14 @@ class _AppGateState extends State<AppGate> {
       case SessionStatus.signedOut || SessionStatus.starting:
         return;
     }
+  }
+
+  /// Mở app khi mất mạng mà còn phiên và bản nhớ: vào app như thường, báo đang ngoại tuyến.
+  void _onOffline() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !(ModalRoute.of(context)?.isFirst ?? true)) return;
+      showAppSnackBar(context, SessionController.offlineNotice);
+    });
   }
 
   /// Chỉ AppGate ở trang gốc mở link đăng nhập hoặc báo hết phiên.

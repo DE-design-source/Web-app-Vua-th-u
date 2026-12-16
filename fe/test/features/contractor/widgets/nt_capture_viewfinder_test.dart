@@ -10,9 +10,12 @@ Future<void> _pump(
   WidgetTester tester, {
   required VoidCallback onBack,
   VoidCallback? onRetry,
+  VoidCallback? onSettings,
+  String problem = _problem,
+  bool canOpenSettings = true,
 }) async {
   final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {})
-    ..error = _problem;
+    ..error = problem;
   addTearDown(camera.dispose);
   await tester.pumpWidget(
     MaterialApp(
@@ -22,6 +25,8 @@ Future<void> _pump(
           camera: camera,
           onBack: onBack,
           onRetry: onRetry,
+          onSettings: onSettings,
+          canOpenSettings: canOpenSettings,
         ),
       ),
     ),
@@ -50,4 +55,36 @@ void main() {
     await tester.tap(find.text('Quay lại'));
     expect(back, 1);
   });
+
+  const denied = 'Không mở được máy ảnh. Kiểm tra quyền máy ảnh trong Cài đặt.';
+
+  testWidgets('bị từ chối quyền máy ảnh: nút Mở Cài đặt', (tester) async {
+    var opened = 0;
+    await _pump(
+      tester,
+      onBack: () {},
+      onSettings: () => opened++,
+      problem: denied,
+    );
+    expect(find.text('Quay lại'), findsNothing);
+    await tester.tap(find.text('Mở Cài đặt'));
+    expect(opened, 1);
+  });
+
+  testWidgets(
+    'web không mở được Cài đặt, lỗi khác quyền: không có nút Cài đặt',
+    (tester) async {
+      await _pump(
+        tester,
+        onBack: () {},
+        onSettings: () {},
+        problem: denied,
+        canOpenSettings: false,
+      );
+      expect(find.text('Mở Cài đặt'), findsNothing);
+      await _pump(tester, onBack: () {}, onSettings: () {});
+      expect(find.text('Mở Cài đặt'), findsNothing);
+      expect(find.text('Quay lại'), findsOneWidget);
+    },
+  );
 }

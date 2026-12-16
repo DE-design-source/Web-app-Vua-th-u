@@ -6,7 +6,9 @@ import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/core/storage/capture_settings_store.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
+import 'package:buildmap/core/storage/owned_pending_media_store.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
+import 'package:buildmap/core/storage/session_cache_store.dart';
 import 'package:buildmap/core/storage/session_store.dart';
 import 'package:buildmap/features/account/account_repository.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
@@ -28,17 +30,35 @@ class AppDeps {
     this.gallery = const DeviceGallerySaver(),
     this.captureSettings = const DeviceCaptureSettingsStore(),
     PendingMediaStore? pendingMedia,
+    SessionCacheStore? sessionCache,
     this.ntAutoCapture = true,
     this.guestAutoCapture = true,
     this.ctvAutoCapture = true,
     this.openUrl = openExternalUrl,
-  }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl),
-       pendingMedia = pendingMedia ?? MemoryPendingMediaStore() {
+  }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl) {
     session = SessionController(
       api: this.api,
-      repository: SessionRepository(this.api),
+      repository: SessionRepository(
+        this.api,
+        cache: sessionCache ?? MemorySessionCacheStore(),
+      ),
       store: store,
+      onLeave: (userId) => _forgetPending(userId),
     );
+    this.pendingMedia = OwnedPendingMediaStore(
+      pendingMedia ?? MemoryPendingMediaStore(),
+      owner: () => pendingMediaOwnerOf(session.me?.user.id),
+    );
+  }
+
+  /// Tự đăng xuất, xoá tài khoản: bỏ ảnh chờ của người đó (hộp hỏi đã báo sẽ mất).
+  Future<void> _forgetPending(int userId) async {
+    try {
+      await pendingMedia.removeOwnedBy(pendingMediaOwnerOf(userId));
+    } on PendingMediaException {
+      // Kho trên máy lỗi: ảnh còn lại vẫn chỉ hiện cho đúng người chụp, không chặn đăng xuất.
+      return;
+    }
   }
 
   final ApiClient api;
@@ -53,8 +73,9 @@ class AppDeps {
   final CaptureSettingsStore captureSettings;
 
   /// Ảnh, video chưa tải lên, giữ tới khi tải xong hoặc người dùng bỏ; [main] truyền kho trên máy,
-  /// mặc định giữ trong bộ nhớ (test không ghi xuống đĩa).
-  final PendingMediaStore pendingMedia;
+  /// mặc định giữ trong bộ nhớ (test không ghi xuống đĩa). Mỗi mục ghi kèm người chụp:
+  /// chỉ người đó (hoặc người vừa đăng nhập, với ảnh của khách) thấy lại.
+  late final OwnedPendingMediaStore pendingMedia;
 
   /// Nhà thầu: còn tự mở máy ảnh lần đầu vào app không (1 lần, chỉ khi mở app đã sẵn phiên đăng nhập).
   bool ntAutoCapture;

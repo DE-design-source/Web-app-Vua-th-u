@@ -29,11 +29,8 @@ class ContractorAccountController extends ChangeNotifier {
 
   NtProfile? get profile => home?.profile;
 
-  /// Tên hiện ở đầu trang: tên công ty, chưa có thì tên người dùng.
-  String get displayName {
-    final company = profile?.company.trim() ?? '';
-    return company.isNotEmpty ? company : (home?.userName ?? '');
-  }
+  /// Tên hiện ở đầu trang, như trang chủ: tên công ty, chưa có thì tên người dùng (bỏ tên chỉ là SĐT).
+  String get displayName => home?.displayName ?? '';
 
   Future<void> load() async {
     isLoading = true;

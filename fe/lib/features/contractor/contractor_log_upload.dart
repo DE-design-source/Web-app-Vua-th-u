@@ -19,6 +19,18 @@ class NtLogUpload {
   /// Đã có nhật ký trên máy chủ (ảnh đã lưu), còn phần chưa gửi xong.
   bool get started => _logId != null;
 
+  /// Nhật ký đang gửi dở: ghi cùng video chờ trên máy để mở lại app gửi tiếp đúng nhật ký.
+  ({int project, int log})? get current => switch ((_projectId, _logId)) {
+    (final p?, final l?) => (project: p, log: l),
+    _ => null,
+  };
+
+  /// Mở lại app: phần còn lại gửi vào nhật ký [log] đã có của dự án [project].
+  void resume(int project, int log) {
+    _reset(project);
+    _logId = log;
+  }
+
   /// [onPhotos] / [onVideo]: phần vừa được nhận, bỏ khỏi hàng chờ của màn chụp.
   Future<NtUploadResult> send(
     int projectId, {

@@ -6,7 +6,7 @@ import 'package:buildmap/app/capture_route.dart';
 import 'package:buildmap/app/contractor_routes.dart';
 import 'package:buildmap/app/feedback_prompt.dart';
 import 'package:buildmap/app/guest_settings_route.dart';
-
+import 'package:buildmap/app/guest_sign_in.dart';
 import 'package:buildmap/app/login_route.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 
@@ -113,9 +113,15 @@ Widget _page(AppDeps deps, RouteSettings settings) {
     ['capture'] => CaptureRoute(deps: deps, config: config),
     ['dossiers', final id, 'capture'] when int.tryParse(id) != null =>
       CaptureRoute(deps: deps, config: config, dossierId: int.parse(id)),
-    ['dossiers', final id] when int.tryParse(id) != null => DossierPage(
-      controller: DossierDetailController(deps.dossiers, int.parse(id)),
-      config: config,
+    ['dossiers', final id] when int.tryParse(id) != null => Builder(
+      builder: (context) => DossierPage(
+        controller: DossierDetailController(
+          deps.dossiers,
+          int.parse(id),
+          ensureSignedIn: _againAs(context, deps),
+        ),
+        config: config,
+      ),
     ),
     ['payouts', final id] when int.tryParse(id) != null => PayoutPage(
       controller: IncomeController(() => deps.income.payout(int.parse(id))),
@@ -137,12 +143,24 @@ Widget _page(AppDeps deps, RouteSettings settings) {
         _ => '',
       },
     ),
-    ['account', 'bank'] => BankPage(
-      controller: AccountController(deps.account, deps.session),
-      banks: config.banks,
+    ['account', 'bank'] => Builder(
+      builder: (context) => BankPage(
+        controller: AccountController(
+          deps.account,
+          deps.session,
+          ensureSignedIn: _againAs(context, deps),
+        ),
+        banks: config.banks,
+      ),
     ),
     _ => AppGate(deps: deps),
   };
+}
+
+/// Hết phiên khi đang ở trang: mời đăng nhập lại đúng người đã mở trang rồi gửi tiếp.
+Future<bool> Function() _againAs(BuildContext context, AppDeps deps) {
+  final ownerId = deps.session.me?.user.id;
+  return () => signInAgain(context, deps, ownerId);
 }
 
 /// Nút Đăng nhập theo phiên hiện tại: đăng nhập xong thì ẩn, controller giữ nguyên.
@@ -170,6 +188,16 @@ bool keepsUnsentCapture(String? name) =>
         final id,
         'capture',
       ] => int.tryParse(id) != null,
+      _ => false,
+    };
+
+/// Trang giữ lại khi hết phiên (không phải tự đăng xuất): màn chụp, trang hồ sơ, trang ngân hàng,
+/// để ảnh, chữ đã gõ còn nguyên; gửi thì mời đăng nhập lại.
+bool keepsOnExpiry(String? name) =>
+    keepsUnsentCapture(name) ||
+    switch (Uri.parse(name ?? '/').pathSegments) {
+      ['dossiers', final id] => int.tryParse(id) != null,
+      ['account', 'bank'] => true,
       _ => false,
     };
 

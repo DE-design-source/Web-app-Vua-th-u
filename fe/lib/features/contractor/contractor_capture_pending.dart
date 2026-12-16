@@ -2,6 +2,7 @@ import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/storage/pending_media_keeper.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
+import 'package:buildmap/features/contractor/contractor_log_upload.dart';
 import 'package:flutter/foundation.dart';
 
 /// Câu báo về ảnh giữ trên máy; [failed] là lỗi (đỏ).
@@ -24,10 +25,18 @@ mixin NtCapturePending on ChangeNotifier {
   bool get closed;
   PendingMediaStore get pendingStore;
 
-  /// Theo [ntPendingScope] lúc mở màn; chọn dự án sau đó không đổi nhóm.
+  /// Theo [ntPendingScope] của dự án hiện tại; đổi (nhận công trình, chọn dự án) thì chuyển ảnh chờ theo.
   String get pendingScope;
 
+  /// Dự án của nhật ký; null khi chưa chọn.
+  int? get projectId;
+
+  /// Gửi nhật ký từng phần: nhật ký đang gửi dở ([NtLogUpload.current]) ghi cùng video chờ để mở lại
+  /// app gửi tiếp đúng nhật ký đó.
+  NtLogUpload get logUpload;
+
   NtPendingNotice? _notice;
+  ({int project, int log})? _taggedLog;
 
   late final PendingMediaKeeper _keeper = PendingMediaKeeper(
     pendingStore,
@@ -51,12 +60,27 @@ mixin NtCapturePending on ChangeNotifier {
 
   @override
   void notifyListeners() {
+    final log = logUpload.current;
+    if (log != _taggedLog && log != null) {
+      // Bản sao cùng chỗ: kho chờ ghi đè video đang giữ, kèm mã nhật ký.
+      videos = [
+        for (final v in videos) UploadFile(name: v.name, bytes: v.bytes),
+      ];
+    }
+    _taggedLog = log;
     _keeper
+      ..moveTo(pendingScope)
       ..sync(PendingMediaKind.photo, shots, _encodeShot)
       ..sync(
         PendingMediaKind.video,
         videos,
-        (v) => (name: v.name, bytes: v.bytes, meta: const {}),
+        (v) => (
+          name: v.name,
+          bytes: v.bytes,
+          meta: {
+            if (log != null) ...{'p': log.project, 'log': log.log},
+          },
+        ),
       );
     super.notifyListeners();
   }
@@ -68,6 +92,11 @@ mixin NtCapturePending on ChangeNotifier {
     final photos = <NtShot>[];
     final clips = <UploadFile>[];
     for (final e in entries) {
+      if ((e.meta['p'], e.meta['log']) case (final num p, final num l)) {
+        // Chỉ gửi tiếp vào nhật ký của đúng dự án đang chụp.
+        if (p.toInt() == projectId) logUpload.resume(p.toInt(), l.toInt());
+        _taggedLog = logUpload.current;
+      }
       final Object item = e.kind == PendingMediaKind.video
           ? UploadFile(name: e.name, bytes: e.bytes)
           : _decodeShot(e);
@@ -92,6 +121,7 @@ mixin NtCapturePending on ChangeNotifier {
     bytes: s.bytes,
     meta: {
       't': s.takenAt.toUtc().toIso8601String(),
+      if (s.saved) 'saved': true,
       'lat': ?s.lat,
       'lng': ?s.lng,
       if (s.address.isNotEmpty) 'addr': s.address,
@@ -109,6 +139,7 @@ mixin NtCapturePending on ChangeNotifier {
       lat: lat is num ? lat.toDouble() : null,
       lng: lng is num ? lng.toDouble() : null,
       address: m['addr'] is String ? '${m['addr']}' : '',
+      saved: m['saved'] == true,
     );
   }
 }

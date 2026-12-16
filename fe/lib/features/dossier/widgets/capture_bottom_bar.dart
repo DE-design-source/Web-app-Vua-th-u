@@ -19,7 +19,7 @@ AppShellCenter captureShutter(
   bool selected = false,
 }) {
   final video = camera.mode == CaptureMode.video;
-  final idle = !controller.uploading && !camera.busy;
+  final idle = !controller.busy && !camera.busy;
   final canShoot =
       camera.ready &&
       idle &&
@@ -64,7 +64,7 @@ class CaptureBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final shots = controller.shots;
     final video = camera.mode == CaptureMode.video;
-    final idle = !controller.uploading && !camera.busy;
+    final idle = !controller.busy && !camera.busy;
     final shutter = captureShutter(controller, camera, onShoot);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -89,7 +89,7 @@ class CaptureBottomBar extends StatelessWidget {
                     count: shots.length + controller.videos.length,
                     onPressed: !controller.hasMedia
                         ? onPick
-                        : controller.uploading
+                        : controller.busy
                         ? null
                         : () => unawaited(
                             showCaptureShots(context, controller, onPick),
@@ -114,7 +114,7 @@ class CaptureBottomBar extends StatelessWidget {
                         : controller.hasMedia
                         ? 'Xong · ${shots.length + controller.videos.length}'
                         : 'Xong',
-                    busy: controller.uploading,
+                    busy: controller.busy,
                     onPressed: controller.hasMedia && idle && !camera.recording
                         ? onDone
                         : null,

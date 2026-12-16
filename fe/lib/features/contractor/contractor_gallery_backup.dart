@@ -2,7 +2,8 @@ import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
 
-/// "Lưu ảnh vào máy": lưu ảnh nhật ký vào thư viện ảnh, mỗi ảnh một lần (tải lỗi rồi thử lại không lưu trùng).
+/// "Lưu ảnh vào máy": lưu ảnh nhật ký vào thư viện ảnh, mỗi ảnh một lần (tải lỗi rồi thử lại, mở lại app
+/// không lưu trùng: ảnh khôi phục mang cờ [NtShot.saved]).
 class NtGalleryBackup {
   NtGalleryBackup(this._gallery, this._settings);
 
@@ -21,7 +22,7 @@ class NtGalleryBackup {
     if (!enabled) return '';
     for (var k = 0; k < shots.length; k++) {
       final shot = shots[k];
-      if (!_saved.add(shot)) continue;
+      if (shot.saved || !_saved.add(shot)) continue;
       try {
         await _gallery.saveImage(
           shot.bytes,
@@ -33,5 +34,12 @@ class NtGalleryBackup {
       }
     }
     return '';
+  }
+
+  /// Ảnh vừa lưu xong mà chưa mang cờ: đổi sang bản có cờ (kho chờ ghi đè đúng chỗ); null khi không có.
+  List<NtShot>? flag(List<NtShot> shots) {
+    bool fresh(NtShot s) => !s.saved && _saved.contains(s);
+    if (!shots.any(fresh)) return null;
+    return [for (final s in shots) fresh(s) ? s.markSaved() : s];
   }
 }

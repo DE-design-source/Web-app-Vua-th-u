@@ -81,3 +81,28 @@ Future<bool> contractorSignIn(
 bool _isCtv(SessionController session) =>
     session.status == SessionStatus.signedIn &&
     !(session.me?.user.isContractor ?? false);
+
+/// Trang hồ sơ, trang ngân hàng giữ lại khi hết phiên: trước khi gửi thì mời đăng nhập lại;
+/// true khi đã vào lại đúng tài khoản [ownerId] mở trang. Sai tài khoản thì báo, chữ đã gõ vẫn giữ.
+Future<bool> signInAgain(
+  BuildContext context,
+  AppDeps deps,
+  int? ownerId,
+) async {
+  final session = deps.session;
+  if (session.isGuest) {
+    final go = await showAppDialog<bool>(
+      context,
+      builder: (_) => const SignInRequiredSheet(),
+    );
+    if (go != true || !context.mounted) return false;
+    await Navigator.pushNamed(context, AppRoutes.login);
+    if (!context.mounted || session.isGuest) return false;
+  }
+  if (session.me?.user.id == ownerId) return true;
+  showAppError(
+    context,
+    'Trang này mở bằng tài khoản khác. Đăng nhập lại đúng tài khoản đó để gửi tiếp.',
+  );
+  return false;
+}

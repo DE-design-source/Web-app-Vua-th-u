@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/photo_similarity.dart';
-
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/features/dossier/widgets/capture_layout.dart';
 import 'package:buildmap/features/dossier/widgets/capture_rejects_dialog.dart';
@@ -128,7 +127,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           : _camera.startRecording());
       return;
     }
-    if (_shooting) return;
+    if (_shooting || widget.controller.busy) return;
     _shooting = true;
     final controller = widget.controller;
     await controller.ensureFresh();
@@ -179,13 +178,14 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   Future<void> _onDone() async {
     final controller = widget.controller;
     final ensureSignedIn = widget.ensureSignedIn;
-    if (ensureSignedIn != null) {
-      if (controller.uploading || !controller.hasMedia) return;
-      if (!await ensureSignedIn(context) || !mounted) return;
-      await controller.refreshAddress();
-      if (!mounted) return;
-    }
-    final ok = await controller.upload();
+    final ok = await controller.submit(switch (ensureSignedIn) {
+      null => null,
+      final signIn => () async {
+        if (!await signIn(context) || !mounted) return false;
+        await controller.refreshAddress();
+        return mounted;
+      },
+    });
     if (!ok || !mounted) return;
     showAppSuccess(context, 'Đã tải lên hồ sơ.');
     await showCaptureRejects(context, controller.messages);
@@ -194,7 +194,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
 
   Future<void> _onLeave([AppShellExit? exit]) async {
     final controller = widget.controller;
-    if (controller.uploading) return;
+    if (controller.busy) return;
     final pending = [
       if (controller.hasMedia) controller.mediaLabel,
       if (_camera.recording) 'video đang quay',
@@ -219,7 +219,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     listenable: _changes,
     builder: (context, _) {
       final controller = widget.controller;
-      final pick = controller.uploading || controller.full ? null : _onPick;
+      final pick = controller.busy || controller.full ? null : _onPick;
       return PopScope<Object?>(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {

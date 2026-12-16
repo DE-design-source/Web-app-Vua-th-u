@@ -35,6 +35,9 @@ class FakeContractorRepository implements ContractorRepository {
 
   /// Dữ liệu dự án / nhật ký đã gửi, theo thứ tự.
   final List<NtProjectInput> projectInputs = [];
+
+  /// `request_id` của từng lần tạo dự án, kể cả lần bị lỗi.
+  final List<String> createRequestIds = [];
   final List<NtLogMeta> logMetas = [];
   final List<String> logNotes = [];
   final List<List<UploadFile>> uploads = [];
@@ -81,6 +84,7 @@ class FakeContractorRepository implements ContractorRepository {
 
   @override
   Future<NtSaved<NtProject>> createProject(NtProjectInput input) async {
+    createRequestIds.add('${input.toJson()['request_id'] ?? ''}');
     await _call('createProject ${input.name}');
     projectInputs.add(input);
     return NtSaved(detailData.project, 'Đã tạo dự án ${input.name}.');

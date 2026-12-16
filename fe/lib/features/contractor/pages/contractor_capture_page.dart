@@ -150,10 +150,8 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     return mounted;
   }
 
-  Future<void> _onAccount(
-    FutureOr<void> Function(BuildContext context) open,
-  ) async {
-    await open(context);
+  Future<void> _onAccount() async {
+    await widget.onAccount?.call(context);
     if (mounted) await _controller.load();
   }
 
@@ -235,14 +233,16 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
                 onClose: () => unawaited(_onLeave()),
                 onShoot: () => unawaited(onShoot()),
                 onDone: () => unawaited(_onDone()),
-                onRetry: widget.isWeb ? () => unawaited(_camera.open()) : null,
+                // Như màn CTV: web mở lại từ cú chạm; máy thật khi lỗi có thể hết (máy ảnh bận).
+                onRetry: widget.isWeb || _camera.canRetry
+                    ? () => unawaited(_camera.open())
+                    : null,
                 navBar: widget.navBar,
                 closable: widget.onExit != null,
                 onTab: (i) => unawaited(_onLeave(AppShellExit(i))),
-                onAccount: switch (widget.onAccount) {
-                  final open? => () => unawaited(_onAccount(open)),
-                  null => null,
-                },
+                onAccount: widget.onAccount == null
+                    ? null
+                    : () => unawaited(_onAccount()),
               ),
       ),
     ),

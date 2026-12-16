@@ -56,6 +56,7 @@ class NtShot {
     this.lat,
     this.lng,
     this.address = '',
+    this.saved = false,
   });
 
   final String name;
@@ -64,6 +65,19 @@ class NtShot {
   final double? lat;
   final double? lng;
   final String address;
+
+  /// Đã lưu vào thư viện ảnh của máy ("Lưu ảnh vào máy"); ghi cùng ảnh chờ để mở lại app không lưu lặp.
+  final bool saved;
+
+  NtShot markSaved() => NtShot(
+    name: name,
+    bytes: bytes,
+    takenAt: takenAt,
+    lat: lat,
+    lng: lng,
+    address: address,
+    saved: true,
+  );
 }
 
 /// Giờ, vị trí theo ảnh đầu tiên; chỉ có video thì lấy lúc tải và vị trí hiện tại.

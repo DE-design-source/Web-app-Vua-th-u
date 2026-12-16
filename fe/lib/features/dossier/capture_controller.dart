@@ -8,13 +8,14 @@ import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/dossier/capture_checks.dart';
 import 'package:buildmap/features/dossier/capture_pending.dart';
 import 'package:buildmap/features/dossier/capture_rejects.dart';
+import 'package:buildmap/features/dossier/capture_submit.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:flutter/foundation.dart';
 
 /// Gom ảnh, video rồi tải lên: ảnh theo lô (tạo hồ sơ khi chưa có [dossierId]), sau đó từng video.
 class CaptureController extends ChangeNotifier
-    with CaptureLocation, CaptureChecks, CapturePending {
+    with CaptureLocation, CaptureChecks, CapturePending, CaptureSubmit {
   CaptureController({
     required this._repository,
     required this._location,
@@ -61,6 +62,7 @@ class CaptureController extends ChangeNotifier
 
   bool get full => shots.length >= maxPhotos;
   bool get videosFull => videos.length >= maxVideos;
+  @override
   bool get hasMedia => shots.isNotEmpty || videos.isNotEmpty;
 
   /// Đã đủ số ảnh tối thiểu để gửi.
@@ -84,7 +86,9 @@ class CaptureController extends ChangeNotifier
     final here = location?.position;
     if (address.isEmpty && here == null) await locate();
     if (address.isEmpty && here != null) address = await _addressOf(here);
-    shots = await fillShotAddresses(shots, place, _addressOf);
+    final before = shots;
+    final filled = await fillShotAddresses(before, place, _addressOf);
+    shots = replaceShots(shots, before, filled);
     _notify();
   }
 
@@ -150,6 +154,7 @@ class CaptureController extends ChangeNotifier
   }
 
   /// true khi đã tải xong mọi ảnh, video và có hồ sơ; phần tải lỗi vẫn còn để thử lại.
+  @override
   Future<bool> upload() async {
     if (uploading || !hasMedia) return false;
     uploading = true;

@@ -7,12 +7,25 @@ import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/dossier_model.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 
+/// Mã lỗi khi máy chủ đã ghi xong (lưu, gửi duyệt) mà tải lại hồ sơ ngay sau đó lỗi.
+const String dossierReloadFailed = 'reload_failed';
+
 abstract interface class DossierRepository {
   /// [offset]: bỏ qua bao nhiêu hồ sơ đầu (nút "Tải thêm"); 0 là trang đầu.
   Future<DossierHomeModel> home(String tab, {int offset = 0});
   Future<DossierDetailModel> detail(int id);
-  Future<DossierDetailModel> save(int id, DossierFields fields);
-  Future<DossierDetailModel> submit(int id, DossierFields fields);
+
+  /// [base]: bản đã tải; có thì chỉ gửi ô đã đổi (máy chủ giữ nguyên ô không gửi).
+  Future<DossierDetailModel> save(
+    int id,
+    DossierFields fields, {
+    DossierFields? base,
+  });
+  Future<DossierDetailModel> submit(
+    int id,
+    DossierFields fields, {
+    DossierFields? base,
+  });
 
   /// [requestId]: giữ nguyên khi gửi lại cùng lô (hết giờ chờ), máy chủ trả hồ sơ đã tạo.
   Future<UploadResultModel> create(List<ShotModel> shots, {String requestId});
@@ -55,16 +68,24 @@ class ApiDossierRepository implements DossierRepository {
       DossierDetailModel.fromJson((await _api.get('/houses/$id')).map);
 
   @override
-  Future<DossierDetailModel> save(int id, DossierFields fields) async {
-    await _api.put('/houses/$id', {...fields.toJson(), 'submit': false});
-    return detail(id);
+  Future<DossierDetailModel> save(
+    int id,
+    DossierFields fields, {
+    DossierFields? base,
+  }) async {
+    await _api.put('/houses/$id', {..._body(fields, base), 'submit': false});
+    return _detailAfterWrite(id);
   }
 
   /// Máy chủ lưu thông tin rồi mới kiểm tra; chưa đủ điều kiện thì báo lý do.
   @override
-  Future<DossierDetailModel> submit(int id, DossierFields fields) async {
+  Future<DossierDetailModel> submit(
+    int id,
+    DossierFields fields, {
+    DossierFields? base,
+  }) async {
     final result = await _api.put('/houses/$id', {
-      ...fields.toJson(),
+      ..._body(fields, base),
       'submit': true,
     });
     final body = result.map;
@@ -76,7 +97,25 @@ class ApiDossierRepository implements DossierRepository {
         code: 'not_submitted',
       );
     }
-    return detail(id);
+    return _detailAfterWrite(id);
+  }
+
+  static Map<String, Object?> _body(
+    DossierFields fields,
+    DossierFields? base,
+  ) => base == null ? fields.toJson() : fields.changedSince(base);
+
+  /// Ghi đã xong: tải lại lỗi thì báo bằng mã [dossierReloadFailed], không như ghi hỏng.
+  Future<DossierDetailModel> _detailAfterWrite(int id) async {
+    try {
+      return await detail(id);
+    } on ApiException catch (e) {
+      throw ApiException(
+        e.message,
+        code: dossierReloadFailed,
+        status: e.status,
+      );
+    }
   }
 
   @override

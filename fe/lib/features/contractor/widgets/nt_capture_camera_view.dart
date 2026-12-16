@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_bottom_bar.dart';
@@ -76,6 +78,7 @@ class NtCaptureCameraView extends StatelessWidget {
               onBack: onClose,
               grid: controller.grid,
               onRetry: onRetry,
+              onSettings: () => unawaited(controller.openSettings()),
             ),
             overlays: [
               Positioned(

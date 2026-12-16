@@ -26,7 +26,9 @@ class AccountHeaderCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppText(
-                  displayCompanyName(name),
+                  name.isNotEmpty
+                      ? displayCompanyName(name)
+                      : 'Công ty của bạn',
                   size: AppTextSize.large,
                   bold: true,
                   maxLines: 2,

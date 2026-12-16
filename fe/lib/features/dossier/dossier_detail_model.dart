@@ -46,6 +46,15 @@ class DossierFields {
     'kind': kind,
   };
 
+  /// Chỉ các ô khác [base] (bản đã tải): ô không gửi thì máy chủ giữ nguyên, không đè giá trị AI vừa điền.
+  Map<String, Object?> changedSince(DossierFields base) {
+    final old = base.toJson();
+    return {
+      for (final e in toJson().entries)
+        if (old[e.key] != e.value) e.key: e.value,
+    };
+  }
+
   @override
   bool operator ==(Object other) =>
       other is DossierFields &&

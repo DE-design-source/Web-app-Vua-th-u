@@ -90,6 +90,7 @@ class _DossierPageState extends State<DossierPage> {
         context,
         _controller.detail?.dossier.code ?? '',
       );
+      if (mounted) _report(ok, '');
     } else if (_controller.busy.isEmpty) {
       form.reveal(_controller.fieldErrors);
       _report(false, '');
@@ -158,7 +159,10 @@ class _DossierPageState extends State<DossierPage> {
   void _report(bool ok, String done) {
     if (!mounted) return;
     final error = _controller.error;
-    if (ok) return showAppSuccess(context, done);
+    final notice = _controller.notice;
+    if (ok && notice.isNotEmpty) return showAppSnackBar(context, notice);
+    if (ok && done.isNotEmpty) return showAppSuccess(context, done);
+    if (ok) return;
     if (error.isEmpty && _controller.busy.isNotEmpty) return;
     showAppError(context, error.isEmpty ? 'Chưa làm được, thử lại.' : error);
   }

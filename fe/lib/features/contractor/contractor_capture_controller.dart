@@ -42,12 +42,14 @@ class ContractorCaptureController extends ChangeNotifier
   final ContractorSettingsStore _settings;
   final GallerySaver _gallery;
   late final NtGalleryBackup _backup = NtGalleryBackup(_gallery, _settings);
-  late final NtLogUpload _log = NtLogUpload(_repository);
+  @override
+  late final NtLogUpload logUpload = NtLogUpload(_repository);
   int? _projectId;
   @override
   final PendingMediaStore pendingStore;
+
   @override
-  late final String pendingScope = ntPendingScope(_projectId, site?.id);
+  String get pendingScope => ntPendingScope(projectId, site?.id);
 
   /// Công trình Vua Thầu ghi nhận: chỉ nhận thành dự án lúc gửi nhật ký đầu tiên.
   final NtSite? site;
@@ -76,12 +78,13 @@ class ContractorCaptureController extends ChangeNotifier
   bool loadingProjects = false;
 
   /// Ảnh đã lưu vào nhật ký trên máy chủ, còn video chưa gửi: dự án, ghi chú không đổi được nữa.
-  bool get started => _log.started;
+  bool get started => logUpload.started;
   String error = '';
 
   /// "Lưu ảnh vào máy" lỗi (lúc chụp hoặc lúc tải lên thử lại); không chặn việc tải lên.
   String saveError = '';
 
+  @override
   int? get projectId => project?.id ?? _projectId;
   bool get hasSite => projectId == null && site != null;
   bool get needsProject => projectId == null && site == null;
@@ -180,9 +183,9 @@ class ContractorCaptureController extends ChangeNotifier
     }
     uploading = true;
     _notify();
-    saveError = await _backup.save(shots);
+    saveError = await saveShots();
     try {
-      return await _log.send(
+      return await logUpload.send(
         projectId ?? await _claimSite(),
         note: ntComposeNote(categories, text),
         meta: meta,
@@ -201,7 +204,7 @@ class ContractorCaptureController extends ChangeNotifier
         },
       );
     } on ApiException catch (e) {
-      error = ntUploadRetryText(e.message, _log.started, videos.length);
+      error = ntUploadRetryText(e.message, logUpload.started, videos.length);
       return null;
     } finally {
       uploading = false;
@@ -214,12 +217,19 @@ class ContractorCaptureController extends ChangeNotifier
     final claimed = await _repository.claimSite(site?.id ?? 0);
     project = claimed;
     _projectId = claimed.id;
+    _notify();
     return claimed.id;
   }
 
-  /// Lưu ngay ảnh vừa chụp vào thư viện ảnh của máy (khi bật); trả câu báo khi chưa lưu được,
-  /// ảnh đó được thử lại lúc tải lên.
-  Future<String> saveShots() => _backup.save(shots);
+  /// Lưu ngay ảnh vừa chụp vào thư viện ảnh (khi bật); trả câu báo khi chưa lưu được (thử lại lúc tải lên).
+  Future<String> saveShots() async {
+    final problem = await _backup.save(shots);
+    if (_backup.flag(shots) case final flagged?) {
+      shots = flagged;
+      _notify();
+    }
+    return problem;
+  }
 
   @override
   void notifyMedia() => _notify();

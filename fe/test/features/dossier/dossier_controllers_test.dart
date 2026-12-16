@@ -113,6 +113,16 @@ void main() {
       expect(controller.error, isEmpty);
     });
 
+    test('lưu / gửi kèm bản đã tải để chỉ gửi ô đã đổi', () async {
+      final repository = FakeDossierRepository();
+      final controller = DossierDetailController(repository, 12);
+      await controller.load();
+      final loaded = controller.detail?.fields;
+      expect(loaded, isNotNull);
+      await controller.save(loaded!);
+      expect(repository.sentBase, loaded);
+    });
+
     test('chỉ thiếu một ô: câu báo nêu đúng ô đó', () {
       const base = DossierFields(
         address: '',

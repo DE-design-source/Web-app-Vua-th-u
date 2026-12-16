@@ -11,7 +11,14 @@ class AccountController extends ChangeNotifier {
     this._session, {
     this.settings,
     this.canSaveToDevice = false,
+    this.ensureSignedIn,
   });
+
+  static const String signInAgainMessage =
+      'Phiên đăng nhập đã hết hạn. Đăng nhập lại để lưu, thông tin vừa nhập vẫn còn.';
+
+  /// Hết phiên khi đang ở trang: mời đăng nhập lại trước khi lưu; false là dừng.
+  final Future<bool> Function()? ensureSignedIn;
 
   final AccountRepository _repository;
   final SessionController _session;
@@ -76,6 +83,14 @@ class AccountController extends ChangeNotifier {
     if (invalid.isNotEmpty) {
       _set(fields: invalid);
       return false;
+    }
+    final signIn = ensureSignedIn;
+    if (signIn != null) {
+      if (busy) return false;
+      _set(busy: true);
+      final again = await signIn();
+      _set(error: again ? '' : signInAgainMessage);
+      if (!again) return false;
     }
     return _run(
       () async => _session.updateMe(

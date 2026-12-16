@@ -68,6 +68,28 @@ void main() {
     expect(server.calls.last, 'GET /houses/12');
   });
 
+  test(
+    'lưu có bản đã tải: chỉ gửi ô đã đổi, ô khác để máy chủ giữ (AI vừa điền)',
+    () async {
+      final server = signedInServer();
+      Map<String, dynamic>? body;
+      server.routes['PUT /houses/12'] = (request) {
+        body = jsonDecode(request.body) as Map<String, dynamic>;
+        return (200, ok({'message': 'Đã lưu nháp.', 'submitted': false}));
+      };
+      const base = DossierFields(
+        address: '',
+        contractorName: 'Cty A',
+        contractorPhone: '0905000000',
+        floors: 3,
+        stage: 'Hoàn thiện',
+        kind: 'nha_pho',
+      );
+      await ApiDossierRepository(server.client()).save(12, _fields, base: base);
+      expect(body, {'address': '12 Lê Lợi', 'submit': false});
+    },
+  );
+
   test('gửi duyệt: PUT kèm loại công trình, số tầng và submit true', () async {
     final server = signedInServer();
     Map<String, dynamic>? body;

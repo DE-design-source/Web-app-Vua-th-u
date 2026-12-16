@@ -1,6 +1,7 @@
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/utils/format.dart';
+import 'package:buildmap/core/utils/request_id.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_form_address.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
@@ -38,6 +39,9 @@ class ContractorFormController extends ChangeNotifier with NtFormAddress {
   final int _nowYear;
   late final int _initialYear;
   int? _existing;
+
+  /// Mã của lần tạo dự án từ form này: bấm Lưu lại sau lỗi (máy chủ có thể đã tạo) không ra dự án thứ hai.
+  final String requestId = newRequestId();
   bool _disposed = false;
 
   String name = '';
@@ -151,6 +155,7 @@ class ContractorFormController extends ChangeNotifier with NtFormAddress {
       progress: p != null && status == NtStatus.dangThiCong ? progress : null,
       lat: pinToSend?.latitude,
       lng: pinToSend?.longitude,
+      requestId: p == null ? requestId : '',
     );
     final NtSaved<NtProject> saved;
     try {

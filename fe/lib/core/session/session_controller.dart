@@ -14,6 +14,7 @@ class SessionController extends ChangeNotifier {
     required this._api,
     required this._repository,
     required this._store,
+    this.onLeave,
   }) {
     _api.onUnauthorized = () => signOut(expired: true);
   }
@@ -25,9 +26,15 @@ class SessionController extends ChangeNotifier {
   static const String expiredNotice =
       'Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.';
 
+  static const String offlineNotice =
+      'Đang ngoại tuyến: vẫn chụp được, ảnh chờ tải lên khi có mạng.';
+
   final ApiClient _api;
   final SessionRepository _repository;
   final SessionStore _store;
+
+  /// Tự đăng xuất hoặc xoá tài khoản (không phải hết phiên): dọn dữ liệu trên máy của [userId].
+  final Future<void> Function(int userId)? onLeave;
 
   SessionStatus status = SessionStatus.starting;
   String error = '';
@@ -38,6 +45,9 @@ class SessionController extends ChangeNotifier {
   UserRole? lastRole;
   MeModel? me;
   AppConfigModel? config;
+
+  /// Mở app khi mất mạng: đang dùng cấu hình, người dùng nhớ trên máy.
+  bool offline = false;
 
   /// Vai trò của người đang đăng nhập; null khi chưa đăng nhập.
   UserRole? get role => me?.user.role;
@@ -54,6 +64,7 @@ class SessionController extends ChangeNotifier {
   Future<void> start() async {
     status = SessionStatus.starting;
     error = '';
+    offline = false;
     notifyListeners();
     try {
       lastPhone = await _store.readLastPhone();
@@ -76,14 +87,31 @@ class SessionController extends ChangeNotifier {
       case ApiException(status: 403, :final message):
         await signOut(notice: message);
       case final Object e:
+        if (await _startOffline(null)) return;
         return _fail(errorText(e));
     }
     if (this.config == null) {
+      if (configError != null && await _startOffline(me)) return;
       return _fail(errorText(configError ?? const ApiException.badData()));
     }
     if (me != null && _api.token != null) this.me = me;
     status = this.me == null ? SessionStatus.signedOut : SessionStatus.signedIn;
     notifyListeners();
+  }
+
+  /// Lỗi mạng lúc mở app mà còn phiên: vào bằng bản nhớ trên máy để vẫn chụp được.
+  /// Không có bản nhớ thì false (hiện màn lỗi như cũ).
+  Future<bool> _startOffline(MeModel? fresh) async {
+    if (_api.token == null) return false;
+    final config = this.config ?? await _repository.savedConfig();
+    final me = fresh ?? await _repository.savedMe();
+    if (config == null || me == null) return false;
+    this.config = config;
+    this.me = me;
+    offline = true;
+    status = SessionStatus.signedIn;
+    notifyListeners();
+    return true;
   }
 
   void _fail(String message) {
@@ -125,6 +153,7 @@ class SessionController extends ChangeNotifier {
       lastRole = signedRole;
     }
     notice = '';
+    offline = false;
     status = SessionStatus.signedIn;
     notifyListeners();
   }
@@ -151,8 +180,10 @@ class SessionController extends ChangeNotifier {
     String notice = '',
     bool forget = false,
   }) async {
+    final leaving = me?.user.id;
     _api.token = null;
     me = null;
+    offline = false;
     this.notice = expired ? expiredNotice : notice;
     if (forget) {
       lastPhone = '';
@@ -165,6 +196,9 @@ class SessionController extends ChangeNotifier {
       await _store.writeLastPhone('');
       await _store.writeRole('');
     }
+    await _repository.forgetMe();
+    // Hết phiên thì giữ ảnh chưa gửi để đăng nhập lại gửi tiếp.
+    if (!expired && leaving != null) await onLeave?.call(leaving);
   }
 
   static UserRole? _known(String value) => switch (UserRole.fromApi(value)) {
