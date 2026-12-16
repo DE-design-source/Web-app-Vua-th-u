@@ -92,6 +92,19 @@ class ApiClient {
     return _send(request, uploadTimeout(bytes));
   }
 
+  /// Gửi thẳng nội dung thô (vd ghi âm) với [contentType], đọc phong bì như thường.
+  Future<ApiResult> postBytes(
+    String path,
+    Uint8List bytes,
+    String contentType, {
+    Duration timeout = const Duration(minutes: 2),
+  }) {
+    final request = http.Request('POST', uri(path))
+      ..headers['Content-Type'] = contentType
+      ..bodyBytes = bytes;
+    return _send(request, timeout);
+  }
+
   /// Nội dung thô (ảnh, logo), không có phong bì.
   Future<Uint8List> getBytes(String path) async =>
       (await _raw(http.Request('GET', uri(path)), _timeout)).bodyBytes;

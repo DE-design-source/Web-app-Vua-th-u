@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:buildmap/core/device/voice_recorder.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/appraisal/appraisal_detail_controller.dart';
@@ -8,6 +9,7 @@ import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_card.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_photos.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_score_table.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_voice_note.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
@@ -25,10 +27,14 @@ class AppraisalPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.repository,
+    this.recorder,
   });
 
   final AppraisalDetailController controller;
   final AppraisalRepository repository;
+
+  /// Bộ ghi âm cho ghi chú; mặc định dùng micro của máy.
+  final VoiceRecorder? recorder;
 
   @override
   State<AppraisalPage> createState() => _AppraisalPageState();
@@ -36,6 +42,8 @@ class AppraisalPage extends StatefulWidget {
 
 class _AppraisalPageState extends State<AppraisalPage> {
   final TextEditingController _note = TextEditingController();
+  late final VoiceRecorder _recorder =
+      widget.recorder ?? platformVoiceRecorder();
   bool _noteReady = false;
 
   AppraisalDetailController get _controller => widget.controller;
@@ -61,6 +69,12 @@ class _AppraisalPageState extends State<AppraisalPage> {
     if (_noteReady || _controller.appraisal == null) return;
     _noteReady = true;
     _note.text = _controller.note;
+  }
+
+  void _onVoiceText(String text) {
+    final next = appendVoiceText(_note.text, text, AppraisalModel.maxNote);
+    _note.text = next;
+    _controller.setNote(next);
   }
 
   Future<void> _onSave() async {
@@ -176,6 +190,14 @@ class _AppraisalPageState extends State<AppraisalPage> {
           keyboardType: TextInputType.multiline,
           enabled: !controller.saving,
           onChanged: controller.setNote,
+        ),
+        const SizedBox(height: AppSpace.s2),
+        AppraisalVoiceNote(
+          recorder: _recorder,
+          transcribe: (clip) =>
+              widget.repository.transcribe(clip.bytes, clip.mime),
+          onAccept: _onVoiceText,
+          enabled: !controller.saving,
         ),
         if (updatedAt != null) ...[
           const SizedBox(height: AppSpace.s3),

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/appraisal/appraisal_model.dart';
 import 'package:buildmap/features/appraisal/appraisal_project_model.dart';
@@ -55,6 +57,10 @@ class FakeAppraisalRepository implements AppraisalRepository {
   final int pageSize;
   final List<(String, int)> listCalls = [];
   final List<(Map<String, int>, String)> saves = [];
+  final List<(int, String)> transcribes = [];
+
+  /// Lời AI chép trả cho lần [transcribe] kế tiếp.
+  String spoken = 'Tường nứt chân cột';
 
   /// Lần gọi kế tiếp báo lỗi này (một lần).
   ApiException? nextError;
@@ -126,6 +132,13 @@ class FakeAppraisalRepository implements AppraisalRepository {
       'message': 'Đã lưu thẩm định.',
       'appraisal': sheet,
     });
+  }
+
+  @override
+  Future<String> transcribe(Uint8List audio, String mime) async {
+    transcribes.add((audio.length, mime));
+    _throwPending();
+    return spoken;
   }
 
   @override

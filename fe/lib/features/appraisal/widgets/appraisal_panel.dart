@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:buildmap/core/device/voice_recorder.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/appraisal/appraisal_detail_controller.dart';
 import 'package:buildmap/features/appraisal/appraisal_model.dart';
 import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_score_table.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_voice_note.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -20,10 +22,14 @@ class AppraisalPanel extends StatefulWidget {
     super.key,
     required this.repository,
     required this.houseId,
+    this.recorder,
   });
 
   final AppraisalRepository repository;
   final int houseId;
+
+  /// Bộ ghi âm cho ghi chú; mặc định dùng micro của máy.
+  final VoiceRecorder? recorder;
 
   @override
   State<AppraisalPanel> createState() => _AppraisalPanelState();
@@ -35,6 +41,8 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
     widget.houseId,
   );
   final TextEditingController _note = TextEditingController();
+  late final VoiceRecorder _recorder =
+      widget.recorder ?? platformVoiceRecorder();
   bool _noteReady = false;
 
   @override
@@ -57,6 +65,12 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
     if (_noteReady || _controller.appraisal == null) return;
     _noteReady = true;
     _note.text = _controller.note;
+  }
+
+  void _onVoiceText(String text) {
+    final next = appendVoiceText(_note.text, text, AppraisalModel.maxNote);
+    _note.text = next;
+    _controller.setNote(next);
   }
 
   Future<void> _onSave() async {
@@ -112,6 +126,13 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
               keyboardType: TextInputType.multiline,
               enabled: !controller.saving,
               onChanged: controller.setNote,
+            ),
+            AppraisalVoiceNote(
+              recorder: _recorder,
+              transcribe: (clip) =>
+                  widget.repository.transcribe(clip.bytes, clip.mime),
+              onAccept: _onVoiceText,
+              enabled: !controller.saving,
             ),
             AppText(
               'Tổng điểm: ${controller.total}/${controller.maxTotal}',

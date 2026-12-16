@@ -33,7 +33,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Ứng dụng lưu ảnh nhật ký thi công vào thư viện ảnh khi bạn bật Lưu ảnh vào máy.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Ứng dụng dùng micro khi bạn quay video công trình.</string>
+	<string>Ứng dụng dùng micro khi bạn quay video công trình và ghi âm ghi chú thẩm định.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

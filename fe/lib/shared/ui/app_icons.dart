@@ -61,4 +61,6 @@ abstract final class AppIcons {
   static const IconData lock = Icons.lock_outline;
   static const IconData company = Icons.apartment_outlined;
   static const IconData partner = Icons.workspace_premium_outlined;
+  static const IconData mic = Icons.mic_none;
+  static const IconData stop = Icons.stop_circle_outlined;
 }

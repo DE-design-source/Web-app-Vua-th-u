@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../../support/fakes.dart';
 import 'fake_appraisal_repository.dart';
@@ -109,5 +111,45 @@ void main() {
       'http://test/api/v1/photos/5?size=thumb',
     );
     expect(repo.photoUrl(5), 'http://test/api/v1/photos/5');
+  });
+
+  test('chép lời: gửi nguyên ghi âm kèm kiểu, đọc text', () async {
+    http.Request? sent;
+    final server = FakeServer()
+      ..routes['POST /appraisal/transcribe'] = (request) {
+        sent = request;
+        return (200, ok({'text': ' Tường nứt chân cột \n'}));
+      };
+    final repo = ApiAppraisalRepository(server.client());
+
+    final text = await repo.transcribe(
+      Uint8List.fromList([1, 2, 3]),
+      'audio/aac',
+    );
+
+    expect(text, 'Tường nứt chân cột');
+    expect(sent?.headers['content-type'], startsWith('audio/aac'));
+    expect(sent?.bodyBytes, [1, 2, 3]);
+  });
+
+  test('chép lời: máy chủ chưa bật AI thì báo câu của máy chủ', () async {
+    final server = FakeServer()
+      ..fail(
+        'POST /appraisal/transcribe',
+        503,
+        error('Chưa bật AI chép lời ghi âm.'),
+      );
+    final repo = ApiAppraisalRepository(server.client());
+
+    await expectLater(
+      repo.transcribe(Uint8List.fromList([1]), 'audio/aac'),
+      throwsA(
+        isA<ApiException>().having(
+          (e) => e.message,
+          'message',
+          'Chưa bật AI chép lời ghi âm.',
+        ),
+      ),
+    );
   });
 }

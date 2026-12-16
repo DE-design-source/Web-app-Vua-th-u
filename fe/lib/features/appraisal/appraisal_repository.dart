@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/features/appraisal/appraisal_model.dart';
 import 'package:buildmap/features/appraisal/appraisal_project_model.dart';
@@ -25,6 +27,9 @@ abstract interface class AppraisalRepository {
     required Map<String, int> scores,
     required String note,
   });
+
+  /// AI chép lời ghi âm [audio] (kiểu [mime]) cho ô ghi chú.
+  Future<String> transcribe(Uint8List audio, String mime);
 
   String photoUrl(
     int photoId, {
@@ -73,6 +78,19 @@ class ApiAppraisalRepository implements AppraisalRepository {
       'note': note,
     })).map,
   );
+
+  @override
+  Future<String> transcribe(Uint8List audio, String mime) async {
+    final data = (await _api.postBytes(
+      '/appraisal/transcribe',
+      audio,
+      mime,
+    )).map;
+    return switch (data['text']) {
+      final String text => text.trim(),
+      _ => '',
+    };
+  }
 
   @override
   String photoUrl(
