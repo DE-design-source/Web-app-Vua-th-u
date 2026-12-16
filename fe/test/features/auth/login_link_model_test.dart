@@ -19,6 +19,17 @@ void main() {
     expect(link?.autoSubmit, isFalse);
   });
 
+  test('link thẩm định có SĐT: chọn sẵn ô Thẩm định, tự đăng nhập', () {
+    final link = LoginLinkModel.fromQuery({
+      'as': 'thamdinh',
+      'phone': '0912345678',
+    });
+    expect(link?.role, UserRole.appraiser);
+    expect(link?.role.api, 'thamdinh');
+    expect(link?.phone, '0912345678');
+    expect(link?.autoSubmit, isTrue);
+  });
+
   test('vai trò lạ hoặc không có as: bỏ qua link', () {
     expect(LoginLinkModel.fromQuery({'as': 'admin', 'phone': '09'}), isNull);
     expect(LoginLinkModel.fromQuery({'phone': '0912345678'}), isNull);

@@ -5,7 +5,7 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chọn vai trò khi tạo tài khoản: Cá nhân, Doanh nghiệp (nhà thầu), Cộng tác viên.
+/// Chọn vai trò khi tạo tài khoản: Cá nhân, Doanh nghiệp (nhà thầu), Cộng tác viên, Thẩm định viên.
 class RolePicker extends StatelessWidget {
   const RolePicker({super.key, required this.selected, required this.onPick});
 
@@ -38,6 +38,13 @@ class RolePicker extends StatelessWidget {
         selected: selected == SignupRole.ctv,
         onTap: _tap(SignupRole.ctv),
         warm: true,
+      ),
+      RoleCard(
+        icon: AppIcons.star,
+        title: 'Thẩm định viên',
+        subtitle: 'Chấm điểm thẩm định công trình cho Vua Thầu',
+        selected: selected == SignupRole.appraiser,
+        onTap: _tap(SignupRole.appraiser),
       ),
     ],
   );

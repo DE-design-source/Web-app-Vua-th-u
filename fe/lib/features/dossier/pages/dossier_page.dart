@@ -23,10 +23,13 @@ class DossierPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.config,
+    this.extra,
   });
 
   final DossierDetailController controller;
   final AppConfigModel config;
+
+  final Widget? extra;
 
   @override
   State<DossierPage> createState() => _DossierPageState();
@@ -228,6 +231,7 @@ class _DossierPageState extends State<DossierPage> {
         onPickVideo: () => _onAddVideo(ImageSource.gallery),
         onPlay: _onPlay,
         onShare: _onShareZalo,
+        extra: widget.extra,
       ),
     );
   }

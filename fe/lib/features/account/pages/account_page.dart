@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:buildmap/core/config/env.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
@@ -122,6 +123,22 @@ class _AccountPageState extends State<AccountPage> {
             if (controller.error.isNotEmpty) ...[
               AppAlert(controller.error, tone: AppStatusTone.bad),
               const SizedBox(height: AppSpace.s4),
+            ],
+            // Góp ý 16/12/2026: thẩm định viên = CTV + chức năng thẩm định; CTV thường không thấy.
+            if (me.user.canAppraise) ...[
+              const AppSectionHeader('Thẩm định'),
+              const SizedBox(height: AppSpace.s3),
+              AppListTile(
+                large: true,
+                leading: AppIcons.star,
+                leadingTone: AppTone.accent,
+                title: 'Thẩm định công trình',
+                subtitle: 'Xem ảnh, chấm sao từng tiêu chí',
+                onTap: () => unawaited(
+                  Navigator.pushNamed(context, AppRoutes.appraisals),
+                ),
+              ),
+              line,
             ],
             const AppSectionHeader('Thanh toán'),
             const SizedBox(height: AppSpace.s3),

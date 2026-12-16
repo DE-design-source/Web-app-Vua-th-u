@@ -35,6 +35,20 @@ void main() {
     expect(me.bank, isNull);
   });
 
+  test('cờ thẩm định viên: chỉ CTV, thiếu thì false', () {
+    const base = {'id': 1, 'username': '0900000001', 'name': 'A'};
+    expect(UserModel.fromJson(base).canAppraise, isFalse);
+    final appraiser = UserModel.fromJson({...base, 'appraiser': true});
+    expect(appraiser.isAppraiser, isTrue);
+    expect(appraiser.canAppraise, isTrue);
+    expect(
+      UserModel.fromJson({...base, 'role': 'nhathau', 'appraiser': true})
+          .canAppraise,
+      isFalse,
+    );
+    expect(MeModel.fromJson(meJson).user.canAppraise, isFalse);
+  });
+
   test('thiếu role coi là CTV', () {
     final user = UserModel.fromJson({
       'id': 1,

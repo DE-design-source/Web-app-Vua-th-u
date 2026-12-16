@@ -1,0 +1,87 @@
+import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/features/appraisal/appraisal_model.dart';
+import 'package:buildmap/features/appraisal/appraisal_project_model.dart';
+
+/// Cỡ ảnh máy chủ trả: [thumb] cho ô lưới nhỏ, [card] cho ảnh bìa, [full] để xem lớn.
+enum AppraisalPhotoSize {
+  thumb('thumb'),
+  card('card'),
+  full('');
+
+  const AppraisalPhotoSize(this.api);
+
+  final String api;
+}
+
+abstract interface class AppraisalRepository {
+  /// [query]: địa chỉ, nhà thầu, mã hồ sơ; [page] tính từ 1.
+  Future<AppraisalProjectPageModel> projects({String query = '', int page = 1});
+  Future<AppraisalProjectDetailModel> project(int id);
+  Future<AppraisalModel> appraisal(int id);
+
+  /// [scores]: mọi tiêu chí, 0 là bỏ chấm.
+  Future<AppraisalSavedModel> save(
+    int id, {
+    required Map<String, int> scores,
+    required String note,
+  });
+
+  String photoUrl(
+    int photoId, {
+    AppraisalPhotoSize size = AppraisalPhotoSize.full,
+  });
+  Map<String, String> get photoHeaders;
+}
+
+/// Thẩm định trên máy chủ Vua Thầu (`/sale/projects`, `/houses/{id}/appraisal`).
+class ApiAppraisalRepository implements AppraisalRepository {
+  const ApiAppraisalRepository(this._api);
+
+  final ApiClient _api;
+
+  @override
+  Future<AppraisalProjectPageModel> projects({
+    String query = '',
+    int page = 1,
+  }) async {
+    final q = query.trim();
+    final result = await _api.get(
+      '/sale/projects',
+      query: {if (q.isNotEmpty) 'q': q, if (page > 1) 'page': '$page'},
+    );
+    return AppraisalProjectPageModel.fromJson(result.map);
+  }
+
+  @override
+  Future<AppraisalProjectDetailModel> project(int id) async =>
+      AppraisalProjectDetailModel.fromJson(
+        (await _api.get('/sale/projects/$id')).map,
+      );
+
+  @override
+  Future<AppraisalModel> appraisal(int id) async =>
+      AppraisalModel.fromJson((await _api.get('/houses/$id/appraisal')).map);
+
+  @override
+  Future<AppraisalSavedModel> save(
+    int id, {
+    required Map<String, int> scores,
+    required String note,
+  }) async => AppraisalSavedModel.fromJson(
+    (await _api.put('/houses/$id/appraisal', {
+      'scores': scores,
+      'note': note,
+    })).map,
+  );
+
+  @override
+  String photoUrl(
+    int photoId, {
+    AppraisalPhotoSize size = AppraisalPhotoSize.full,
+  }) => _api.uri('/photos/$photoId', {
+    if (size.api.isNotEmpty) 'size': size.api,
+  }).toString();
+
+  @override
+  Map<String, String> get photoHeaders => _api.authHeaders;
+}

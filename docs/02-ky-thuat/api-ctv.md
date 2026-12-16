@@ -223,6 +223,14 @@ Xem: mở `<gốc máy chủ><src>` (không cần token, link có hạn). Xoá: 
 ```
 Ảnh biên lai (nếu `has_receipt`): `GET /batches/{id}/receipt` (cần token).
 
+### Thẩm định (CTV có cờ thẩm định viên, góp ý 16/12/2026)
+`user.appraiser` (`GET /me`, đăng nhập): `true` khi admin bật cờ cho CTV; thiếu coi là `false`. App chỉ hiện mục "Thẩm định" (trang Tài khoản) khi `role == "ctv"` và `appraiser == true`. CTV không có cờ gọi các API dưới: 403.
+- Đăng nhập: bước chọn vai trò có ô "Thẩm định viên" (dưới "Cộng tác viên") → về màn nhập SĐT, `POST /auth/phone {phone, as:"thamdinh"}`; link web `/app/?as=thamdinh&phone=09…`. CTV có cờ: vào bình thường (`role:"ctv"`, `appraiser:true`), app mở thẳng mục Thẩm định và nhớ ô Thẩm định. CTV chưa bật cờ / số nhà thầu: 409, app hiện câu báo, không tự đổi vai trò. Số chưa có tài khoản: 404 "Số này chưa có tài khoản thẩm định. Liên hệ admin Vua Thầu." (máy chủ trả `registered:false` thì app báo đúng câu này, không sang đăng ký).
+- `GET /sale/projects?q=&page=` → `{"rows":[{"id","address","lat","lng","province","province_name","floors","stage","contractor_name","contractor_phone"(đã che),"at","cover_id","photos","appraised"}],"found","page","pages"}`; 30 dòng/trang; `q` tìm địa chỉ, nhà thầu, mã.
+- `GET /sale/projects/{id}` → như 1 dòng + `"photo_list":[{"id","time":"YYYY-MM-DD HH:MM","lat","lng"}]`. Ảnh: `GET /photos/{pid}` (`?size=thumb` ô lưới, `?size=card` ảnh bìa).
+- `GET /houses/{id}/appraisal` → `{"criteria":[{"key","label"}],"max_stars":4,"house_id","scores":{"key":1..4},"note","updated_at"|null}` (phiếu của mình; tiêu chí chưa chấm không có trong `scores`).
+- `PUT /houses/{id}/appraisal` `{scores:{key:0..4}, note}` (0 = bỏ chấm; app gửi đủ mọi tiêu chí) → `{"message":"Đã lưu thẩm định.","appraisal":{...như GET}}`. Không chấm tiêu chí nào và không ghi chú: 400. Ghi chú tối đa 2000 ký tự.
+
 ### Khác
 - `GET /geocode?lat=10.77&lng=106.7` → `{"address":"..."}`; tra lỗi → `""`. Máy chủ dùng Google (có key) hoặc OpenStreetMap.
 - `GET /feedback/ask` → `{"ask":false,"photos":6}`. `POST /feedback` → `{"message":"Cảm ơn bạn đã đánh giá! Vua Thầu sẽ đọc từng góp ý."}`.

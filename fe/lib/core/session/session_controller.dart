@@ -129,7 +129,8 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> signIn(String token, String phone) async {
+  /// [as]: ô vai trò đã chọn khi đăng nhập; ô "Thẩm định" được nhớ để lần sau chọn sẵn.
+  Future<void> signIn(String token, String phone, {UserRole? as}) async {
     _api.token = token;
     try {
       me = await _repository.me();
@@ -147,7 +148,10 @@ class SessionController extends ChangeNotifier {
     }
     await _store.writeLastPhone(phone);
     lastPhone = phone;
-    final signedRole = me?.user.role;
+    final user = me?.user;
+    final signedRole = as == UserRole.appraiser && (user?.canAppraise ?? false)
+        ? UserRole.appraiser
+        : user?.role;
     if (signedRole != null && signedRole != UserRole.other) {
       await _store.writeRole(signedRole.api);
       lastRole = signedRole;

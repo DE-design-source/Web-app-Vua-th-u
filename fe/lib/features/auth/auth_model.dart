@@ -114,7 +114,8 @@ const List<String> personalNeeds = [
 ];
 
 /// Vai trò chọn khi tạo tài khoản (bước 1/2). Cá nhân và Doanh nghiệp đều dùng app nhà thầu.
-enum SignupRole { personal, business, ctv }
+/// [appraiser]: thẩm định viên, tài khoản do admin tạo trên web; chọn thì về màn nhập SĐT với `as: "thamdinh"`.
+enum SignupRole { personal, business, ctv, appraiser }
 
 /// Kết quả `POST /auth/register-nt`: có [session] thì vào app ngay;
 /// máy chủ cũ (chờ xác minh) chỉ trả [message].

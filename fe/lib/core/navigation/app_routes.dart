@@ -16,6 +16,10 @@ abstract final class AppRoutes {
   static String captureFor(int dossierId) => '/dossiers/$dossierId/capture';
   static String payout(int id) => '/payouts/$id';
 
+  /// Thẩm định công trình: chỉ CTV được admin bật cờ thẩm định viên.
+  static const String appraisals = '/appraisals';
+  static String appraisal(int id) => '/appraisals/$id';
+
   /// Chi tiết công trình công khai (khách xem được, không cần đăng nhập).
   static String publicSite(int id) => '/public-sites/$id';
 

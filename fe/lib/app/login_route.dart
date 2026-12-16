@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:buildmap/app/app_deps.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/login_link_model.dart';
 import 'package:buildmap/features/auth/pages/login_page.dart';
@@ -58,12 +62,18 @@ class _LoginRouteState extends State<LoginRoute> {
     _closed = true;
     showAppSuccess(context, 'Đăng nhập thành công.');
     final navigator = Navigator.of(context);
+    // Tài khoản thẩm định viên (admin tạo bằng SĐT): mở thẳng mục Thẩm định, trừ khi người dùng bấm
+    // "Chọn Cộng tác viên" (phần CTV vẫn dùng như thường).
+    final appraise =
+        (_auth.role == UserRole.appraiser || !_auth.pickedCtv) &&
+        (widget.deps.session.me?.user.canAppraise ?? false);
     if (widget.link != null) {
       navigator.popUntil((r) => r.isFirst);
-      return;
+    } else {
+      navigator.popUntil((r) => r == route);
+      if (!route.isFirst) navigator.pop();
     }
-    navigator.popUntil((r) => r == route);
-    if (!route.isFirst) navigator.pop();
+    if (appraise) unawaited(navigator.pushNamed(AppRoutes.appraisals));
   }
 
   @override

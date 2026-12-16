@@ -29,6 +29,7 @@ class DossierDetailBody extends StatelessWidget {
     required this.onPickVideo,
     required this.onPlay,
     required this.onShare,
+    this.extra,
   });
 
   final DossierDetailController controller;
@@ -40,6 +41,9 @@ class DossierDetailBody extends StatelessWidget {
   final VoidCallback onRecordVideo;
   final VoidCallback onPickVideo;
   final void Function(DossierVideoModel video) onPlay;
+
+  /// Khung thêm sau thông tin công trình, trước "Lịch sử" (thẩm định viên); do `app/` dựng.
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +73,7 @@ class _DetailContent extends StatelessWidget {
       :onRecordVideo,
       :onPickVideo,
       :onPlay,
+      :extra,
     ) = body;
     final dossier = detail.dossier;
     final bad = dossier.status == 'rejected' || dossier.status == 'returned';
@@ -144,6 +149,7 @@ class _DetailContent extends StatelessWidget {
             enabled: detail.editable && controller.busy.isEmpty,
             aiFields: detail.editable ? detail.aiFields : const {},
           ),
+          ?extra,
           if (detail.logs.isNotEmpty) DossierLogs(detail.logs),
         ],
       ),

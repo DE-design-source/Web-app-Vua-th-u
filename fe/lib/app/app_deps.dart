@@ -11,6 +11,7 @@ import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/core/storage/session_cache_store.dart';
 import 'package:buildmap/core/storage/session_store.dart';
 import 'package:buildmap/features/account/account_repository.dart';
+import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
 import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
@@ -104,4 +105,5 @@ class AppDeps {
   late final AccountRepository account = ApiAccountRepository(api);
   late final FeedbackRepository feedback = ApiFeedbackRepository(api);
   late final ContractorRepository contractor = ApiContractorRepository(api);
+  late final AppraisalRepository appraisal = ApiAppraisalRepository(api);
 }

@@ -33,9 +33,13 @@ class AuthController extends ChangeNotifier {
   /// SĐT chưa có tài khoản nhà thầu (hoặc đang chờ xác minh).
   PhoneNotRegistered? contractorNote;
 
+  /// Người dùng tự bấm chọn Cộng tác viên (thẩm định viên muốn vào như CTV).
+  bool pickedCtv = false;
+
   void pickRole(UserRole value) {
     if (busy) return;
     role = value;
+    pickedCtv = value == UserRole.ctv;
     _clear();
     _notify();
   }
@@ -84,8 +88,13 @@ class AuthController extends ChangeNotifier {
       final result = await _repository.phone(phone, as: as);
       final session = result.session;
       if (session != null) {
-        await _session.signIn(session.accessToken, result.phone);
+        await _session.signIn(session.accessToken, result.phone, as: as);
         return const PhoneSignedIn();
+      }
+      // Thẩm định viên do admin bật cờ cho CTV: không tự đăng ký ở app.
+      if (as == UserRole.appraiser) {
+        error = appraiserNotRegistered;
+        return const PhoneFailed();
       }
       final note = PhoneNotRegistered(
         result.phone,
@@ -112,9 +121,13 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  static const String appraiserNotRegistered =
+      'Số này chưa có tài khoản thẩm định. Liên hệ admin Vua Thầu.';
+
   /// Máy chủ (409): 'Số ... là tài khoản Nhà thầu. Chọn "Nhà thầu" để đăng nhập.'
+  /// Chọn ô Thẩm định thì không tự đổi sang vai trò khác: chỉ hiện câu báo của máy chủ.
   static UserRole? _suggested(ApiException e, UserRole picked) {
-    if (e.status != 409) return null;
+    if (e.status != 409 || picked == UserRole.appraiser) return null;
     final role = e.message.contains('"Nhà thầu"')
         ? UserRole.nhathau
         : e.message.contains('"Cộng tác viên"')

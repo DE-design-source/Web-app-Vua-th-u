@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/validators.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
@@ -157,6 +158,18 @@ class _LoginPageState extends State<LoginPage> {
           spacing: AppSpace.s4,
           children: [
             if (widget.notice.isNotEmpty) AppAlert(widget.notice),
+            // Chọn "Thẩm định viên" (bước chọn vai trò, link web `as=thamdinh`, lần trước).
+            if (auth.role == UserRole.appraiser) ...[
+              const AppAlert(
+                'Đăng nhập thẩm định viên: dùng số cộng tác viên đã được '
+                'admin bật quyền thẩm định.',
+                tone: AppStatusTone.done,
+              ),
+              AppLinkButton(
+                label: 'Chọn Cộng tác viên',
+                onPressed: auth.busy ? null : () => auth.pickRole(UserRole.ctv),
+              ),
+            ],
             AppTextField(
               label: 'Số điện thoại',
               controller: _phone,

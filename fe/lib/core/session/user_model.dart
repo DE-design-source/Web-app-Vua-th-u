@@ -1,9 +1,12 @@
 import 'package:buildmap/core/utils/json_reader.dart';
 
 /// Vai trò tài khoản; máy chủ gửi "ctv", "nhathau", vai trò khác (nhân viên) là [other].
+/// [appraiser] chỉ là ô "Thẩm định" chọn khi đăng nhập (`as: "thamdinh"`): tài khoản vào được
+/// vẫn là CTV có cờ `appraiser` (góp ý 16/12/2026), `/me` không trả vai trò này cho app.
 enum UserRole {
   ctv('ctv'),
   nhathau('nhathau'),
+  appraiser('thamdinh'),
   other('');
 
   const UserRole(this.api);
@@ -13,6 +16,7 @@ enum UserRole {
   static UserRole fromApi(String value) => switch (value) {
     'ctv' => ctv,
     'nhathau' => nhathau,
+    'thamdinh' => appraiser,
     _ => other,
   };
 }
@@ -24,9 +28,10 @@ class UserModel {
     required this.name,
     required this.province,
     this.role = UserRole.ctv,
+    this.isAppraiser = false,
   });
 
-  /// Thiếu `role` (dữ liệu cũ) coi là CTV.
+  /// Thiếu `role` (dữ liệu cũ) coi là CTV; thiếu `appraiser` coi là không có quyền thẩm định.
   factory UserModel.fromJson(Json json) {
     final role = json['role'];
     return UserModel(
@@ -35,6 +40,7 @@ class UserModel {
       name: json.str('name'),
       province: '',
       role: role is String ? UserRole.fromApi(role) : UserRole.ctv,
+      isAppraiser: json['appraiser'] == true,
     );
   }
 
@@ -44,7 +50,13 @@ class UserModel {
   final String province;
   final UserRole role;
 
+  /// Admin bật cờ "Thẩm định viên" cho tài khoản CTV (góp ý 16/12/2026).
+  final bool isAppraiser;
+
   bool get isContractor => role == UserRole.nhathau;
+
+  /// CTV có cờ thẩm định: app hiện thêm mục "Thẩm định", phần CTV giữ nguyên.
+  bool get canAppraise => role == UserRole.ctv && isAppraiser;
 }
 
 /// Tài khoản nhận tiền: {name, no, owner} của máy chủ.

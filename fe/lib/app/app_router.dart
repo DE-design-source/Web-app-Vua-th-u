@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_gate.dart';
+import 'package:buildmap/app/appraisal_routes.dart';
 import 'package:buildmap/app/capture_route.dart';
 import 'package:buildmap/app/contractor_routes.dart';
 import 'package:buildmap/app/feedback_prompt.dart';
@@ -121,8 +122,11 @@ Widget _page(AppDeps deps, RouteSettings settings) {
           ensureSignedIn: _againAs(context, deps),
         ),
         config: config,
+        extra: dossierAppraisal(deps, int.parse(id)),
       ),
     ),
+    ['appraisals', ...] when deps.session.me?.user.canAppraise ?? false =>
+      appraisalPage(deps, parts),
     ['payouts', final id] when int.tryParse(id) != null => PayoutPage(
       controller: IncomeController(() => deps.income.payout(int.parse(id))),
     ),
