@@ -55,8 +55,12 @@ class _FakeController extends Fake implements CameraController {
 }
 
 class _Harness {
+  _Harness({this.watch = false});
+
+  final bool watch;
   final controllers = <_FakeController>[];
   final errors = <String>[];
+  CameraStream stream = CameraStream.live;
 
   late final camera = CaptureCamera(
     onVideo: (_) {},
@@ -67,6 +71,8 @@ class _Harness {
       controllers.add(c);
       return c;
     },
+    streamState: () => stream,
+    watch: watch,
   );
 
   Future<void> openReady() async {
@@ -291,4 +297,36 @@ void main() {
       expect(h.camera.busy, isFalse);
     },
   );
+
+  group('khung ngắm đen trên web (góp ý 16/12/2026)', () {
+    test('luồng máy ảnh ngắt thì tự mở lại máy ảnh', () async {
+      final h = _Harness(watch: true);
+      await h.openReady();
+      h.camera.checkStream();
+      expect(h.controllers, hasLength(1));
+      h.stream = CameraStream.dead;
+      h.camera.checkStream();
+      await pumpEventQueue();
+      expect(h.controllers.first.isDisposed, isTrue);
+      expect(h.controllers, hasLength(2));
+      h.controllers.last.initialized.complete();
+      await pumpEventQueue();
+      expect(h.camera.camera, same(h.controllers.last));
+      h.camera.dispose();
+    });
+
+    test('tắt hình thoáng qua thì chờ, tắt liền 3 lần mới mở lại', () async {
+      final h = _Harness(watch: true);
+      await h.openReady();
+      h.stream = CameraStream.muted;
+      h.camera
+        ..checkStream()
+        ..checkStream();
+      expect(h.controllers, hasLength(1));
+      h.camera.checkStream();
+      await pumpEventQueue();
+      expect(h.controllers, hasLength(2));
+      h.camera.dispose();
+    });
+  });
 }

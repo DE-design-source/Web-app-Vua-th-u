@@ -1,21 +1,36 @@
 import 'dart:async';
 
 import 'package:buildmap/core/device/capture_camera_controller.dart';
+import 'package:buildmap/core/device/capture_flash.dart';
+import 'package:buildmap/core/device/capture_watch.dart';
 import 'package:buildmap/core/device/capture_zoom.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 
 export 'package:buildmap/core/device/capture_camera_controller.dart';
+export 'package:buildmap/core/device/capture_watch.dart';
 
 /// Máy ảnh của màn chụp: mở/đóng, flash, thu phóng, chụp ảnh, quay video.
-class CaptureCamera extends ChangeNotifier with CaptureZoom {
+class CaptureCamera extends ChangeNotifier
+    with CaptureZoom, CaptureFlash, CaptureWatch {
   CaptureCamera({
     required this.onVideo,
     required this.onError,
-    this._listCameras = availableCameras,
+    this._listCameras = cachedCameras,
     this._newController = newCaptureController,
     this.maxVideo = const Duration(minutes: 3),
+    this.streamState = cameraStreamState,
+    this.watch = kIsWeb,
   });
+
+  @override
+  final bool watch;
+  @override
+  final CameraStream Function() streamState;
+
+  @override
+  bool get canReopen =>
+      camera != null && !busy && !recording && _opening == null;
 
   /// Quay tới đây thì tự dừng (xem [captureVideoLimit]).
   final Duration maxVideo;
@@ -34,7 +49,6 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   /// Lỗi có thể hết khi mở lại (máy ảnh đang bận...), không phải do chặn quyền hay máy không có.
   bool canRetry = false;
   CaptureMode mode = CaptureMode.photo;
-  FlashMode flash = FlashMode.off;
   bool busy = false;
   bool recording = false;
   Duration elapsed = Duration.zero;
@@ -56,6 +70,7 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   bool get ready => camera != null;
 
   /// Đang mở dở mà bị đóng (đổi chế độ) thì chờ xong rồi mở lại.
+  @override
   Future<void> open() async {
     for (var inflight = _opening; inflight != null; inflight = _opening) {
       if (_openGeneration == _generation) return inflight;
@@ -97,6 +112,7 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
         await next.initialize();
       }
     } on CameraException catch (e) {
+      forgetCameras();
       retry = e.code != 'CameraAccessDenied';
       problem = !retry
           ? 'Không mở được máy ảnh. Kiểm tra quyền máy ảnh trong Cài đặt.'
@@ -110,22 +126,23 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
     camera = problem.isEmpty ? next : null;
     error = problem;
     canRetry = retry;
-    if (camera case final c?) await _setup(c);
+    if (camera case final c?) {
+      await _setup(c);
+      startWatch();
+    }
     _notify();
   }
 
   Future<void> _setup(CameraController c) async {
-    try {
-      await c.setFlashMode(flash);
-    } on Exception {
-      flash = FlashMode.off;
-    }
+    await applyFlash(c);
     await loadZoom(c);
   }
 
   /// Nhả máy ảnh (app vào nền, đổi chế độ); video đang quay sẽ bị bỏ.
+  @override
   Future<void> close() async {
     _generation++;
+    stopWatch();
     final c = camera;
     if (c == null) return;
     _stopTicker();
@@ -141,23 +158,6 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
     mode = next;
     await close();
     await open();
-  }
-
-  Future<void> cycleFlash() async {
-    final c = camera;
-    if (c == null) return;
-    final next = switch (flash) {
-      FlashMode.off => FlashMode.always,
-      FlashMode.always => FlashMode.auto,
-      _ => FlashMode.off,
-    };
-    try {
-      await c.setFlashMode(next);
-      flash = next;
-      _notify();
-    } on Exception {
-      onError('Máy này không đổi được đèn flash.');
-    }
   }
 
   /// Ảnh vừa chụp kèm thời điểm (UTC); null khi chưa chụp được.
@@ -241,6 +241,7 @@ class CaptureCamera extends ChangeNotifier with CaptureZoom {
   void dispose() {
     _disposed = true;
     _generation++;
+    stopWatch();
     _stopTicker();
     unawaited(camera?.dispose());
     camera = null;

@@ -39,6 +39,9 @@ AppShellCenter captureShutter(
   );
 }
 
+/// Phần nào của thanh dưới: cả thanh, chỉ hàng nút (nằm đè trong khung ngắm), chỉ chế độ Ảnh/Video.
+enum CaptureBarPart { all, actions, modes }
+
 /// Thanh dưới nền đen: ảnh đã chụp (chưa có thì chọn ảnh từ máy), nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
 class CaptureBottomBar extends StatelessWidget {
   const CaptureBottomBar({
@@ -49,7 +52,11 @@ class CaptureBottomBar extends StatelessWidget {
     required this.onShoot,
     required this.onDone,
     this.showShutter = true,
+    this.part = CaptureBarPart.all,
   });
+
+  /// Màn chụp CTV (slide 16/12/2026): hàng nút đè trong khung ngắm cho khung ngắm to, Ảnh/Video nằm dưới.
+  final CaptureBarPart part;
 
   final CaptureController controller;
   final CaptureCamera camera;
@@ -66,73 +73,78 @@ class CaptureBottomBar extends StatelessWidget {
     final video = camera.mode == CaptureMode.video;
     final idle = !controller.busy && !camera.busy;
     final shutter = captureShutter(controller, camera, onShoot);
+    final actions = part != CaptureBarPart.modes;
+    final modes = part != CaptureBarPart.actions;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpace.s5,
-        AppSpace.s4,
+        part == CaptureBarPart.all ? AppSpace.s4 : AppSpace.s2,
         AppSpace.s5,
-        AppSpace.s2,
+        part == CaptureBarPart.actions ? AppSpace.s3 : AppSpace.s2,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AppCameraThumb(
-                    label: controller.hasMedia
-                        ? 'Xem ảnh, video đã chụp'
-                        : 'Chọn ảnh từ máy',
-                    bytes: shots.isEmpty ? null : shots.last.bytes,
-                    count: shots.length + controller.videos.length,
-                    onPressed: !controller.hasMedia
-                        ? onPick
-                        : controller.busy
-                        ? null
-                        : () => unawaited(
-                            showCaptureShots(context, controller, onPick),
-                          ),
+          if (actions)
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppCameraThumb(
+                      label: controller.hasMedia
+                          ? 'Xem ảnh, video đã chụp'
+                          : 'Chọn ảnh từ máy',
+                      bytes: shots.isEmpty ? null : shots.last.bytes,
+                      count: shots.length + controller.videos.length,
+                      onPressed: !controller.hasMedia
+                          ? onPick
+                          : controller.busy
+                          ? null
+                          : () => unawaited(
+                              showCaptureShots(context, controller, onPick),
+                            ),
+                    ),
                   ),
                 ),
-              ),
-              if (showShutter)
-                AppCameraShutter(
-                  icon: shutter.icon,
-                  label: shutter.label,
-                  recording: camera.recording,
-                  busy: camera.busy,
-                  onPressed: shutter.onTap,
-                ),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: AppCameraDoneButton(
-                    label: controller.uploading
-                        ? 'Đang tải ${controller.uploaded}'
-                        : controller.hasMedia
-                        ? 'Xong · ${shots.length + controller.videos.length}'
-                        : 'Xong',
-                    busy: controller.busy,
-                    onPressed: controller.hasMedia && idle && !camera.recording
-                        ? onDone
-                        : null,
+                if (showShutter)
+                  AppCameraShutter(
+                    icon: shutter.icon,
+                    label: shutter.label,
+                    recording: camera.recording,
+                    busy: camera.busy,
+                    onPressed: shutter.onTap,
+                  ),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: AppCameraDoneButton(
+                      label: controller.uploading
+                          ? 'Đang tải ${controller.uploaded}'
+                          : controller.hasMedia
+                          ? 'Xong · ${shots.length + controller.videos.length}'
+                          : 'Xong',
+                      busy: controller.busy,
+                      onPressed:
+                          controller.hasMedia && idle && !camera.recording
+                          ? onDone
+                          : null,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s2),
-          AppCameraModeSwitch(
-            modes: const ['Ảnh', 'Video'],
-            selected: video ? 1 : 0,
-            onSelect: camera.recording || !idle
-                ? null
-                : (i) => camera.setMode(
-                    i == 1 ? CaptureMode.video : CaptureMode.photo,
-                  ),
-          ),
+              ],
+            ),
+          if (actions && modes) const SizedBox(height: AppSpace.s2),
+          if (modes)
+            AppCameraModeSwitch(
+              modes: const ['Ảnh', 'Video'],
+              selected: video ? 1 : 0,
+              onSelect: camera.recording || !idle
+                  ? null
+                  : (i) => camera.setMode(
+                      i == 1 ? CaptureMode.video : CaptureMode.photo,
+                    ),
+            ),
         ],
       ),
     );

@@ -73,9 +73,9 @@ class CaptureViewfinder extends StatelessWidget {
         if (camera.zoomLevels.length > 1)
           Positioned(
             right: AppSpace.s1,
-            // Cầm dọc: chừa viên trạng thái ở trên và dải chữ ở đáy.
+            // Cầm dọc: chừa viên trạng thái ở trên, dải chữ và hàng nút (ảnh đã chụp, Xong) ở đáy.
             top: landscape ? 0 : AppSpace.s12,
-            bottom: landscape ? 0 : AppSize.thumb + AppSpace.s6,
+            bottom: landscape ? 0 : AppSize.thumb * 2 + AppSpace.s6,
             child: Center(
               child: SingleChildScrollView(
                 child: AppCameraZoomRail(

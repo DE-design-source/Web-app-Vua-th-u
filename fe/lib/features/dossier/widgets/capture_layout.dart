@@ -77,13 +77,29 @@ class CaptureLayout extends StatelessWidget {
                   onAccount: onAccount,
                 ),
               ),
+              // Slide 16/12/2026: khung ngắm kéo xuống tới hàng nút (ảnh đã chụp, Xong), hàng nút đè trong khung ngắm.
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: CaptureFooter(
-                  controller: controller,
-                  showStamp: camera.ready,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CaptureFooter(
+                      controller: controller,
+                      showStamp: camera.ready,
+                    ),
+                    CaptureBottomBar(
+                      controller: controller,
+                      camera: camera,
+                      onPick: onPick,
+                      onShoot: onShoot,
+                      onDone: onDone,
+                      showShutter: navBar == null,
+                      part: CaptureBarPart.actions,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -96,6 +112,7 @@ class CaptureLayout extends StatelessWidget {
           onShoot: onShoot,
           onDone: onDone,
           showShutter: navBar == null,
+          part: CaptureBarPart.modes,
         ),
       ],
     ),
