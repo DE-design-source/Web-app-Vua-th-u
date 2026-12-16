@@ -7,6 +7,7 @@ import 'package:buildmap/core/utils/validators.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
 import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/widgets/contractor_note.dart';
+import 'package:buildmap/features/auth/widgets/login_role_tiles.dart';
 import 'package:buildmap/shared/layout/app_login_frame.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -158,18 +159,21 @@ class _LoginPageState extends State<LoginPage> {
           spacing: AppSpace.s4,
           children: [
             if (widget.notice.isNotEmpty) AppAlert(widget.notice),
-            // Chọn "Thẩm định viên" (bước chọn vai trò, link web `as=thamdinh`, lần trước).
-            if (auth.role == UserRole.appraiser) ...[
+            LoginRoleTiles(
+              selected: switch (auth.role) {
+                UserRole.nhathau => UserRole.nhathau,
+                UserRole.appraiser => UserRole.appraiser,
+                _ => UserRole.ctv,
+              },
+              onPick: auth.busy ? null : auth.pickRole,
+            ),
+            // Thẩm định viên (ô trên, link web `as=thamdinh`, lần trước).
+            if (auth.role == UserRole.appraiser)
               const AppAlert(
                 'Đăng nhập thẩm định viên: dùng số cộng tác viên đã được '
                 'admin bật quyền thẩm định.',
                 tone: AppStatusTone.done,
               ),
-              AppLinkButton(
-                label: 'Chọn Cộng tác viên',
-                onPressed: auth.busy ? null : () => auth.pickRole(UserRole.ctv),
-              ),
-            ],
             AppTextField(
               label: 'Số điện thoại',
               controller: _phone,

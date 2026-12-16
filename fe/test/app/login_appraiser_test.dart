@@ -143,7 +143,7 @@ void main() {
     final sent = <Object?>[];
     await _open(tester, _server(sent));
 
-    await tester.tap(find.text('Chọn Cộng tác viên'));
+    await tester.tap(find.text('Cộng tác viên'));
     await tester.pump();
     expect(find.textContaining('Đăng nhập thẩm định viên'), findsNothing);
     await _continue(tester);

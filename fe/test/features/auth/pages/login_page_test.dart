@@ -59,20 +59,47 @@ Future<void> _submit(WidgetTester tester, String phone) async {
 }
 
 void main() {
-  testWidgets('chỉ có ô SĐT (+84), không chọn vai trò, không OTP', (
-    tester,
-  ) async {
+  testWidgets('ô SĐT (+84) và 3 ô vai trò như web, không OTP', (tester) async {
     await _open(tester, FakeAuthRepository());
     expect(find.text('Đăng nhập hoặc tạo tài khoản'), findsOneWidget);
     expect(find.text('+84'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Cộng tác viên'), findsNothing);
+    for (final role in ['Cộng tác viên', 'Nhà thầu', 'Thẩm định viên']) {
+      expect(find.text(role), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
     expect(
       find.text(
         'Số điện thoại chỉ dùng để xác thực, không chia sẻ cho bên thứ ba',
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('chọn ô Nhà thầu / Thẩm định viên: gửi đúng vai trò', (
+    tester,
+  ) async {
+    final repo = FakeAuthRepository(
+      replies: {
+        UserRole.nhathau: signedInReply,
+        UserRole.appraiser: signedInReply,
+      },
+    );
+    await _open(tester, repo);
+    await tester.tap(find.text('Nhà thầu'));
+    await tester.pump();
+    await _submit(tester, '0912345678');
+    expect(repo.calls, ['phone 0912345678 nhathau']);
+
+    final repo2 = FakeAuthRepository(
+      replies: {UserRole.appraiser: signedInReply},
+    );
+    await _open(tester, repo2);
+    await tester.tap(find.text('Thẩm định viên'));
+    await tester.pump();
+    expect(find.textContaining('Đăng nhập thẩm định viên'), findsOneWidget);
+    await _submit(tester, '0912345678');
+    expect(repo2.calls, ['phone 0912345678 thamdinh']);
   });
 
   testWidgets('gõ số sau +84: gửi dạng 0xxx', (tester) async {
