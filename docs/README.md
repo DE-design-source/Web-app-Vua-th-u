@@ -1,5 +1,7 @@
 # Tài liệu BuildMap
 
+- `01-tong-quan/`: tổng quan
+  - [Logic hệ thống và vai trò](01-tong-quan/vua-thau-map-logic-he-thong.md) — vai trò, quyền, vòng đời hồ sơ, tiền, nhà thầu, thẩm định, luật làm giao diện và sửa lỗi (chuẩn cho mọi lần sửa).
 - `02-ky-thuat/`: kỹ thuật
   - [API cộng tác viên](02-ky-thuat/api-ctv.md) — hợp đồng API thật của backend Vua Thầu dùng chung mà app CTV gọi, kèm JSON mẫu.
 - `04-van-hanh/`: vận hành
