@@ -82,6 +82,8 @@ class AppraisalPhotoViewer extends StatefulWidget {
 class _AppraisalPhotoViewerState extends State<AppraisalPhotoViewer> {
   late final PageController _pages = PageController(initialPage: widget.start);
   late int _index = widget.start;
+  bool _zoomed =
+      false; // đang phóng ảnh: khoá vuốt sang ảnh khác để kéo xem chỗ khác
 
   @override
   void dispose() {
@@ -105,8 +107,13 @@ class _AppraisalPhotoViewerState extends State<AppraisalPhotoViewer> {
         child: PageView.builder(
           controller: _pages,
           itemCount: photos.length,
-          onPageChanged: (i) => setState(() => _index = i),
-          itemBuilder: (context, i) => InteractiveViewer(
+          physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+          onPageChanged: (i) => setState(() {
+            _index = i;
+            _zoomed = false;
+          }),
+          itemBuilder: (context, i) => AppZoomPage(
+            onZoomChanged: (z) => setState(() => _zoomed = z),
             child: AppPhoto(
               source: AppPhotoSource(
                 widget.repository.photoUrl(photos[i].id),

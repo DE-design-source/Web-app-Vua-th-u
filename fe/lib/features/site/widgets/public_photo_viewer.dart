@@ -23,6 +23,8 @@ class PublicPhotoViewer extends StatefulWidget {
 class _PublicPhotoViewerState extends State<PublicPhotoViewer> {
   late final PageController _pages = PageController(initialPage: widget.start);
   late int _index = widget.start;
+  bool _zoomed =
+      false; // đang phóng ảnh: khoá vuốt sang ảnh khác để kéo xem chỗ khác
 
   @override
   void dispose() {
@@ -39,8 +41,13 @@ class _PublicPhotoViewerState extends State<PublicPhotoViewer> {
       child: PageView.builder(
         controller: _pages,
         itemCount: widget.urls.length,
-        onPageChanged: (i) => setState(() => _index = i),
-        itemBuilder: (context, i) => InteractiveViewer(
+        physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+        onPageChanged: (i) => setState(() {
+          _index = i;
+          _zoomed = false;
+        }),
+        itemBuilder: (context, i) => AppZoomPage(
+          onZoomChanged: (z) => setState(() => _zoomed = z),
           child: AppPhoto(
             source: AppPhotoSource(widget.urls[i], const {}),
             fit: BoxFit.contain,

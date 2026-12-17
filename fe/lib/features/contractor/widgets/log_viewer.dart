@@ -63,6 +63,8 @@ class LogViewer extends StatefulWidget {
 class _LogViewerState extends State<LogViewer> {
   late final PageController _pages = PageController(initialPage: widget.start);
   late int _index = widget.start;
+  bool _zoomed =
+      false; // đang phóng ảnh: khoá vuốt sang ảnh khác để kéo xem chỗ khác
 
   @override
   void dispose() {
@@ -91,8 +93,15 @@ class _LogViewerState extends State<LogViewer> {
                     child: PageView.builder(
                       controller: _pages,
                       itemCount: photos.length,
-                      onPageChanged: (i) => setState(() => _index = i),
-                      itemBuilder: (context, i) => InteractiveViewer(
+                      physics: _zoomed
+                          ? const NeverScrollableScrollPhysics()
+                          : null,
+                      onPageChanged: (i) => setState(() {
+                        _index = i;
+                        _zoomed = false;
+                      }),
+                      itemBuilder: (context, i) => AppZoomPage(
+                        onZoomChanged: (z) => setState(() => _zoomed = z),
                         child: AppPhoto(
                           source: photos[i],
                           fit: BoxFit.contain,

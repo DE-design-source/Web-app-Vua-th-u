@@ -81,3 +81,68 @@ Future<void> showAppViewer(BuildContext context, WidgetBuilder builder) =>
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: builder));
+
+/// Một ảnh trong màn xem: chụm 2 ngón hoặc chạm đúp để phóng (tối đa [maxScale] lần), đã phóng thì kéo xem chỗ khác,
+/// chạm đúp lần nữa về vừa khung. [onZoomChanged] báo đang phóng hay không, để PageView khoá vuốt sang ảnh khác.
+class AppZoomPage extends StatefulWidget {
+  const AppZoomPage({super.key, required this.child, this.onZoomChanged});
+
+  static const double maxScale = 5;
+  static const double tapScale = 2.5;
+
+  final Widget child;
+  final ValueChanged<bool>? onZoomChanged;
+
+  @override
+  State<AppZoomPage> createState() => _AppZoomPageState();
+}
+
+class _AppZoomPageState extends State<AppZoomPage> {
+  final TransformationController _zoom = TransformationController();
+  Offset _tap = Offset.zero;
+  bool _zoomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _zoom.addListener(_onTransform);
+  }
+
+  @override
+  void dispose() {
+    _zoom
+      ..removeListener(_onTransform)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onTransform() {
+    final zoomed = _zoom.value.getMaxScaleOnAxis() > 1.01;
+    if (zoomed == _zoomed) return;
+    _zoomed = zoomed;
+    widget.onZoomChanged?.call(zoomed);
+  }
+
+  void _onDoubleTap() {
+    if (_zoomed) {
+      _zoom.value = Matrix4.identity();
+      return;
+    }
+    // giữ nguyên điểm vừa chạm: dời ngược (s - 1) lần toạ độ điểm đó
+    const s = AppZoomPage.tapScale;
+    _zoom.value = Matrix4.identity()
+      ..translateByDouble(-_tap.dx * (s - 1), -_tap.dy * (s - 1), 0, 1)
+      ..scaleByDouble(s, s, 1, 1);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onDoubleTapDown: (d) => _tap = d.localPosition,
+    onDoubleTap: _onDoubleTap,
+    child: InteractiveViewer(
+      transformationController: _zoom,
+      maxScale: AppZoomPage.maxScale,
+      child: widget.child,
+    ),
+  );
+}

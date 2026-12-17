@@ -76,6 +76,8 @@ class _PhotoViewerState extends State<PhotoViewer> {
     initialPage: widget.initial,
   );
   late int _index = widget.initial;
+  bool _zoomed =
+      false; // đang phóng ảnh: khoá vuốt sang ảnh khác để kéo xem chỗ khác
 
   @override
   void dispose() {
@@ -117,16 +119,23 @@ class _PhotoViewerState extends State<PhotoViewer> {
               child: PageView.builder(
                 controller: _pages,
                 itemCount: photos.length,
-                onPageChanged: (i) => setState(() => _index = i),
+                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                onPageChanged: (i) => setState(() {
+                  _index = i;
+                  _zoomed = false;
+                }),
                 itemBuilder: (context, i) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-                  child: AppPhoto(
-                    source: AppPhotoSource(
-                      widget.controller.photoUrl(photos[i].id),
-                      widget.controller.photoHeaders,
+                  child: AppZoomPage(
+                    onZoomChanged: (z) => setState(() => _zoomed = z),
+                    child: AppPhoto(
+                      source: AppPhotoSource(
+                        widget.controller.photoUrl(photos[i].id),
+                        widget.controller.photoHeaders,
+                      ),
+                      fit: BoxFit.contain,
+                      label: 'Ảnh ${i + 1}',
                     ),
-                    fit: BoxFit.contain,
-                    label: 'Ảnh ${i + 1}',
                   ),
                 ),
               ),
