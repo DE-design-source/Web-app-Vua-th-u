@@ -11,6 +11,7 @@ void main() {
       deps: AppDeps(
         pendingMedia: const DevicePendingMediaStore(),
         sessionCache: const DeviceSessionCacheStore(),
+        openSite: int.tryParse(Uri.base.queryParameters['site'] ?? ''),
       ),
     ),
   );

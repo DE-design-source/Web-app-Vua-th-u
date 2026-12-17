@@ -36,7 +36,13 @@ class AppDeps {
     this.guestAutoCapture = true,
     this.ctvAutoCapture = true,
     this.openUrl = openExternalUrl,
+    this.openSite,
   }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl) {
+    if (openSite != null) {
+      guestAutoCapture = false;
+      ctvAutoCapture = false;
+      ntAutoCapture = false;
+    }
     session = SessionController(
       api: this.api,
       repository: SessionRepository(
@@ -87,6 +93,10 @@ class AppDeps {
 
   /// CTV mở app (web và Android) với phiên sẵn có: tự mở máy ảnh 1 lần, giống nhà thầu (góp ý 05-06/12/2026).
   bool ctvAutoCapture;
+
+  /// Link chung web và app `/app/?site=<id>` (web `/ban-do/<id>` mở trên điện thoại):
+  /// mở trang công trình đó 1 lần khi vào app, không tự mở máy ảnh.
+  int? openSite;
 
   /// Nhà thầu bấm tab ở màn chụp mở từ trong dự án: khung tab chuyển sang tab này.
   final ValueNotifier<int?> ntTab = ValueNotifier<int?>(null);

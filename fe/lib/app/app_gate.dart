@@ -50,6 +50,9 @@ class _AppGateState extends State<AppGate> {
     final status = session.status;
     final changed = status != _last;
     _last = status;
+    if (status == SessionStatus.signedIn || status == SessionStatus.signedOut) {
+      _openSite();
+    }
     // Đã qua trạng thái chưa đăng nhập: lần vào CTV / nhà thầu sau không phải mở app với phiên sẵn có,
     // vừa đăng nhập / đăng ký xong thì vào Trang chủ, không tự mở máy ảnh.
     if (status == SessionStatus.signedOut) {
@@ -69,6 +72,18 @@ class _AppGateState extends State<AppGate> {
       case SessionStatus.signedOut || SessionStatus.starting:
         return;
     }
+  }
+
+  /// Link `/app/?site=<id>`: chỉ AppGate ở trang gốc mở trang công trình, 1 lần.
+  void _openSite() {
+    final id = widget.deps.openSite;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !(ModalRoute.of(context)?.isFirst ?? true)) return;
+      if (widget.deps.openSite != id) return;
+      widget.deps.openSite = null;
+      unawaited(Navigator.pushNamed(context, AppRoutes.publicSite(id)));
+    });
   }
 
   /// Mở app khi mất mạng mà còn phiên và bản nhớ: vào app như thường, báo đang ngoại tuyến.
