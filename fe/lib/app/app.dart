@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_router.dart';
 import 'package:buildmap/core/session/session_controller.dart';
@@ -17,18 +19,40 @@ class BuildMapApp extends StatefulWidget {
 class _BuildMapAppState extends State<BuildMapApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
   SessionStatus? _last;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
     super.initState();
     widget.deps.session.addListener(_onSession);
     widget.deps.session.start();
+    if (widget.deps.usage != null) {
+      _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
+    }
   }
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     widget.deps.session.removeListener(_onSession);
     super.dispose();
+  }
+
+  /// Báo dùng app: về màn hình là mở, ẩn / xuống nền / bị đóng là đóng.
+  /// `inactive` (kéo thanh thông báo, hộp xin quyền) vẫn tính là đang dùng.
+  void _onLifecycle(AppLifecycleState state) {
+    final usage = widget.deps.usage;
+    if (usage == null) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        unawaited(usage.resume());
+      case AppLifecycleState.hidden ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.detached:
+        unawaited(usage.pause());
+      case AppLifecycleState.inactive:
+        break;
+    }
   }
 
   /// Đăng xuất hoặc hết phiên khi đang ở trang con: về trang gốc (chế độ khách).
@@ -37,6 +61,11 @@ class _BuildMapAppState extends State<BuildMapApp> {
   void _onSession() {
     final session = widget.deps.session;
     final status = session.status;
+    // Báo mở app khi đã đọc xong token trên máy: máy được gắn với tài khoản ngay lần mở đầu.
+    if (status != SessionStatus.starting) {
+      final usage = widget.deps.usage;
+      if (usage != null) unawaited(usage.start());
+    }
     final changed = status != _last;
     _last = status;
     if (!changed || status != SessionStatus.signedOut) return;

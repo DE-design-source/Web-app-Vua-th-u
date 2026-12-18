@@ -3,6 +3,8 @@
     "dependencies": [
       "camera",
       "cupertino_icons",
+      "firebase_core",
+      "firebase_messaging",
       "flutter",
       "flutter_map",
       "flutter_secure_storage",
