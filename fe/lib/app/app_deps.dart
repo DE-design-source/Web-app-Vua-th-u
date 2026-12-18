@@ -1,11 +1,14 @@
 import 'package:buildmap/core/config/env.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_client.dart';
+import 'package:buildmap/core/session/app_usage_reporter.dart';
+import 'package:buildmap/core/session/app_usage_repository.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/session_repository.dart';
 import 'package:buildmap/core/storage/capture_settings_store.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
+import 'package:buildmap/core/storage/install_id_store.dart';
 import 'package:buildmap/core/storage/owned_pending_media_store.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/core/storage/session_cache_store.dart';
@@ -37,6 +40,8 @@ class AppDeps {
     this.ctvAutoCapture = true,
     this.openUrl = openExternalUrl,
     this.openSite,
+    InstallIdStore? installId,
+    PushTokenSource pushTokens = const NoPushTokenSource(),
   }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl) {
     if (openSite != null) {
       guestAutoCapture = false;
@@ -52,6 +57,13 @@ class AppDeps {
       store: store,
       onLeave: (userId) => _forgetPending(userId),
     );
+    usage = installId == null
+        ? null
+        : AppUsageReporter(
+            repository: ApiAppUsageRepository(this.api),
+            store: installId,
+            pushTokens: pushTokens,
+          );
     this.pendingMedia = OwnedPendingMediaStore(
       pendingMedia ?? MemoryPendingMediaStore(),
       owner: () => pendingMediaOwnerOf(session.me?.user.id),
@@ -107,6 +119,10 @@ class AppDeps {
   /// Tăng khi khung khách đã bị thay mà vẫn tạo hồ sơ (khách đăng nhập lúc gửi ảnh).
   final ValueNotifier<int> dossiersChanged = ValueNotifier<int>(0);
   late final SessionController session;
+
+  /// Báo máy chủ lần mở app, thời gian dùng; null khi không truyền kho mã máy
+  /// ([main] truyền kho trên máy, test mặc định không gửi gì).
+  late final AppUsageReporter? usage;
 
   late final AuthRepository auth = ApiAuthRepository(api);
   late final DossierRepository dossiers = ApiDossierRepository(api);

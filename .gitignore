@@ -1,2 +1,5 @@
 .playwright-mcp/
 .env
+
+# Khoá Firebase (service account): không bao giờ đưa lên git
+*firebase-adminsdk*.json

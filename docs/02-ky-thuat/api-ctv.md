@@ -50,6 +50,7 @@ Mục lọc (`tab`) của `/ctv/home`: `""` Tất cả · `can_lam` Cần xử l
 | POST | `/photos/check` | CTV | multipart `file`, `meta`: AI kiểm 1 ảnh ngay sau khi chụp, trả `problems` để nhắc (khách thì không gọi) |
 | GET | `/feedback/ask` | CTV | `{ask, photos}`: hỏi đánh giá khi đủ 30 ảnh |
 | POST | `/feedback` | CTV | `{stars, comment, later, version, platform}` |
+| POST | `/public/app-usage` | Không cần (có token thì gắn tài khoản) | Báo mở app / thời gian dùng: `{install_id, event, seconds?, platform, app_version, os_version?, push_token?}` → `{ok:true}`; không bao giờ trả 401 (xem dưới) |
 
 Không có endpoint nào app cần mà backend thiếu: chưa phải thêm gì vào backend.
 
@@ -230,6 +231,21 @@ Xem: mở `<gốc máy chủ><src>` (không cần token, link có hạn). Xoá: 
 - `GET /sale/projects/{id}` → như 1 dòng + `"photo_list":[{"id","time":"YYYY-MM-DD HH:MM","lat","lng"}]`. Ảnh: `GET /photos/{pid}` (`?size=thumb` ô lưới, `?size=card` ảnh bìa).
 - `GET /houses/{id}/appraisal` → `{"criteria":[{"key","label"}],"max_stars":4,"house_id","scores":{"key":1..4},"note","updated_at"|null}` (phiếu của mình; tiêu chí chưa chấm không có trong `scores`).
 - `PUT /houses/{id}/appraisal` `{scores:{key:0..4}, note}` (0 = bỏ chấm; app gửi đủ mọi tiêu chí) → `{"message":"Đã lưu thẩm định.","appraisal":{...như GET}}`. Không chấm tiêu chí nào và không ghi chú: 400. Ghi chú tối đa 2000 ký tự.
+
+### Báo dùng app `POST /public/app-usage` (18/12/2026)
+Để biết người tải app có dùng thật không. Đặt dưới `/public/` (giới hạn tốc độ theo IP như các đường công khai khác). Không lưu IP, User-Agent.
+```json
+{"install_id":"3f2b8c1e-9a4d-4e7f-8b21-0c5d6e7f8a9b","event":"close","seconds":125,"platform":"android","app_version":"1.0.24"}
+{"success":true,"data":{"ok":true}}
+```
+- `install_id` (bắt buộc): UUID v4 chữ thường 36 ký tự, app sinh 1 lần bằng `Random.secure` và lưu trên máy (`SharedPreferences`, khoá `install_id`). Giới hạn: một `install_id` không chắc ứng với đúng một lần cài. Android Auto Backup sao lưu `SharedPreferences`, nên cài lại hoặc chuyển sang máy mới mà hệ thống khôi phục sao lưu thì app có thể dùng lại mã máy cũ (số máy mới, số lần quay lại có thể lệch). Muốn chặn phải tắt sao lưu cho file này trong `AndroidManifest` (`fe/android/`), cần chủ dự án duyệt; hiện chưa làm.
+- `event` (bắt buộc): `open` | `close`. `seconds` chỉ với `close`: số giây app ở màn hình trước đó; máy chủ kẹp 0..86400.
+- `platform`: `android` | `ios` | `web` (nền tảng khác không gửi). `app_version` ≤ 20 ký tự. `os_version` ≤ 30, tuỳ chọn (bản app này chưa gửi). `push_token` ≤ 4096, mã FCM tuỳ chọn; trống = giữ mã cũ. App Android từ bản này gửi mã FCM (Firebase dự án `app-vuathau`); web và iOS chưa gửi. Máy chủ mỗi sáng gửi tin ngầm `{type:"ping"}` tới mã này, FCM báo mã hết hạn thì coi là máy đã gỡ app.
+- `Authorization: Bearer <token>` tuỳ chọn: token hợp lệ, tài khoản không khoá → gắn `user_id` cho máy (lần sau đè lần trước). Token sai / hết hạn / không có: vẫn nhận, chỉ không gắn tài khoản. Đường này **không bao giờ trả 401** (app gặp 401 sẽ tự đăng xuất).
+- `open`: tạo máy nếu chưa có (`first_seen`), cập nhật `last_seen`, `opens += 1`, platform / phiên bản / push_token / user_id; máy đang bị coi là đã bỏ (`gone_at`) mà mở lại thì xoá `gone_at`, `gone_reason`, `returns += 1`. Cộng `opens` vào dòng ngày hôm nay (giờ VN).
+- `close`: như `open` nhưng không cộng `opens`; cộng `seconds` vào máy và dòng ngày hôm nay (giờ VN). Máy chưa có thì tạo.
+- Lỗi: 400 khi `install_id` hoặc `event` sai (câu báo tiếng Việt); 429 khi quá nhanh.
+- App: báo `open` khi khởi động (sau khi đọc xong token) và khi quay lại sau hơn 5 phút ở nền (quay lại nhanh, vd sau khi mở máy ảnh hệ thống, không tính); báo `close` khi app ẩn / xuống nền / bị đóng. Gửi lỗi thì nuốt im lặng, số giây cộng dồn sang lần `close` sau; mỗi lần `close` gửi tối đa 86400 giây, phần còn lại gửi ở lần `close` sau.
 
 ### Khác
 - `GET /geocode?lat=10.77&lng=106.7` → `{"address":"..."}`; tra lỗi → `""`. Máy chủ dùng Google (có key) hoặc OpenStreetMap.
