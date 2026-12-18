@@ -1,6 +1,7 @@
 import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
+import 'package:buildmap/features/dossier/dossier_amount.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_detail_extra_chip.dart';
@@ -111,7 +112,7 @@ class DossierEstimate extends StatelessWidget {
       spacing: AppSpace.s3,
       children: [
         AppCellGrid(
-          header: AppCell('Tiền dự kiến', formatMoney(detail.estimatedAmount)),
+          header: AppCell('Tiền dự kiến', formatMoney(detail.shownAmount)),
           columns: 3,
           cells: [
             AppCell('Ảnh đạt', '${detail.validPhotos} / $min'),

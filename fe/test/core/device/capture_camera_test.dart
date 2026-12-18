@@ -257,6 +257,27 @@ void main() {
     expect(h.controllers.single.isDisposed, isTrue);
   });
 
+  test(
+    'iPhone từ chối hoặc hạn chế quyền: cũng báo vào Cài đặt, không thử lại',
+    () async {
+      for (final code in [
+        'CameraAccessDeniedWithoutPrompt',
+        'CameraAccessRestricted',
+        'AudioAccessDenied',
+      ]) {
+        final h = _Harness();
+        await h.openFailing(code);
+
+        expect(
+          h.camera.error,
+          'Không mở được máy ảnh. Kiểm tra quyền máy ảnh trong Cài đặt.',
+          reason: code,
+        );
+        expect(h.camera.canRetry, isFalse, reason: code);
+      }
+    },
+  );
+
   test('lỗi máy ảnh khác thì báo kèm mã lỗi và gợi ý thử lại', () async {
     final h = _Harness();
     await h.openFailing('NotAllowedError');

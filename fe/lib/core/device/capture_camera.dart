@@ -113,7 +113,7 @@ class CaptureCamera extends ChangeNotifier
       }
     } on CameraException catch (e) {
       forgetCameras();
-      retry = e.code != 'CameraAccessDenied';
+      retry = !RegExp('Access(Denied|Restricted)').hasMatch(e.code);
       problem = !retry
           ? 'Không mở được máy ảnh. Kiểm tra quyền máy ảnh trong Cài đặt.'
           : 'Không mở được máy ảnh (${e.code}). Bấm Mở máy ảnh để thử lại.';

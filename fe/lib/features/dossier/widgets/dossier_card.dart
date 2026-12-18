@@ -83,7 +83,7 @@ class _Info extends StatelessWidget {
                     ),
             ),
             // Tiền căn phải (ui-rules mục 5).
-            if (dossier.amount > 0)
+            if (dossier.amount > 0 && dossier.status != 'rejected')
               AppText(
                 formatMoney(dossier.amount),
                 tone: AppTone.success,
