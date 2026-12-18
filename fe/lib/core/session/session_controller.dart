@@ -69,6 +69,9 @@ class SessionController extends ChangeNotifier {
     try {
       lastPhone = await _store.readLastPhone();
       lastRole = _known(await _store.readRole());
+      _api.appRole = lastRole == UserRole.appraiser
+          ? UserRole.appraiser.api
+          : null;
       _api.token = await _store.readToken();
     } on Exception {
       return _fail('Không mở được phiên đăng nhập trên máy này, thử lại nhé.');
@@ -131,6 +134,7 @@ class SessionController extends ChangeNotifier {
 
   /// [as]: ô vai trò đã chọn khi đăng nhập; ô "Thẩm định" được nhớ để lần sau chọn sẵn.
   Future<void> signIn(String token, String phone, {UserRole? as}) async {
+    _api.appRole = as == UserRole.appraiser ? UserRole.appraiser.api : null;
     _api.token = token;
     try {
       me = await _repository.me();
@@ -152,6 +156,7 @@ class SessionController extends ChangeNotifier {
     final signedRole = as == UserRole.appraiser && (user?.canAppraise ?? false)
         ? UserRole.appraiser
         : user?.role;
+    if (signedRole != UserRole.appraiser) _api.appRole = null;
     if (signedRole != null && signedRole != UserRole.other) {
       await _store.writeRole(signedRole.api);
       lastRole = signedRole;
@@ -186,6 +191,7 @@ class SessionController extends ChangeNotifier {
   }) async {
     final leaving = me?.user.id;
     _api.token = null;
+    _api.appRole = null;
     me = null;
     offline = false;
     this.notice = expired ? expiredNotice : notice;

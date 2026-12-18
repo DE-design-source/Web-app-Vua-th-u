@@ -6,6 +6,7 @@ import 'package:buildmap/app/home_shell.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/features/auth/login_link_model.dart';
+import 'package:buildmap/features/auth/login_link_source.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:flutter/foundation.dart';
@@ -17,7 +18,7 @@ class AppGate extends StatefulWidget {
 
   final AppDeps deps;
 
-  /// Link mở app; null thì trên web đọc `?as=...&phone=...` của địa chỉ trang.
+  /// Link mở app; null thì trên web đọc link (`?as=...`, SĐT qua sessionStorage) rồi xoá khỏi thanh địa chỉ.
   final LoginLinkModel? link;
 
   @override
@@ -34,7 +35,7 @@ class _AppGateState extends State<AppGate> {
     super.initState();
     _link =
         widget.link ??
-        (kIsWeb ? LoginLinkModel.fromQuery(Uri.base.queryParameters) : null);
+        (kIsWeb ? LoginLinkModel.fromQuery(readLoginLink()) : null);
     widget.deps.session.addListener(_onSession);
     _onSession();
   }

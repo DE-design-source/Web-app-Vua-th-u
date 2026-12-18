@@ -95,4 +95,13 @@ void main() {
     );
     expect(ApiClient.uploadTimeout(200 * mb), const Duration(minutes: 20));
   });
+
+  test('ô Thẩm định viên gửi X-App-Role, ô Cộng tác viên thì không', () {
+    final client = FakeServer().client()..token = 't';
+    expect(client.authHeaders.containsKey('X-App-Role'), isFalse);
+    client.appRole = 'thamdinh';
+    expect(client.authHeaders['X-App-Role'], 'thamdinh');
+    client.token = null;
+    expect(client.authHeaders, isEmpty);
+  });
 }

@@ -1,7 +1,7 @@
 import 'package:buildmap/core/session/user_model.dart';
 import 'package:buildmap/core/utils/validators.dart';
 
-/// Link mở app từ trang đăng nhập web: `/app/?as=nhathau|ctv|thamdinh&phone=09...`.
+/// Link mở app từ trang đăng nhập web: `/app/?as=nhathau|ctv|thamdinh`, SĐT gửi qua sessionStorage (link cũ: `&phone=09...`).
 class LoginLinkModel {
   const LoginLinkModel({
     required this.role,

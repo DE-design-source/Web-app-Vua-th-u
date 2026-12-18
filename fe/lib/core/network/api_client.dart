@@ -52,11 +52,16 @@ class ApiClient {
 
   String? token;
 
+  /// "thamdinh" khi đăng nhập bằng ô Thẩm định viên (gửi `X-App-Role`); ô Cộng tác viên: null,
+  /// máy chủ coi là CTV, không có mục Thẩm định (góp ý 18/12/2026).
+  String? appRole;
+
   /// Gọi khi máy chủ báo phiên hết hạn (401) trong lúc đang đăng nhập.
   void Function()? onUnauthorized;
 
   Map<String, String> get authHeaders => {
     if (token != null) 'Authorization': 'Bearer $token',
+    if (token != null && appRole != null) 'X-App-Role': appRole!,
   };
 
   Uri uri(String path, [Map<String, String> query = const {}]) =>
