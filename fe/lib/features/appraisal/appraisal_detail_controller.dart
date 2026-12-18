@@ -55,6 +55,12 @@ class AppraisalDetailController extends ChangeNotifier {
 
   bool get isEmpty => _scores.isEmpty && _note.trim().isEmpty;
 
+  /// Phiếu đã lưu trên máy chủ và chưa sửa gì thêm: nút lưu đổi xanh lá "Đã lưu thẩm định" (góp ý 18/12/2026).
+  bool get isSaved {
+    final a = appraisal;
+    return a != null && a.isSaved && !isDirty;
+  }
+
   Future<void> load() async {
     loading = true;
     loadError = '';

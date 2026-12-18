@@ -12,6 +12,9 @@ enum AppButtonVariant {
   onAccent,
   danger,
   ghost,
+
+  /// Nền xanh lá nhạt, chữ xanh lá: việc đã xong (vd "Đã lưu thẩm định").
+  success,
 }
 
 class AppButton extends StatelessWidget {
@@ -69,6 +72,11 @@ class AppButton extends StatelessWidget {
         Colors.transparent,
         c.textMuted,
         BorderSide.none,
+      ),
+      AppButtonVariant.success => (
+        c.successTint,
+        c.success,
+        BorderSide(color: c.success),
       ),
     };
     final busy = loading;

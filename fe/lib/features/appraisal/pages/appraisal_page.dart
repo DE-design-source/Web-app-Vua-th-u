@@ -12,6 +12,7 @@ import 'package:buildmap/features/appraisal/widgets/appraisal_score_table.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_voice_note.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -117,7 +118,13 @@ class _AppraisalPageState extends State<AppraisalPage> {
         bottom: _controller.appraisal == null
             ? null
             : AppButton(
-                label: 'Lưu thẩm định',
+                label: _controller.isSaved
+                    ? 'Đã lưu thẩm định'
+                    : 'Lưu thẩm định',
+                icon: _controller.isSaved ? AppIcons.check : null,
+                variant: _controller.isSaved
+                    ? AppButtonVariant.success
+                    : AppButtonVariant.primary,
                 loading: _controller.saving,
                 onPressed: _controller.saving
                     ? null

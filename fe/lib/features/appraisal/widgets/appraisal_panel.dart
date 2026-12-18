@@ -8,6 +8,7 @@ import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_score_table.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_voice_note.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
@@ -136,8 +137,11 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
             ),
             AppText('Điểm trung bình: ${controller.score}', strong: true),
             AppButton(
-              label: 'Lưu thẩm định',
-              variant: AppButtonVariant.brand,
+              label: controller.isSaved ? 'Đã lưu thẩm định' : 'Lưu thẩm định',
+              icon: controller.isSaved ? AppIcons.check : null,
+              variant: controller.isSaved
+                  ? AppButtonVariant.success
+                  : AppButtonVariant.brand,
               loading: controller.saving,
               onPressed: controller.saving ? null : () => unawaited(_onSave()),
             ),

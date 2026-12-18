@@ -4,6 +4,7 @@ import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_router.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
+import 'package:buildmap/shared/layout/phone_frame.dart';
 import 'package:buildmap/shared/ui/app_notice.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,8 +85,10 @@ class _BuildMapAppState extends State<BuildMapApp> {
     theme: AppTheme.light,
     // Chỉ nền trắng (09/12/2026): điện thoại bật chế độ tối không đổi app sang nền đen.
     themeMode: ThemeMode.light,
-    builder: (context, child) =>
-        AppNoticeHost(child: child ?? const SizedBox.shrink()),
+    // trình duyệt máy tính: app trong khung bề ngang điện thoại, không kéo giãn (PhoneFrame)
+    builder: (context, child) => PhoneFrame(
+      child: AppNoticeHost(child: child ?? const SizedBox.shrink()),
+    ),
     initialRoute: initialRoute,
     onGenerateInitialRoutes: (_) => buildInitialRoutes(widget.deps),
     onGenerateRoute: (settings) => buildRoute(widget.deps, settings),

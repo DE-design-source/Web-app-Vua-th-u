@@ -48,6 +48,7 @@ void main() {
     final repo = FakeAppraisalRepository()
       ..sheet = appraisalJson(scores: {'an_toan': 2});
     final controller = await _loaded(repo);
+    expect(controller.isSaved, isFalse);
 
     controller
       ..rate('ve_sinh', 3)
@@ -63,6 +64,9 @@ void main() {
     expect(controller.scores, {'ve_sinh': 3});
     expect(controller.appraisal?.isSaved, isTrue);
     expect(controller.isDirty, isFalse);
+    expect(controller.isSaved, isTrue); // nút xanh lá "Đã lưu thẩm định"
+    controller.rate('be_tong', 1);
+    expect(controller.isSaved, isFalse); // sửa lại: về nút Lưu
   });
 
   test('không chấm và không ghi chú: báo lỗi, không gửi', () async {
