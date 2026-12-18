@@ -4,7 +4,7 @@ abstract final class Env {
     'API_BASE_URL',
     defaultValue: 'http://localhost:8080',
   );
-  static const String appVersion = '1.0.23';
+  static const String appVersion = '1.0.24';
 
   /// Ô bản đồ Vietmap qua proxy có lưu đệm của máy chủ mình (`/tiles/vn/...`): khóa nằm ở máy chủ,
   /// Vietmap lỗi thì máy chủ trả ô OSM; đổi bằng `--dart-define=MAP_TILE_URL=...`.
