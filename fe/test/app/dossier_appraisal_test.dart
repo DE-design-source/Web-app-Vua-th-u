@@ -81,7 +81,7 @@ void main() {
       );
       expect(find.text('Đã chấm 0/3'), findsOneWidget);
       expect(find.text('Ghi chú thẩm định'), findsOneWidget);
-      expect(find.text('Tổng điểm: 0/12'), findsOneWidget);
+      expect(find.text('Điểm trung bình: 0/4'), findsOneWidget);
       final history = find.textContaining('Lịch sử (');
       if (history.evaluate().isNotEmpty) {
         expect(
@@ -93,7 +93,7 @@ void main() {
       await tester.tap(find.byTooltip('3 sao cho Vệ Sinh Công Trình'));
       await tester.pump();
       expect(find.text('Đã chấm 1/3'), findsOneWidget);
-      expect(find.text('Tổng điểm: 3/12'), findsOneWidget);
+      expect(find.text('Điểm trung bình: 3/4'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Lưu thẩm định'));
       await tester.pumpAndSettle();

@@ -13,16 +13,16 @@ class AppraisalScoreTable extends StatelessWidget {
     required this.criteria,
     required this.maxStars,
     required this.scores,
-    required this.total,
-    required this.maxTotal,
+    required this.score,
     required this.onRate,
   });
 
   final List<AppraisalCriterionModel> criteria;
   final int maxStars;
   final Map<String, int> scores;
-  final int total;
-  final int maxTotal;
+
+  /// Điểm trung bình, vd "3,2/4".
+  final String score;
 
   /// null: đang lưu, khoá các sao.
   final void Function(String key, int star)? onRate;
@@ -30,11 +30,7 @@ class AppraisalScoreTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     title: 'Chấm điểm',
-    trailing: AppText(
-      '$total/$maxTotal sao',
-      tone: AppTone.primary,
-      strong: true,
-    ),
+    trailing: AppText(score, tone: AppTone.primary, strong: true),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s3,

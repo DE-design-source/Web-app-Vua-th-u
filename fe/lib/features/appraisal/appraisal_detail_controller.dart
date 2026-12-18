@@ -33,10 +33,17 @@ class AppraisalDetailController extends ChangeNotifier {
   Map<String, int> get scores => _scores;
   String get note => _note;
 
-  int get total => _scores.values.fold(0, (sum, v) => sum + v);
-  int get maxTotal {
-    final a = appraisal;
-    return a == null ? 0 : a.criteria.length * a.maxStars;
+  /// Điểm theo thang trung bình (slide Mai 18/12/2026, vd "3,2/4"): trung bình sao các tiêu chí đã chấm.
+  String get score {
+    final rated = _scores.values.where((v) => v > 0).toList();
+    final mean = rated.isEmpty
+        ? 0.0
+        : rated.fold(0, (sum, v) => sum + v) / rated.length;
+    final rounded = (mean * 10).round();
+    final text = rounded % 10 == 0
+        ? '${rounded ~/ 10}'
+        : '${rounded ~/ 10},${rounded % 10}';
+    return '$text/${appraisal?.maxStars ?? 0}';
   }
 
   /// Phiếu khác bản trên máy chủ: thoát phải hỏi lại.

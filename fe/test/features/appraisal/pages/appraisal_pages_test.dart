@@ -76,16 +76,18 @@ void main() {
     expect(find.text('2 ảnh'), findsOneWidget);
     expect(find.text('Vệ Sinh Công Trình'), findsNothing);
     expect(find.text('1. Vệ Sinh Công Trình'), findsOneWidget);
-    expect(find.text('0/12 sao'), findsOneWidget);
+    expect(find.text('0/4'), findsOneWidget);
 
     await tester.tap(_star(3, 'Vệ Sinh Công Trình'));
     await tester.pump();
-    expect(find.text('3/4'), findsOneWidget);
-    expect(find.text('3/12 sao'), findsOneWidget);
+    expect(
+      find.text('3/4'),
+      findsNWidgets(2),
+    ); // dòng tiêu chí + điểm trung bình
 
     await tester.tap(find.byTooltip('Bỏ chấm Vệ Sinh Công Trình'));
     await tester.pump();
-    expect(find.text('0/12 sao'), findsOneWidget);
+    expect(find.text('0/4'), findsOneWidget);
 
     await tester.tap(_star(2, 'Độ Nét Bê Tông'));
     await tester.enterText(find.byType(TextField), 'Che chắn tốt');

@@ -25,8 +25,7 @@ void main() {
     expect(controller.project?.photos, hasLength(2));
     expect(controller.scores, {'ve_sinh': 3});
     expect(controller.note, 'Gọn');
-    expect(controller.total, 3);
-    expect(controller.maxTotal, 12);
+    expect(controller.score, '3/4');
     expect(controller.isDirty, isFalse);
   });
 

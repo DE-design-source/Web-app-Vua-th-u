@@ -134,10 +134,7 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
               onAccept: _onVoiceText,
               enabled: !controller.saving,
             ),
-            AppText(
-              'Tổng điểm: ${controller.total}/${controller.maxTotal}',
-              strong: true,
-            ),
+            AppText('Điểm trung bình: ${controller.score}', strong: true),
             AppButton(
               label: 'Lưu thẩm định',
               variant: AppButtonVariant.brand,
