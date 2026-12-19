@@ -39,8 +39,8 @@ class AccountReportPreview extends StatelessWidget {
     final r = report;
     final day = formatDate(r.takenAt);
     final company = r.company.isNotEmpty
-        ? displayCompanyName(r.company).toUpperCase()
-        : 'NHÀ THẦU';
+        ? displayCompanyName(r.company)
+        : 'Nhà thầu';
     final thumbs = photoUrls.skip(1).take(4).toList();
     final hidden = photoUrls.length - 1 - thumbs.length;
     return AppCard(
@@ -69,7 +69,7 @@ class AccountReportPreview extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppText(
-                            '$company · NHẬT KÝ THI CÔNG',
+                            '$company · Nhật ký thi công',
                             size: AppTextSize.caption,
                             tone: AppTone.accent,
                             bold: true,

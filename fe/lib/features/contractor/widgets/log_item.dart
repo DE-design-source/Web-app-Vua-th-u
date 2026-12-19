@@ -14,13 +14,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 const List<String> _weekdays = [
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
+  'Thứ hai',
+  'Thứ ba',
+  'Thứ tư',
+  'Thứ năm',
+  'Thứ sáu',
+  'Thứ bảy',
+  'Chủ nhật',
 ];
 
 /// "Thứ Sáu, 04/12/2026 · 17:30" (giờ Việt Nam).

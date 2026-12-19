@@ -139,7 +139,7 @@ void main() {
     await _open(tester, repo);
     expect(find.widgetWithText(AppFilterChip, 'Đang duyệt'), findsOneWidget);
     expect(find.widgetWithText(AppFilterChip, 'Đã duyệt'), findsOneWidget);
-    expect(find.text('ĐÃ NHẬN'), findsOneWidget);
+    expect(find.text('Đã nhận'), findsOneWidget);
     expect(find.byTooltip('Ví'), findsOneWidget);
     await tester.tap(find.text('Lịch sử →'));
     await tester.pumpAndSettle();

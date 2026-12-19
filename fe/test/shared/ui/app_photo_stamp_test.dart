@@ -26,7 +26,7 @@ void main() {
       final source = await _photo(640, 480);
       final stamped = await stampAppPhoto(
         source,
-        lines: const ['Thứ Tư, 02 Tháng 12,2026 11:53', '10.778767°N'],
+        lines: const ['Thứ tư, 02 tháng 12,2026 11:53', '10.778767°N'],
         code: 'ABCDEFGHJKLMNP',
       );
       final before = await _decode(source);
@@ -57,7 +57,7 @@ void main() {
       ]) {
         final stamped = await stampAppPhoto(
           source,
-          lines: const ['Thứ Bảy, 05 Tháng 12, 2026 09:30', '16.05°N, 108.2°E'],
+          lines: const ['Thứ bảy, 05 tháng 12, 2026 09:30', '16.05°N, 108.2°E'],
           code: 'ABC',
           brand: brand,
         );
@@ -75,7 +75,7 @@ void main() {
       final source = await _photo(1200, 900);
       final stamped = await stampAppPhoto(
         source,
-        lines: const ['Thứ Tư, 02 Tháng 12,2026 11:53'],
+        lines: const ['Thứ tư, 02 tháng 12,2026 11:53'],
         code: 'ABC',
       );
       expect(stamped.sublist(0, 3), [0xFF, 0xD8, 0xFF]);

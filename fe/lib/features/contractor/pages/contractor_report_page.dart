@@ -185,7 +185,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
                     ),
                     const SizedBox(height: AppSpace.s4),
                   ],
-                  const AppSectionHeader('XEM TRƯỚC BÁO CÁO', small: true),
+                  const AppSectionHeader('Xem trước báo cáo', small: true),
                   const SizedBox(height: AppSpace.s2),
                   AccountReportPreview(
                     report: report,
@@ -199,7 +199,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
                     onOpen: _onOpen,
                   ),
                   const SizedBox(height: AppSpace.s4),
-                  const AppSectionHeader('GỬI CHO', small: true),
+                  const AppSectionHeader('Gửi cho', small: true),
                   const SizedBox(height: AppSpace.s2),
                   AccountReportOwner(
                     name: _owner,
@@ -210,7 +210,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
                     onPhoneChanged: _onPhoneChanged,
                   ),
                   const SizedBox(height: AppSpace.s4),
-                  const AppSectionHeader('LỜI NHẮN', small: true),
+                  const AppSectionHeader('Lời nhắn', small: true),
                   const SizedBox(height: AppSpace.s2),
                   AppTextField(
                     label: '',

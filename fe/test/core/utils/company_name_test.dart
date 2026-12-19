@@ -22,6 +22,12 @@ void main() {
       );
     });
 
+    test('tên viết thường: viết tắt ngắn và kiểu SmartCons giữ nguyên', () {
+      expect(displayCompanyName('Xây dựng ABC'), 'Xây Dựng ABC');
+      expect(displayCompanyName('SmartCons xây dựng'), 'SmartCons Xây Dựng');
+      expect(displayCompanyName('KIM HAO LE'), 'Kim Hao Le');
+    });
+
     test('bỏ mã số thuế / doanh nghiệp', () {
       expect(
         displayCompanyName('cty TNHH THIẾT KẾ XÂY DỰNG AN PHÚ MSDN 3703029336'),

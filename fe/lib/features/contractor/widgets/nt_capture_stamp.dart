@@ -10,13 +10,13 @@ import 'package:buildmap/shared/ui/app_progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 const List<String> _week = [
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
+  'Thứ hai',
+  'Thứ ba',
+  'Thứ tư',
+  'Thứ năm',
+  'Thứ sáu',
+  'Thứ bảy',
+  'Chủ nhật',
 ];
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -24,7 +24,7 @@ String _two(int n) => n.toString().padLeft(2, '0');
 /// "Thứ Tư, 02 Tháng 12, 2026 11:53" giờ Việt Nam.
 String ntStampClock(DateTime value) {
   final t = toVietnam(value);
-  return '${_week[t.weekday - 1]}, ${_two(t.day)} Tháng ${t.month}, '
+  return '${_week[t.weekday - 1]}, ${_two(t.day)} tháng ${t.month}, '
       '${t.year} ${_two(t.hour)}:${_two(t.minute)}';
 }
 

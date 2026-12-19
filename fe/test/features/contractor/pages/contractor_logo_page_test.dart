@@ -54,12 +54,12 @@ void main() {
     await _open(tester);
 
     expect(find.text('Logo trên ảnh'), findsOneWidget);
-    expect(find.text('XEM TRƯỚC'), findsOneWidget);
+    expect(find.text('Xem trước'), findsOneWidget);
     expect(find.text('Hùng Phát'), findsWidgets);
     expect(find.text('Vua Thầu xác minh'), findsOneWidget);
     expect(find.text('Mặc định: tên công ty dạng chữ'), findsOneWidget);
     expect(find.text('Tải logo công ty lên'), findsOneWidget);
-    expect(find.text('HOẶC'), findsOneWidget);
+    expect(find.text('Hoặc'), findsOneWidget);
     expect(find.text('Kích thước'), findsOneWidget);
     expect(find.text('Vừa'), findsWidgets);
     expect(find.text('Lưu thay đổi'), findsOneWidget);
@@ -176,7 +176,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tên thương hiệu quá dài'), findsOneWidget);
-    expect(find.text('XEM TRƯỚC'), findsOneWidget);
+    expect(find.text('Xem trước'), findsOneWidget);
   });
 
   testWidgets('tải logo lỗi thì báo lỗi', (tester) async {

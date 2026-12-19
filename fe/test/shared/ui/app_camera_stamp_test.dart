@@ -10,7 +10,7 @@ Widget _wrap(Widget child) => MaterialApp(
 
 void main() {
   const lines = [
-    'Chủ Nhật, 22 Tháng 11, 2026 08:19',
+    'Chủ nhật, 22 tháng 11, 2026 08:19',
     '23 Trần Bạch Đằng, TP. HCM',
     '10.782714°N, 106.719365°E',
   ];

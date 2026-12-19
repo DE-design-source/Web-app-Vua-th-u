@@ -40,9 +40,9 @@ class NtCaptureConfirm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const NtCaption('CÔNG TRÌNH'),
+        const NtCaption('Công trình'),
         _ProjectCard(controller: controller, onPick: idle ? onPick : null),
-        const NtCaption('HẠNG MỤC HÔM NAY'),
+        const NtCaption('Hạng mục hôm nay'),
         Wrap(
           spacing: AppSpace.s2,
           runSpacing: AppSpace.s2,

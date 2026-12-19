@@ -61,7 +61,7 @@ class AppMoneyCard extends StatelessWidget {
                     children: [
                       const Expanded(
                         child: AppText(
-                          'ĐÃ NHẬN',
+                          'Đã nhận',
                           size: AppTextSize.caption,
                           tone: AppTone.muted,
                           strong: true,

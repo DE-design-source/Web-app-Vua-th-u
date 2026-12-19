@@ -52,7 +52,7 @@ class NtCaptureMedia extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s2,
       children: [
-        NtCaption('ẢNH ĐÃ CHỤP · ${shots.length}'),
+        NtCaption('Ảnh đã chụp · ${shots.length}'),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),

@@ -15,13 +15,13 @@ String homeGreeting(DateTime now) {
 }
 
 const List<String> _weekdays = [
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
+  'Thứ hai',
+  'Thứ ba',
+  'Thứ tư',
+  'Thứ năm',
+  'Thứ sáu',
+  'Thứ bảy',
+  'Chủ nhật',
 ];
 
 /// Ngày hôm nay, như "Thứ Bảy, 5 tháng 12".

@@ -196,9 +196,9 @@ void main() {
     await tester.pump();
     await _review(tester);
     expect(find.text('Xác nhận nhật ký'), findsOneWidget);
-    expect(find.text('CÔNG TRÌNH'), findsOneWidget);
+    expect(find.text('Công trình'), findsOneWidget);
     expect(find.text('Chọn dự án cho nhật ký'), findsOneWidget);
-    expect(find.text('HẠNG MỤC HÔM NAY'), findsOneWidget);
+    expect(find.text('Hạng mục hôm nay'), findsOneWidget);
     await tester.tap(find.text('Cốt thép'));
     await tester.enterText(find.byType(EditableText), 'Buộc thép sàn');
     await tester.tap(find.text('Tải lên 2 ảnh'));
@@ -255,7 +255,7 @@ void main() {
     expect(results, [true]);
   });
 
-  testWidgets('dự án đã hoàn thành nằm dưới mục ĐÃ HOÀN THÀNH', (tester) async {
+  testWidgets('dự án đã hoàn thành nằm dưới mục Đã hoàn thành', (tester) async {
     final repo = FakeContractorRepository()
       ..projectsData = [
         NtProject.fromJson(ntProjectJson()),
@@ -269,7 +269,7 @@ void main() {
     await _review(tester);
     await tester.tap(find.text('Chọn'));
     await tester.pumpAndSettle();
-    expect(find.text('ĐÃ HOÀN THÀNH'), findsOneWidget);
+    expect(find.text('Đã hoàn thành'), findsOneWidget);
     expect(find.text('Căn hộ Mỹ Khê'), findsOneWidget);
     expect(find.textContaining('Hoàn thành · Ngày'), findsOneWidget);
   });
@@ -421,7 +421,7 @@ void main() {
     _shoot(c);
     await tester.pump();
     await _review(tester);
-    expect(find.text('ẢNH ĐÃ CHỤP · 1'), findsOneWidget);
+    expect(find.text('Ảnh đã chụp · 1'), findsOneWidget);
     expect(find.text('Chụp tiếp'), findsNothing);
     await tester.tap(find.text('Chụp thêm'));
     await tester.pumpAndSettle();

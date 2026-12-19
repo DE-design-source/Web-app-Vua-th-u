@@ -156,7 +156,7 @@ class _ContractorLogoPageState extends State<ContractorLogoPage> {
               : ListView(
                   padding: const EdgeInsets.all(AppSpace.s4),
                   children: [
-                    const AppSectionHeader('XEM TRƯỚC', small: true),
+                    const AppSectionHeader('Xem trước', small: true),
                     const SizedBox(height: AppSpace.s2),
                     AccountLogoPreview(
                       brand: _shownBrand,

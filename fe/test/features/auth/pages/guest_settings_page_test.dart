@@ -49,7 +49,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('ẢNH & THƯƠNG HIỆU'), findsOneWidget);
+    expect(find.text('Ảnh & thương hiệu'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Lưới căn khung')).dy,
       lessThan(tester.getTopLeft(find.text('Lưu ảnh vào máy')).dy),
@@ -93,10 +93,10 @@ void main() {
       'Logo trên ảnh',
       'Dấu thời gian & vị trí',
       'Chất lượng ảnh',
-      'TÀI KHOẢN',
+      'Tài khoản',
       'Thông báo',
       'Bảo mật & mật khẩu',
-      'KHÁC',
+      'Khác',
       'Ngôn ngữ',
       'Tiếng Việt',
       'Hỗ trợ & góp ý',

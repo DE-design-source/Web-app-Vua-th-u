@@ -63,7 +63,7 @@ void main() {
       _resume(tester);
       await tester.pumpAndSettle();
       expect(find.text('Chào buổi sáng!'), findsOneWidget);
-      expect(find.textContaining('Thứ Bảy, 5 tháng 12'), findsOneWidget);
+      expect(find.textContaining('Thứ bảy, 5 tháng 12'), findsOneWidget);
       expect(find.textContaining('Cập nhật hôm qua'), findsOneWidget);
       expect(repo.calls.where((c) => c == 'home').length, 2);
     });

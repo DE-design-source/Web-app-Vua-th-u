@@ -74,14 +74,31 @@ String displayCompanyName(String? name) {
   if (!_letter.hasMatch(t)) return t;
   final stripped = t.replaceAll(_taxId, '').replaceAll(_trailing, '').trim();
   if (_letter.hasMatch(stripped)) t = stripped;
+  // Tên không gõ kiểu viết hoa toàn bộ (quá nửa số chữ in hoa): viết tắt in hoa không
+  // dấu tới 4 chữ (ABC) và kiểu SmartCons giữ nguyên, giống web và máy chủ (CompanyName).
+  final words = [for (final m in _word.allMatches(t)) m[0] ?? ''];
+  final caps = words
+      .where(
+        (w) => w.length >= 2 && w == w.toUpperCase() && w != w.toLowerCase(),
+      )
+      .length;
+  final allUp = caps * 2 > words.length;
   return t.replaceAllMapped(_word, (m) {
     final w = m[0] ?? '';
     final up = w.toUpperCase();
     if (up == 'CTY') return 'Công Ty';
-    if (_upWords.contains(up) || (w.length >= 2 && _noVowel(w))) return up;
     final lo = w.toLowerCase();
+    if (!allUp && _keepAsWritten(w, up, lo)) return w;
+    if (_upWords.contains(up) || (w.length >= 2 && _noVowel(w))) return up;
     return lo[0].toUpperCase() + lo.substring(1);
   });
+}
+
+final RegExp _shortAbbr = RegExp(r'^[A-Z]{2,4}$');
+
+bool _keepAsWritten(String w, String up, String lo) {
+  if (w == up) return _shortAbbr.hasMatch(w);
+  return w != lo && w[0] == up[0] && w != up[0] + lo.substring(1);
 }
 
 /// Cụm chữ loại hình / ngành nghề bỏ qua khi lấy chữ viết tắt (so chữ thường).

@@ -56,7 +56,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('HÙNG PHÁT · NHẬT KÝ THI CÔNG'), findsOneWidget);
+    expect(find.text('Hùng Phát · Nhật ký thi công'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu · 04/12'), findsOneWidget);
     expect(find.text('1 ảnh · 1 video'), findsOneWidget);
     expect(find.text('Xác minh GPS & giờ chụp'), findsOneWidget);
@@ -141,7 +141,7 @@ void main() {
     expect(find.text('Không tìm thấy nhật ký'), findsOneWidget);
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('GỬI CHO'), findsOneWidget);
+    expect(find.text('Gửi cho'), findsOneWidget);
     expect(find.byType(ContractorReportPage), findsOneWidget);
   });
 
@@ -157,8 +157,8 @@ void main() {
 
     expect(find.text('7 ảnh · 1 video'), findsOneWidget);
     expect(find.text('+2'), findsOneWidget);
-    expect(find.text('LỜI NHẮN'), findsOneWidget);
-    expect(find.text('XEM TRƯỚC BÁO CÁO'), findsOneWidget);
+    expect(find.text('Lời nhắn'), findsOneWidget);
+    expect(find.text('Xem trước báo cáo'), findsOneWidget);
   });
 
   testWidgets('gửi Zalo được thì báo đã chép; SĐT sai thì báo kiểm tra', (

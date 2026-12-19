@@ -16,8 +16,8 @@ void main() {
     });
 
     test('ngày hôm nay có thứ, ngày, tháng', () {
-      expect(homeToday(DateTime.utc(2026, 12, 5, 3)), 'Thứ Bảy, 5 tháng 12');
-      expect(homeToday(DateTime.utc(2026, 12, 6, 18)), 'Thứ Hai, 7 tháng 12');
+      expect(homeToday(DateTime.utc(2026, 12, 5, 3)), 'Thứ bảy, 5 tháng 12');
+      expect(homeToday(DateTime.utc(2026, 12, 6, 18)), 'Thứ hai, 7 tháng 12');
     });
   });
 

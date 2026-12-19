@@ -35,7 +35,7 @@ class AccountSettingsSections extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppSectionHeader('ẢNH & THƯƠNG HIỆU', small: true),
+        const AppSectionHeader('Ảnh & thương hiệu', small: true),
         const SizedBox(height: AppSpace.s2),
         AppCard(
           child: Column(
@@ -83,7 +83,7 @@ class AccountSettingsSections extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpace.s5),
-        const AppSectionHeader('TÀI KHOẢN', small: true),
+        const AppSectionHeader('Tài khoản', small: true),
         const SizedBox(height: AppSpace.s2),
         AppCard(
           child: AppListTile(
@@ -94,7 +94,7 @@ class AccountSettingsSections extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpace.s5),
-        const AppSectionHeader('KHÁC', small: true),
+        const AppSectionHeader('Khác', small: true),
         const SizedBox(height: AppSpace.s2),
         AppCard(
           child: Column(

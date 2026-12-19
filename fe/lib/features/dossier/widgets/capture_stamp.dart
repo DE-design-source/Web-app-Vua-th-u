@@ -14,8 +14,8 @@ import 'package:material_ui/material_ui.dart';
 String captureClockText(DateTime local) {
   unawaited(initializeDateFormatting('vi'));
   final day = DateFormat('EEEE', 'vi').format(local);
-  final rest = DateFormat("dd 'Tháng' M, yyyy HH:mm", 'vi').format(local);
-  return '${day[0].toUpperCase()}${day.substring(1)}, $rest';
+  final rest = DateFormat("dd 'tháng' M, yyyy HH:mm", 'vi').format(local);
+  return '${day[0].toUpperCase()}${day.substring(1).toLowerCase()}, $rest';
 }
 
 /// "10.778767°N, 106.713148°E"

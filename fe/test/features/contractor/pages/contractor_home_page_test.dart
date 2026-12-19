@@ -50,7 +50,7 @@ void main() {
     await open(tester);
     expect(tester.takeException(), isNull);
     expect(find.text('Chào buổi sáng!'), findsOneWidget);
-    expect(find.text('Thứ Bảy, 5 tháng 12'), findsOneWidget);
+    expect(find.text('Thứ bảy, 5 tháng 12'), findsOneWidget);
     expect(find.text('Hôm nay bạn đang thi công ở đâu?'), findsOneWidget);
     expect(find.text('Chụp nhật ký hôm nay'), findsOneWidget);
     expect(find.text('Tự động lưu ngày giờ & GPS'), findsOneWidget);

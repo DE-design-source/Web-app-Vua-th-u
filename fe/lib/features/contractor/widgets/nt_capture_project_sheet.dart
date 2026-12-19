@@ -106,7 +106,7 @@ class NtCaptureProjectSheet extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(top: AppSpace.s3, bottom: AppSpace.s1),
             child: AppText(
-              'ĐÃ HOÀN THÀNH',
+              'Đã hoàn thành',
               size: AppTextSize.caption,
               tone: AppTone.muted,
               bold: true,

@@ -58,7 +58,7 @@ void main() {
     expect(find.text('Công Ty TNHH Xây Dựng Hùng Phát'), findsWidgets);
     expect(find.text('HP'), findsOneWidget);
     expect(find.text('Nhà thầu · Xem hồ sơ cá nhân'), findsOneWidget);
-    expect(find.text('ẢNH & THƯƠNG HIỆU'), findsOneWidget);
+    expect(find.text('Ảnh & thương hiệu'), findsOneWidget);
     expect(find.text('Logo trên ảnh'), findsOneWidget);
     expect(find.text('Thay bằng logo công ty bạn'), findsOneWidget);
     expect(find.text('Chia sẻ hồ sơ năng lực'), findsOneWidget);
@@ -68,7 +68,7 @@ void main() {
       tester.getTopLeft(find.text('Lưới căn khung')).dy,
       lessThan(tester.getTopLeft(find.text('Lưu ảnh vào máy')).dy),
     );
-    expect(find.text('KHÁC'), findsOneWidget);
+    expect(find.text('Khác'), findsOneWidget);
     expect(find.text('Hỗ trợ & góp ý'), findsOneWidget);
     expect(find.text('Hồ sơ công ty'), findsNothing);
     expect(find.text('Đăng xuất'), findsOneWidget);

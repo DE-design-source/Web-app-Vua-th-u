@@ -24,7 +24,7 @@ void main() {
           subtitle: 'Biệt thự Bình Chánh · 22/11',
           info: const LogViewerInfo(
             gps: true,
-            when: 'Chủ Nhật, 22/11/2026 · 08:19',
+            when: 'Chủ nhật, 22/11/2026 · 08:19',
             place: '23 Trần Bạch Đằng',
           ),
         ),
@@ -35,7 +35,7 @@ void main() {
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.text('Biệt thự Bình Chánh · 22/11'), findsOneWidget);
     expect(find.text('Có GPS'), findsOneWidget);
-    expect(find.text('Chủ Nhật, 22/11/2026 · 08:19'), findsOneWidget);
+    expect(find.text('Chủ nhật, 22/11/2026 · 08:19'), findsOneWidget);
     expect(find.text('23 Trần Bạch Đằng'), findsOneWidget);
     expect(find.byTooltip('Ảnh trước'), findsNothing);
 

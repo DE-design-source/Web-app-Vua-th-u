@@ -272,7 +272,7 @@ void main() {
       maxVideos: 5,
     );
     final lines = captureStampLines(controller, DateTime(2026, 12, 2, 11, 53));
-    expect(lines, ['Thứ Tư, 02 Tháng 12, 2026 11:53', 'Chưa có vị trí']);
+    expect(lines, ['Thứ tư, 02 tháng 12, 2026 11:53', 'Chưa có vị trí']);
   });
 
   test('dòng in lên ảnh: giờ, địa chỉ rồi mới tới toạ độ', () {
@@ -285,7 +285,7 @@ void main() {
     )..address = '12 Lê Lợi, Đà Nẵng';
     final lines = captureStampLines(controller, DateTime(2026, 12, 2, 11, 53));
     expect(lines, [
-      'Thứ Tư, 02 Tháng 12, 2026 11:53',
+      'Thứ tư, 02 tháng 12, 2026 11:53',
       '12 Lê Lợi, Đà Nẵng',
       'Chưa có vị trí',
     ]);
@@ -294,7 +294,7 @@ void main() {
   test('chữ trên khung ngắm', () {
     expect(
       captureClockText(DateTime(2026, 12, 2, 11, 53)),
-      'Thứ Tư, 02 Tháng 12, 2026 11:53',
+      'Thứ tư, 02 tháng 12, 2026 11:53',
     );
     expect(
       captureCoordText(

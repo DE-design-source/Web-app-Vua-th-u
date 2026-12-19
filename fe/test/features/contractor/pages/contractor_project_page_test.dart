@@ -58,7 +58,7 @@ void main() {
   test('giờ đầy đủ theo giờ Việt Nam có thứ', () {
     expect(
       logFullTime(DateTime.utc(2026, 12, 4, 10, 30)),
-      'Thứ Sáu, 04/12/2026 · 17:30',
+      'Thứ sáu, 04/12/2026 · 17:30',
     );
   });
 
@@ -69,7 +69,7 @@ void main() {
 
     expect(find.text('Nhà phố Hải Châu'), findsWidgets);
     expect(find.text('Cập nhật mới nhất'), findsOneWidget);
-    expect(find.text('Thứ Sáu, 04/12/2026 · 17:30'), findsOneWidget);
+    expect(find.text('Thứ sáu, 04/12/2026 · 17:30'), findsOneWidget);
     expect(find.text('GPS'), findsOneWidget);
     expect(
       find.text('“Cốp pha, Cốt thép. Lắp cốp pha cột tầng 2”'),

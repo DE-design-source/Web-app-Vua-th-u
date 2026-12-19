@@ -102,7 +102,7 @@ class AccountLogoCard extends StatelessWidget {
             children: [
               Expanded(child: Divider(color: c.border)),
               const AppText(
-                'HOẶC',
+                'Hoặc',
                 size: AppTextSize.caption,
                 tone: AppTone.muted,
                 strong: true,
