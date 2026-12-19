@@ -37,6 +37,9 @@ class _SlowLocation implements LocationService {
   );
 
   @override
+  Future<LocationProblem?> status() async => null;
+
+  @override
   Future<void> openSettings() async {}
 }
 

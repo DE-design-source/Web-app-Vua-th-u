@@ -57,6 +57,10 @@ class FakeLocationService implements LocationService {
       granted ? result.position : null;
 
   @override
+  Future<LocationProblem?> status() async =>
+      granted ? null : (result.problem ?? LocationProblem.denied);
+
+  @override
   Future<void> openSettings() async {}
 }
 

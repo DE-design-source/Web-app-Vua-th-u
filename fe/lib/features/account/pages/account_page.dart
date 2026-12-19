@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:buildmap/core/config/env.dart';
+import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/account/account_controller.dart';
 import 'package:buildmap/features/account/widgets/account_bank_tile.dart';
+import 'package:buildmap/features/account/widgets/account_location_tile.dart';
 import 'package:buildmap/features/account/widgets/account_profile_card.dart';
 import 'package:buildmap/features/account/widgets/account_rules_tile.dart';
 import 'package:buildmap/features/account/widgets/account_save_tile.dart';
@@ -18,6 +20,7 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AccountPage extends StatefulWidget {
@@ -26,6 +29,8 @@ class AccountPage extends StatefulWidget {
     required this.session,
     required this.controller,
     this.unsent = '',
+    this.location = const DeviceLocationService(),
+    this.isWeb = kIsWeb,
   });
 
   final SessionController session;
@@ -33,6 +38,12 @@ class AccountPage extends StatefulWidget {
 
   /// "2 ảnh" còn chưa gửi ở màn chụp đang mở bên dưới; đăng xuất, xoá tài khoản là mất.
   final String unsent;
+
+  /// Công tắc "Định vị": xem máy đã bật định vị, cho phép vị trí chưa; bật thì hỏi quyền.
+  final LocationService location;
+
+  /// Web không mở được Cài đặt của máy: báo cách tự mở.
+  final bool isWeb;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -144,15 +155,15 @@ class _AccountPageState extends State<AccountPage> {
             const SizedBox(height: AppSpace.s3),
             AccountBankTile(bank: me.bank),
             line,
-            if (controller.canSaveToDevice && controller.settings != null) ...[
-              const AppSectionHeader('Máy ảnh'),
-              const SizedBox(height: AppSpace.s3),
+            const AppSectionHeader('Máy ảnh'),
+            const SizedBox(height: AppSpace.s3),
+            AccountLocationTile(location: widget.location, isWeb: widget.isWeb),
+            if (controller.canSaveToDevice && controller.settings != null)
               AccountSaveTile(
                 value: controller.saveToDevice,
                 onChanged: (on) => unawaited(_onSaveToDevice(on)),
               ),
-              line,
-            ],
+            line,
             const AppSectionHeader('Tài khoản'),
             const SizedBox(height: AppSpace.s3),
             AppListTile(

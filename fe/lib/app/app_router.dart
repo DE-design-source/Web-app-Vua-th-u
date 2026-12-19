@@ -143,6 +143,7 @@ Widget _page(AppDeps deps, RouteSettings settings) {
         settings: deps.captureSettings,
         canSaveToDevice: deps.gallery.isSupported,
       ),
+      location: deps.location,
       unsent: switch (settings.arguments) {
         final String unsent => unsent,
         _ => '',
