@@ -4,6 +4,7 @@ import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/dossier_photo_lock.dart';
+import 'package:buildmap/features/dossier/dossier_price_model.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:flutter/foundation.dart';
 
@@ -70,6 +71,7 @@ class DossierDetailController extends ChangeNotifier with DossierPhotoLock {
   String photoUrl(int photoId, {bool card = false}) =>
       _repository.photoUrl(photoId, card: card);
   Uri videoUri(String path) => _repository.videoUri(path);
+  Future<DossierPriceModel> price() => _repository.price(id);
 
   Future<void> load() async {
     loading = detail == null;

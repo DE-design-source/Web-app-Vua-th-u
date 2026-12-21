@@ -7,6 +7,7 @@ import 'package:buildmap/features/dossier/widgets/dossier_form.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_header.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_media.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_photo_edit.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_price_dialog.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_progress.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_review.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_stage.dart';
@@ -139,7 +140,15 @@ class _DetailContent extends StatelessWidget {
                       index: 0,
                     ),
             ),
-          DossierEstimate(detail: detail, config: config),
+          DossierEstimate(
+            detail: detail,
+            config: config,
+            onPrice: () => showDossierPrice(
+              context,
+              code: dossier.code,
+              price: controller.price(),
+            ),
+          ),
           if (detail.steps.isNotEmpty) DossierSteps(detail.steps),
           DossierForm(
             state: form,

@@ -98,10 +98,14 @@ class DossierEstimate extends StatelessWidget {
     super.key,
     required this.detail,
     required this.config,
+    this.onPrice,
   });
 
   final DossierDetailModel detail;
   final AppConfigModel config;
+
+  /// Bấm số tiền: mở bảng cách tính.
+  final VoidCallback? onPrice;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +117,7 @@ class DossierEstimate extends StatelessWidget {
       children: [
         AppCellGrid(
           header: AppCell('Tiền dự kiến', formatMoney(detail.shownAmount)),
+          onHeaderTap: onPrice,
           columns: 3,
           cells: [
             AppCell('Ảnh đạt', '${detail.validPhotos} / $min'),

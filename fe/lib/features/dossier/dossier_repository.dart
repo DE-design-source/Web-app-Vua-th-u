@@ -5,6 +5,7 @@ import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/api_mapping.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/dossier_model.dart';
+import 'package:buildmap/features/dossier/dossier_price_model.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 
 /// Mã lỗi khi máy chủ đã ghi xong (lưu, gửi duyệt) mà tải lại hồ sơ ngay sau đó lỗi.
@@ -14,6 +15,9 @@ abstract interface class DossierRepository {
   /// [offset]: bỏ qua bao nhiêu hồ sơ đầu (nút "Tải thêm"); 0 là trang đầu.
   Future<DossierHomeModel> home(String tab, {int offset = 0});
   Future<DossierDetailModel> detail(int id);
+
+  /// Bảng cách tính tiền hồ sơ.
+  Future<DossierPriceModel> price(int id);
 
   /// [base]: bản đã tải; có thì chỉ gửi ô đã đổi (máy chủ giữ nguyên ô không gửi).
   Future<DossierDetailModel> save(
@@ -66,6 +70,10 @@ class ApiDossierRepository implements DossierRepository {
   @override
   Future<DossierDetailModel> detail(int id) async =>
       DossierDetailModel.fromJson((await _api.get('/houses/$id')).map);
+
+  @override
+  Future<DossierPriceModel> price(int id) async =>
+      DossierPriceModel.fromJson((await _api.get('/houses/$id/price')).map);
 
   @override
   Future<DossierDetailModel> save(

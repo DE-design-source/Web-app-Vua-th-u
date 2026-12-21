@@ -2,6 +2,7 @@ import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/dossier_model.dart';
+import 'package:buildmap/features/dossier/dossier_price_model.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 
@@ -38,6 +39,23 @@ class FakeDossierRepository implements DossierRepository {
   Future<DossierDetailModel> detail(int id) async {
     _call('detail');
     return DossierDetailModel.fromJson(detailData());
+  }
+
+  @override
+  Future<DossierPriceModel> price(int id) async {
+    _call('price');
+    return DossierPriceModel.fromJson({
+      'id': id,
+      'lines': [
+        {'label': 'Đủ 5 ảnh đạt', 'amount': 35000, 'group': 'base'},
+        {'label': 'Có video công trình', 'amount': 10000, 'group': 'more'},
+        {'label': 'Thưởng / trừ', 'amount': -5000, 'group': 'adjust'},
+      ],
+      'amount': 45000,
+      'adjust': -5000,
+      'total': 40000,
+      'priced_at': '2026-12-04T03:00:00Z',
+    });
   }
 
   /// Bản đã tải mà controller đưa kèm khi lưu / gửi (để chỉ gửi ô đã đổi).
