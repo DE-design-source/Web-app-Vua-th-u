@@ -15,15 +15,13 @@ import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chụp ảnh, quay video hoặc chọn ảnh công trình; trả về mã hồ sơ sau khi tải lên.
+/// Chụp ảnh, quay video công trình bằng máy ảnh trong app (không chọn ảnh có sẵn, 22/12/2026); trả về mã hồ sơ sau khi tải lên.
 class CapturePage extends StatefulWidget {
   const CapturePage({
     super.key,
     required this.controller,
-    this.picker,
     this.ensureSignedIn,
     this.options,
     this.onAccount,
@@ -33,7 +31,6 @@ class CapturePage extends StatefulWidget {
   });
 
   final CaptureController controller;
-  final ImagePicker? picker;
 
   /// Web: mở máy ảnh rồi mới hỏi vị trí; lỗi thì mời bấm "Mở máy ảnh".
   final bool isWeb;
@@ -56,7 +53,6 @@ class CapturePage extends StatefulWidget {
 }
 
 class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
-  late final ImagePicker _picker = widget.picker ?? ImagePicker();
   late final CaptureCamera _camera = CaptureCamera(
     onVideo: (file) =>
         unawaited(addCaptureVideo(widget.controller, file).then(_showError)),
@@ -106,18 +102,6 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
 
   void _showError(String message) {
     if (mounted && message.isNotEmpty) showAppError(context, message);
-  }
-
-  Future<void> _onPick() async {
-    final controller = widget.controller;
-    final room = controller.maxPhotos - controller.shots.length;
-    if (room <= 0) return;
-    try {
-      final shots = await pickCaptureShots(_picker, room);
-      if (mounted) controller.addPicked(shots);
-    } on Exception {
-      _showError('Không mở được ảnh. Kiểm tra quyền truy cập.');
-    }
   }
 
   Future<void> _onShoot() async {
@@ -219,7 +203,6 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
     listenable: _changes,
     builder: (context, _) {
       final controller = widget.controller;
-      final pick = controller.busy || controller.full ? null : _onPick;
       return PopScope<Object?>(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
@@ -228,11 +211,8 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
         child: CaptureLayout(
           controller: controller,
           camera: _camera,
-          onPick: pick,
           // Gọi open() ngay trong lần bấm để Safari coi là người dùng yêu cầu.
-          onRetry: widget.isWeb || _camera.canRetry
-              ? () => unawaited(_camera.open())
-              : null,
+          onRetry: () => unawaited(_camera.open()),
           onClose: () => unawaited(_onLeave()),
           navBar: widget.navBar,
           onTab: (i) => unawaited(_onLeave(AppShellExit(i))),

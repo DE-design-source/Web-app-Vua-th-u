@@ -2,7 +2,6 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/widgets/capture_save_button.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_videos.dart';
-import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -11,11 +10,10 @@ import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Tấm dưới xem ảnh, video chờ tải: chạm để bỏ, hoặc chọn thêm ảnh từ máy ([onPick] null là đã đủ).
+/// Tấm dưới xem ảnh, video chờ tải: chạm để bỏ.
 Future<void> showCaptureShots(
   BuildContext context,
   CaptureController controller,
-  VoidCallback? onPick,
 ) => showAppBottomSheet<void>(
   context,
   builder: (context) => ListenableBuilder(
@@ -32,17 +30,6 @@ Future<void> showCaptureShots(
           photos: [
             for (final s in controller.shots) (name: s.name, bytes: s.bytes),
           ],
-        ),
-        AppButton(
-          label: 'Chọn ảnh từ máy',
-          icon: AppIcons.image,
-          variant: AppButtonVariant.secondary,
-          onPressed: onPick == null || controller.full
-              ? null
-              : () {
-                  Navigator.pop(context);
-                  onPick();
-                },
         ),
       ],
     ),

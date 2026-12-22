@@ -14,7 +14,6 @@ class CaptureLayout extends StatelessWidget {
     super.key,
     required this.controller,
     required this.camera,
-    required this.onPick,
     required this.onRetry,
     required this.onClose,
     required this.onShoot,
@@ -27,10 +26,9 @@ class CaptureLayout extends StatelessWidget {
 
   final CaptureController controller;
   final CaptureCamera camera;
-  final VoidCallback? onPick;
 
-  /// Có thì khung ngắm báo lỗi mời "Mở máy ảnh" lại (bản web cần người dùng bấm).
-  final VoidCallback? onRetry;
+  /// Khung ngắm báo lỗi mời "Mở máy ảnh" lại (bản web cần người dùng bấm).
+  final VoidCallback onRetry;
   final VoidCallback onClose;
   final VoidCallback onShoot;
   final VoidCallback onDone;
@@ -61,7 +59,6 @@ class CaptureLayout extends StatelessWidget {
           child: AppCameraViewport(
             viewfinder: CaptureViewfinder(
               camera: camera,
-              onPick: onPick,
               onRetry: onRetry,
               grid: grid,
             ),
@@ -93,7 +90,6 @@ class CaptureLayout extends StatelessWidget {
                     CaptureBottomBar(
                       controller: controller,
                       camera: camera,
-                      onPick: onPick,
                       onShoot: onShoot,
                       onDone: onDone,
                       showShutter: navBar == null,
@@ -108,7 +104,6 @@ class CaptureLayout extends StatelessWidget {
         CaptureBottomBar(
           controller: controller,
           camera: camera,
-          onPick: onPick,
           onShoot: onShoot,
           onDone: onDone,
           showShutter: navBar == null,

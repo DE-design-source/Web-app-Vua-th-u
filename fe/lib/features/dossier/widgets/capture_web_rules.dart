@@ -1,6 +1,5 @@
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
-import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,18 +24,6 @@ String captureVideoName(String name, String? mimeType, int stamp) {
   if (name.contains('.')) return name;
   final mime = (mimeType ?? '').split(';').first.trim().toLowerCase();
   return 'video_$stamp.${_videoExtensions[mime] ?? 'mp4'}';
-}
-
-/// Chọn tối đa [room] ảnh từ máy; máy chủ đọc giờ, vị trí trong EXIF của ảnh.
-Future<List<ShotModel>> pickCaptureShots(ImagePicker picker, int room) async {
-  final files = await picker.pickMultiImage(
-    limit: room > 1 ? room : null,
-    requestFullMetadata: true,
-  );
-  return [
-    for (final f in files.take(room))
-      ShotModel(name: f.name, bytes: await f.readAsBytes()),
-  ];
 }
 
 /// Đọc video vừa quay [file] rồi thêm vào [controller]; trả về câu báo lỗi (rỗng là được).

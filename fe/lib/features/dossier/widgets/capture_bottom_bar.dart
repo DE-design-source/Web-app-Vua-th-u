@@ -42,13 +42,12 @@ AppShellCenter captureShutter(
 /// Phần nào của thanh dưới: cả thanh, chỉ hàng nút (nằm đè trong khung ngắm), chỉ chế độ Ảnh/Video.
 enum CaptureBarPart { all, actions, modes }
 
-/// Thanh dưới nền đen: ảnh đã chụp (chưa có thì chọn ảnh từ máy), nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
+/// Thanh dưới nền đen: ảnh đã chụp, nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
 class CaptureBottomBar extends StatelessWidget {
   const CaptureBottomBar({
     super.key,
     required this.controller,
     required this.camera,
-    required this.onPick,
     required this.onShoot,
     required this.onDone,
     this.showShutter = true,
@@ -60,7 +59,6 @@ class CaptureBottomBar extends StatelessWidget {
 
   final CaptureController controller;
   final CaptureCamera camera;
-  final VoidCallback? onPick;
   final VoidCallback onShoot;
   final VoidCallback onDone;
 
@@ -92,17 +90,13 @@ class CaptureBottomBar extends StatelessWidget {
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: AppCameraThumb(
-                      label: controller.hasMedia
-                          ? 'Xem ảnh, video đã chụp'
-                          : 'Chọn ảnh từ máy',
+                      label: 'Xem ảnh, video đã chụp',
                       bytes: shots.isEmpty ? null : shots.last.bytes,
                       count: shots.length + controller.videos.length,
-                      onPressed: !controller.hasMedia
-                          ? onPick
-                          : controller.busy
+                      onPressed: !controller.hasMedia || controller.busy
                           ? null
                           : () => unawaited(
-                              showCaptureShots(context, controller, onPick),
+                              showCaptureShots(context, controller),
                             ),
                     ),
                   ),

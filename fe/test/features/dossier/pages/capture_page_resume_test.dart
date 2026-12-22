@@ -135,6 +135,6 @@ void main() {
     await tester.tap(find.text('Mở máy ảnh'));
     await _frames(tester);
     expect(calls, 2);
-    expect(find.byTooltip('Chọn ảnh từ máy'), findsOneWidget);
+    expect(find.byTooltip('Xem ảnh, video đã chụp'), findsOneWidget);
   });
 }

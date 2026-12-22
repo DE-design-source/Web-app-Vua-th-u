@@ -126,25 +126,31 @@ void main() {
     },
   );
 
-  testWidgets('không có máy ảnh: vẫn chọn được ảnh, 0/5 ảnh, Xong bị khoá', (
-    tester,
-  ) async {
-    final repository = FakeDossierRepository();
-    await _open(tester, repository: repository);
-    expect(find.text('Chưa dùng được máy ảnh'), findsOneWidget);
-    expect(find.text('Chọn ảnh từ máy'), findsOneWidget);
-    expect(find.byTooltip('Chọn ảnh từ máy'), findsOneWidget);
-    expect(find.text('0/5 ảnh'), findsOneWidget);
-    expect(find.text('GPS ±6m'), findsOneWidget);
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Xong')),
-      isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
-    );
-    await tester.tap(find.text('Xong'));
-    await _settle(tester);
-    expect(repository.calls, isEmpty);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'không có máy ảnh: không chọn được ảnh có sẵn, 0/5 ảnh, Xong bị khoá',
+    (tester) async {
+      final repository = FakeDossierRepository();
+      await _open(tester, repository: repository);
+      expect(find.text('Chưa dùng được máy ảnh'), findsOneWidget);
+      expect(find.text('Chọn ảnh từ máy'), findsNothing);
+      expect(find.byTooltip('Chọn ảnh từ máy'), findsNothing);
+      expect(find.text('Mở máy ảnh'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Xem ảnh, video đã chụp')),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      expect(find.text('0/5 ảnh'), findsOneWidget);
+      expect(find.text('GPS ±6m'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Xong')),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      await tester.tap(find.text('Xong'));
+      await _settle(tester);
+      expect(repository.calls, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('web: máy ảnh lỗi thì mời bấm Mở máy ảnh và mở lại', (
     tester,
@@ -162,21 +168,21 @@ void main() {
     expect(find.text('Chưa dùng được máy ảnh'), findsOneWidget);
     expect(find.text('Mở máy ảnh'), findsOneWidget);
     expect(find.text('GPS ±6m'), findsOneWidget);
-    expect(find.byTooltip('Chọn ảnh từ máy'), findsOneWidget);
+    expect(find.byTooltip('Chọn ảnh từ máy'), findsNothing);
     await tester.tap(find.text('Mở máy ảnh'));
     await _settle(tester);
     expect(calls, 2);
     expect(find.text('Mở máy ảnh'), findsOneWidget);
   });
 
-  testWidgets('máy thật: máy ảnh lỗi vẫn mời chọn ảnh từ máy', (tester) async {
+  testWidgets('máy thật: máy ảnh lỗi chỉ mời mở lại máy ảnh', (tester) async {
     await _open(
       tester,
       listCameras: () async =>
           throw CameraException('CameraAccessDenied', 'denied'),
     );
-    expect(find.text('Chọn ảnh từ máy'), findsOneWidget);
-    expect(find.text('Mở máy ảnh'), findsNothing);
+    expect(find.text('Chọn ảnh từ máy'), findsNothing);
+    expect(find.text('Mở máy ảnh'), findsOneWidget);
   });
 
   testWidgets('chặn vị trí: chấm đỏ và dải nhắc bật quyền', (tester) async {

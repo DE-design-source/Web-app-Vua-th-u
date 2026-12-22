@@ -8,21 +8,20 @@ import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Khung ngắm phủ kín vùng giữa kèm cột thu phóng; không mở được máy ảnh thì mời chọn ảnh từ máy.
+/// Khung ngắm phủ kín vùng giữa kèm cột thu phóng; không mở được máy ảnh thì mời mở lại
+/// (CTV chỉ nộp ảnh chụp bằng máy ảnh trong app, không chọn ảnh có sẵn: 22/12/2026).
 class CaptureViewfinder extends StatelessWidget {
   const CaptureViewfinder({
     super.key,
     required this.camera,
-    required this.onPick,
-    this.onRetry,
+    required this.onRetry,
     this.grid = false,
   });
 
   final CaptureCamera camera;
-  final VoidCallback? onPick;
 
-  /// Có thì nút trên báo lỗi là "Mở máy ảnh" (web cần người dùng bấm mới xin quyền).
-  final VoidCallback? onRetry;
+  /// Nút "Mở máy ảnh" trên báo lỗi (web cần người dùng bấm mới xin quyền).
+  final VoidCallback onRetry;
 
   /// Lưới chia ba để chụp thẳng, cân.
   final bool grid;
@@ -34,21 +33,12 @@ class CaptureViewfinder extends StatelessWidget {
       if (camera.error.isEmpty) {
         return const AppLoading(label: 'Đang mở máy ảnh');
       }
-      final retry = onRetry;
-      if (retry != null) {
-        return AppCameraNotice(
-          title: 'Chưa dùng được máy ảnh',
-          message: camera.error,
-          actionLabel: 'Mở máy ảnh',
-          icon: AppCameraIcons.shutter,
-          onAction: retry,
-        );
-      }
       return AppCameraNotice(
         title: 'Chưa dùng được máy ảnh',
         message: camera.error,
-        actionLabel: 'Chọn ảnh từ máy',
-        onAction: onPick,
+        actionLabel: 'Mở máy ảnh',
+        icon: AppCameraIcons.shutter,
+        onAction: onRetry,
       );
     }
     final landscape =

@@ -80,18 +80,18 @@ void main() {
     expect(repository.calls, ['check 1.jpg', 'create 2']);
   });
 
-  testWidgets('tấm ảnh đã chụp: bỏ được ảnh, chọn thêm từ máy', (tester) async {
+  testWidgets('tấm ảnh đã chụp: bỏ được ảnh, không có nút chọn ảnh từ máy', (
+    tester,
+  ) async {
     final c = _controller(FakeDossierRepository(), checkPhotos: false);
     addTearDown(c.dispose);
     _shoot(c, 1);
-    var picks = 0;
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () =>
-                unawaited(showCaptureShots(context, c, () => picks++)),
+            onPressed: () => unawaited(showCaptureShots(context, c)),
             child: const Text('mở'),
           ),
         ),
@@ -105,9 +105,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.shots, isEmpty);
     expect(find.text('Đã bỏ ảnh 1.'), findsOneWidget);
-    await tester.tap(find.text('Chọn ảnh từ máy'));
-    await tester.pumpAndSettle();
-    expect(picks, 1);
-    expect(find.text('Ảnh, video đã chụp'), findsNothing);
+    expect(find.text('Chọn ảnh từ máy'), findsNothing);
   });
 }
