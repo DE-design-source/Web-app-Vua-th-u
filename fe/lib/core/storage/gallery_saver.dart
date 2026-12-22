@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:buildmap/core/storage/web_download.dart';
 import 'package:gal/gal.dart';
 
 /// Lưu ảnh vào thư viện ảnh không được; [message] là lý do bằng tiếng Việt.
@@ -12,9 +13,9 @@ class GallerySaveException implements Exception {
   String toString() => message;
 }
 
-/// Lưu ảnh vào thư viện ảnh của máy (album Vua Thầu).
+/// Lưu ảnh vào thư viện ảnh của máy (album Vua Thầu); web trên Android: tải ảnh về thư mục Download.
 abstract interface class GallerySaver {
-  /// false trên web: không có thư viện ảnh để lưu.
+  /// false trên web, trừ Chrome trên Android (tự tải ảnh về máy, 22/12/2026).
   bool get isSupported;
 
   /// Ném [GallerySaveException] khi chưa được phép hoặc lưu lỗi.
@@ -27,11 +28,19 @@ class DeviceGallerySaver implements GallerySaver {
   static const String album = 'Vua Thầu';
 
   @override
-  bool get isSupported => !kIsWeb;
+  bool get isSupported => !kIsWeb || canAutoDownload;
 
   @override
   Future<void> saveImage(Uint8List bytes, {required String name}) async {
     if (!isSupported) return;
+    if (kIsWeb) {
+      try {
+        await downloadImage(bytes, name);
+      } on Object {
+        throw const GallerySaveException('trình duyệt không tải được ảnh.');
+      }
+      return;
+    }
     try {
       if (!await Gal.hasPermission(toAlbum: true) &&
           !await Gal.requestPermission(toAlbum: true)) {

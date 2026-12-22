@@ -1,6 +1,7 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Công tắc "Lưu ảnh vào máy": ảnh chụp lưu ngay vào thư viện ảnh của máy.
@@ -23,7 +24,9 @@ class AccountSaveTile extends StatelessWidget {
         leading: Icons.file_download_outlined,
         leadingTone: AppTone.info,
         title: 'Lưu ảnh vào máy',
-        subtitle: 'Ảnh vừa chụp vào thư viện ảnh, album Vua Thầu',
+        subtitle: kIsWeb
+            ? 'Ảnh vừa chụp tải về máy, thư mục Download'
+            : 'Ảnh vừa chụp vào thư viện ảnh, album Vua Thầu',
         onTap: () => onChanged(!value),
         trailing: Switch(
           value: value,

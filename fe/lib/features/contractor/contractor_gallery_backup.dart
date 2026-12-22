@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
@@ -15,7 +16,9 @@ class NtGalleryBackup {
   bool enabled = false;
 
   Future<void> load() async =>
-      enabled = _gallery.isSupported && await _settings.readSaveToDevice();
+      // Web (kể cả Chrome Android tự tải ảnh cho CTV): nhật ký nhà thầu không tự lưu, giữ như cũ.
+      enabled =
+          !kIsWeb && _gallery.isSupported && await _settings.readSaveToDevice();
 
   /// Câu báo khi chưa lưu được (dừng ở ảnh lỗi, lần sau thử lại); rỗng khi lưu xong hoặc đang tắt.
   Future<String> save(List<NtShot> shots) async {
