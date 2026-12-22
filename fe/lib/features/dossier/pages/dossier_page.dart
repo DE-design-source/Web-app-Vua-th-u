@@ -124,10 +124,11 @@ class _DossierPageState extends State<DossierPage> {
     await _controller.load();
   }
 
-  Future<void> _onAddVideo(ImageSource source) async {
+  /// Quay video bằng máy ảnh (không chọn video có sẵn: 22/12/2026).
+  Future<void> _onRecordVideo() async {
     try {
       final file = await ImagePicker().pickVideo(
-        source: source,
+        source: ImageSource.camera,
         maxDuration: const Duration(minutes: 3),
       );
       if (file == null || !mounted) return;
@@ -227,8 +228,7 @@ class _DossierPageState extends State<DossierPage> {
         form: form,
         config: widget.config,
         onAddPhotos: _onAddPhotos,
-        onRecordVideo: () => _onAddVideo(ImageSource.camera),
-        onPickVideo: () => _onAddVideo(ImageSource.gallery),
+        onRecordVideo: _onRecordVideo,
         onPlay: _onPlay,
         onShare: _onShareZalo,
         extra: widget.extra,

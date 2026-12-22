@@ -16,7 +16,7 @@ String videoSizeText(int bytes) => bytes < 1048576
     ? '${(bytes / 1024).round()} KB'
     : '${(bytes / 1048576).toStringAsFixed(1).replaceAll('.', ',')} MB';
 
-/// "Video công trình · n": ô video, nút quay và chọn video.
+/// "Video công trình · n": ô video, nút quay video (không chọn video có sẵn: 22/12/2026).
 class DossierVideos extends StatelessWidget {
   const DossierVideos({
     super.key,
@@ -25,7 +25,6 @@ class DossierVideos extends StatelessWidget {
     required this.maxVideos,
     required this.videoBonus,
     required this.onRecord,
-    required this.onPick,
     required this.onPlay,
   });
 
@@ -34,7 +33,6 @@ class DossierVideos extends StatelessWidget {
   final int maxVideos;
   final int videoBonus;
   final VoidCallback onRecord;
-  final VoidCallback onPick;
   final void Function(DossierVideoModel video) onPlay;
 
   Future<void> _onDelete(BuildContext context, int id, int number) async {
@@ -99,27 +97,12 @@ class DossierVideos extends StatelessWidget {
             },
           ),
         if (canAdd)
-          Row(
-            spacing: AppSpace.s3,
-            children: [
-              Expanded(
-                child: AppButton(
-                  variant: AppButtonVariant.brand,
-                  label: 'Quay video',
-                  icon: AppIcons.video,
-                  loading: controller.busy == 'video',
-                  onPressed: idle ? onRecord : null,
-                ),
-              ),
-              Expanded(
-                child: AppButton(
-                  label: 'Chọn video',
-                  icon: AppIcons.upload,
-                  variant: AppButtonVariant.secondary,
-                  onPressed: idle ? onPick : null,
-                ),
-              ),
-            ],
+          AppButton(
+            variant: AppButtonVariant.brand,
+            label: 'Quay video',
+            icon: AppIcons.video,
+            loading: controller.busy == 'video',
+            onPressed: idle ? onRecord : null,
           ),
         if (controller.mediaEditable)
           AppText(

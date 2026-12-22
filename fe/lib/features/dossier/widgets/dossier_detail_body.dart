@@ -27,7 +27,6 @@ class DossierDetailBody extends StatelessWidget {
     required this.config,
     required this.onAddPhotos,
     required this.onRecordVideo,
-    required this.onPickVideo,
     required this.onPlay,
     required this.onShare,
     this.extra,
@@ -40,7 +39,6 @@ class DossierDetailBody extends StatelessWidget {
   final VoidCallback onAddPhotos;
   final VoidCallback onShare;
   final VoidCallback onRecordVideo;
-  final VoidCallback onPickVideo;
   final void Function(DossierVideoModel video) onPlay;
 
   /// Khung thêm sau thông tin công trình, trước "Lịch sử" (thẩm định viên); do `app/` dựng.
@@ -72,7 +70,6 @@ class _DetailContent extends StatelessWidget {
       :onAddPhotos,
       :onShare,
       :onRecordVideo,
-      :onPickVideo,
       :onPlay,
       :extra,
     ) = body;
@@ -122,7 +119,6 @@ class _DetailContent extends StatelessWidget {
               maxVideos: config.maxVideos,
               videoBonus: config.videoBonus,
               onRecord: onRecordVideo,
-              onPick: onPickVideo,
               onPlay: onPlay,
             ),
           if (DossierReview.needed(detail, config.minPhotos))
