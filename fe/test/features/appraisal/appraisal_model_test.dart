@@ -1,6 +1,7 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/appraisal/appraisal_model.dart';
 import 'package:buildmap/features/appraisal/appraisal_project_model.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_tips.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_appraisal_repository.dart';
@@ -105,5 +106,33 @@ void main() {
     );
     expect(flat.message, AppraisalSavedModel.defaultMessage);
     expect(flat.appraisal.scores, {'an_toan': 4});
+  });
+
+  test(
+    'slide 23: tiêu chí không áp dụng bị bỏ khỏi điểm và số tiêu chí chấm',
+    () {
+      final a = AppraisalModel.fromJson({
+        'criteria': [
+          {'key': 've_sinh', 'label': 'Vệ sinh công trình'},
+          {'key': 'mep', 'label': 'Độ nét MEP'},
+        ],
+        'max_stars': 4,
+        'na': ['mep'],
+        'scores': {'ve_sinh': 3, 'mep': 4},
+        'note': '',
+      });
+      expect(a.na, {'mep'});
+      expect(a.scores, {'ve_sinh': 3});
+      expect(a.applicable.map((c) => c.key), ['ve_sinh']);
+    },
+  );
+
+  test('slide 31: câu mẫu nối vào cuối ghi chú bằng " · "', () {
+    expect(appendTip('', 'Bao che đầy đủ', 2000), 'Bao che đầy đủ');
+    expect(
+      appendTip('Gọn gàng  ', 'Thiếu lưới che', 2000),
+      'Gọn gàng · Thiếu lưới che',
+    );
+    expect(appendTip('abc', 'xyz', 5), 'abc ·');
   });
 }

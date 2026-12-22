@@ -9,6 +9,7 @@ import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_card.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_photos.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_score_table.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_tips.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_voice_note.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
@@ -29,10 +30,16 @@ class AppraisalPage extends StatefulWidget {
     required this.controller,
     required this.repository,
     this.recorder,
+    this.tipsGood = const [],
+    this.tipsCare = const [],
   });
 
   final AppraisalDetailController controller;
   final AppraisalRepository repository;
+
+  /// Câu mẫu ghi chú (cấu hình máy chủ, slide 31).
+  final List<String> tipsGood;
+  final List<String> tipsCare;
 
   /// Bộ ghi âm cho ghi chú; mặc định dùng micro của máy.
   final VoiceRecorder? recorder;
@@ -74,6 +81,12 @@ class _AppraisalPageState extends State<AppraisalPage> {
 
   void _onVoiceText(String text) {
     final next = appendVoiceText(_note.text, text, AppraisalModel.maxNote);
+    _note.text = next;
+    _controller.setNote(next);
+  }
+
+  void _onTip(String tip) {
+    final next = appendTip(_note.text, tip, AppraisalModel.maxNote);
     _note.text = next;
     _controller.setNote(next);
   }
@@ -184,6 +197,7 @@ class _AppraisalPageState extends State<AppraisalPage> {
           scores: controller.scores,
           score: controller.score,
           onRate: controller.saving ? null : controller.rate,
+          na: sheet.na,
         ),
         const SizedBox(height: AppSpace.s6),
         AppTextField(
@@ -196,6 +210,12 @@ class _AppraisalPageState extends State<AppraisalPage> {
           keyboardType: TextInputType.multiline,
           enabled: !controller.saving,
           onChanged: controller.setNote,
+        ),
+        const SizedBox(height: AppSpace.s2),
+        AppraisalTips(
+          good: widget.tipsGood,
+          care: widget.tipsCare,
+          onPick: controller.saving ? null : _onTip,
         ),
         const SizedBox(height: AppSpace.s2),
         AppraisalVoiceNote(

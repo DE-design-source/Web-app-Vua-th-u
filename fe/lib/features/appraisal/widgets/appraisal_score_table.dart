@@ -3,6 +3,7 @@ import 'package:buildmap/features/appraisal/appraisal_model.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
+import 'package:buildmap/shared/ui/app_pill.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,11 +16,15 @@ class AppraisalScoreTable extends StatelessWidget {
     required this.scores,
     required this.score,
     required this.onRate,
+    this.na = const {},
   });
 
   final List<AppraisalCriterionModel> criteria;
   final int maxStars;
   final Map<String, int> scores;
+
+  /// Tiêu chí không áp dụng: hiện xám "Không áp dụng", không có sao.
+  final Set<String> na;
 
   /// Điểm trung bình, vd "3,2/4".
   final String score;
@@ -47,6 +52,7 @@ class AppraisalScoreTable extends StatelessWidget {
             maxStars: maxStars,
             value: scores[c.key] ?? 0,
             onRate: onRate,
+            notApplicable: na.contains(c.key),
           ),
       ],
     ),
@@ -62,7 +68,11 @@ class AppraisalCriterionRow extends StatelessWidget {
     required this.maxStars,
     required this.value,
     required this.onRate,
+    this.notApplicable = false,
   });
+
+  /// Không áp dụng cho hồ sơ này (slide 23): tên xám + nhãn "Không áp dụng", không chấm.
+  final bool notApplicable;
 
   final int number;
   final AppraisalCriterionModel criterion;
@@ -74,6 +84,17 @@ class AppraisalCriterionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final rate = onRate;
     final c = AppColors.of(context);
+    if (notApplicable) {
+      return Row(
+        spacing: AppSpace.s2,
+        children: [
+          Expanded(
+            child: AppText('$number. ${criterion.label}', tone: AppTone.subtle),
+          ),
+          const AppPill('Không áp dụng'),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

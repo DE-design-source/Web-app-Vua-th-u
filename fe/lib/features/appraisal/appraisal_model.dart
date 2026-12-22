@@ -19,13 +19,19 @@ class AppraisalModel {
     required this.scores,
     required this.note,
     this.updatedAt,
+    this.na = const {},
   });
 
   /// [scores] chỉ giữ tiêu chí đã chấm, số sao trong 1..[maxStars]; khoá lạ bỏ qua.
   factory AppraisalModel.fromJson(Json json) {
     final criteria = json.listOf('criteria', AppraisalCriterionModel.fromJson);
     final maxStars = json.intOrNull('max_stars') ?? defaultMaxStars;
-    final keys = {for (final c in criteria) c.key};
+    // tiêu chí không áp dụng (slide 23): hồ sơ chỉ chụp ngoài không chấm bê tông, MEP, sàn, trần
+    final na = json.strings('na').toSet();
+    final keys = {
+      for (final c in criteria)
+        if (!na.contains(c.key)) c.key,
+    };
     final raw = json.objectOrNull('scores') ?? const <String, dynamic>{};
     return AppraisalModel(
       criteria: criteria,
@@ -40,6 +46,7 @@ class AppraisalModel {
       },
       note: json['note'] is String ? json.str('note') : '',
       updatedAt: json.timeOrNull('updated_at'),
+      na: na,
     );
   }
 
@@ -55,6 +62,15 @@ class AppraisalModel {
 
   /// null: chưa lưu phiếu lần nào.
   final DateTime? updatedAt;
+
+  /// Khoá tiêu chí không áp dụng cho hồ sơ này (theo loại chụp): không chấm, không tính điểm.
+  final Set<String> na;
+
+  /// Tiêu chí được chấm (bỏ [na]).
+  List<AppraisalCriterionModel> get applicable => [
+    for (final c in criteria)
+      if (!na.contains(c.key)) c,
+  ];
 
   bool get isSaved => updatedAt != null;
 }

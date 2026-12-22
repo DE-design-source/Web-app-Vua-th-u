@@ -6,6 +6,7 @@ import 'package:buildmap/features/appraisal/appraisal_detail_controller.dart';
 import 'package:buildmap/features/appraisal/appraisal_model.dart';
 import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_score_table.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_tips.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_voice_note.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
@@ -24,10 +25,16 @@ class AppraisalPanel extends StatefulWidget {
     required this.repository,
     required this.houseId,
     this.recorder,
+    this.tipsGood = const [],
+    this.tipsCare = const [],
   });
 
   final AppraisalRepository repository;
   final int houseId;
+
+  /// Câu mẫu ghi chú (cấu hình máy chủ, slide 31).
+  final List<String> tipsGood;
+  final List<String> tipsCare;
 
   /// Bộ ghi âm cho ghi chú; mặc định dùng micro của máy.
   final VoiceRecorder? recorder;
@@ -74,6 +81,12 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
     _controller.setNote(next);
   }
 
+  void _onTip(String tip) {
+    final next = appendTip(_note.text, tip, AppraisalModel.maxNote);
+    _note.text = next;
+    _controller.setNote(next);
+  }
+
   Future<void> _onSave() async {
     FocusScope.of(context).unfocus();
     final message = await _controller.save();
@@ -96,7 +109,7 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
       return AppCard(
         title: 'Thẩm định công trình',
         trailing: AppPill(
-          'Đã chấm $done/${sheet.criteria.length}',
+          'Đã chấm $done/${sheet.applicable.length}',
           tone: done == 0 ? AppStatusTone.draft : AppStatusTone.ok,
         ),
         child: Column(
@@ -115,6 +128,7 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
                 maxStars: sheet.maxStars,
                 value: controller.scores[c.key] ?? 0,
                 onRate: controller.saving ? null : controller.rate,
+                notApplicable: sheet.na.contains(c.key),
               ),
             AppTextField(
               label: 'Ghi chú thẩm định',
@@ -127,6 +141,11 @@ class _AppraisalPanelState extends State<AppraisalPanel> {
               keyboardType: TextInputType.multiline,
               enabled: !controller.saving,
               onChanged: controller.setNote,
+            ),
+            AppraisalTips(
+              good: widget.tipsGood,
+              care: widget.tipsCare,
+              onPick: controller.saving ? null : _onTip,
             ),
             AppraisalVoiceNote(
               recorder: _recorder,

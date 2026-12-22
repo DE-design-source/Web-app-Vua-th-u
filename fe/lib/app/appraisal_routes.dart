@@ -16,6 +16,8 @@ Widget appraisalPage(AppDeps deps, List<String> parts) => switch (parts) {
   ['appraisals', final id] when int.tryParse(id) != null => AppraisalPage(
     controller: AppraisalDetailController(deps.appraisal, int.parse(id)),
     repository: deps.appraisal,
+    tipsGood: deps.session.config?.tipsGood ?? const [],
+    tipsCare: deps.session.config?.tipsCare ?? const [],
   ),
   _ => AppGate(deps: deps),
 };
@@ -23,5 +25,10 @@ Widget appraisalPage(AppDeps deps, List<String> parts) => switch (parts) {
 /// Khung "Thẩm định công trình" trên trang hồ sơ [id]; null với CTV thường.
 Widget? dossierAppraisal(AppDeps deps, int id) =>
     deps.session.me?.user.canAppraise ?? false
-    ? AppraisalPanel(repository: deps.appraisal, houseId: id)
+    ? AppraisalPanel(
+        repository: deps.appraisal,
+        houseId: id,
+        tipsGood: deps.session.config?.tipsGood ?? const [],
+        tipsCare: deps.session.config?.tipsCare ?? const [],
+      )
     : null;

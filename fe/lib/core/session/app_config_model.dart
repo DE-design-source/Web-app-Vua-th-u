@@ -29,6 +29,8 @@ class AppConfigModel {
     this.ntForm = '',
     this.kinds = const {},
     this.aiWait = Duration.zero,
+    this.tipsGood = const [],
+    this.tipsCare = const [],
   });
 
   /// `GET /config` của máy chủ Vua Thầu. Số video tối đa, hạn tuổi ảnh và số ngày chặn trùng
@@ -63,6 +65,10 @@ class AppConfigModel {
             k.str('key'): k.str('label'),
       },
       aiWait: Duration(seconds: json.intOrNull('ai_wait') ?? 0),
+      tipsGood:
+          json.objectOrNull('appraisal_tips')?.strings('good') ?? const [],
+      tipsCare:
+          json.objectOrNull('appraisal_tips')?.strings('care') ?? const [],
     );
   }
 
@@ -93,6 +99,10 @@ class AppConfigModel {
   /// Máy chủ chờ AI trả lời tối đa chừng này mỗi lần (`ai_wait`, trang Cấu hình web): app hỏi lại
   /// kết quả AI đọc hồ sơ ít nhất chừng này. Zero khi máy chủ chưa gửi.
   final Duration aiWait;
+
+  /// Câu mẫu ghi chú thẩm định (slide 31, admin sửa ở Cấu hình web): điểm tốt, cần lưu ý.
+  final List<String> tipsGood;
+  final List<String> tipsCare;
 
   StatusInfo status(String key) =>
       statuses[key] ?? StatusInfo(label: key, tone: 'draft');
