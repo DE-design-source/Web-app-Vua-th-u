@@ -57,12 +57,25 @@ class _AppraisalListPageState extends State<AppraisalListPage> {
     if (saved == true) _controller.markAppraised(id);
   }
 
+  /// Quét quanh tôi có thể đã lưu phiếu: tải lại để nhãn "Đã chấm" đúng.
+  Future<void> _onNearby() async {
+    await Navigator.pushNamed<Object?>(context, AppRoutes.appraisalsNearby);
+    if (mounted) await _controller.load();
+  }
+
   void _onSearch(String text) => unawaited(_controller.search(text));
 
   @override
   Widget build(BuildContext context) => AppPage(
     title: 'Thẩm định',
     subtitle: 'Chấm điểm công trình',
+    actions: [
+      AppIconButton(
+        icon: AppIcons.map,
+        label: 'Quét quanh tôi',
+        onPressed: () => unawaited(_onNearby()),
+      ),
+    ],
     header: AppMapSearchBar(
       controller: _query,
       hint: 'Tìm địa chỉ, nhà thầu, mã hồ sơ',

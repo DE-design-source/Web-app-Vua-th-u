@@ -108,6 +108,42 @@ class FakeAppraisalRepository implements AppraisalRepository {
     });
   }
 
+  /// Lần gọi [nearby]: (lat, lng, bán kính, lọc).
+  final List<(double, double, int, AppraisalScoreFilter)> nearbyCalls = [];
+
+  /// Khoảng cách (mét) của công trình 1..[total] tới chỗ đang đứng; trong bán kính mới trả.
+  List<int> nearbyDists = const [320, 1260, 2000];
+
+  @override
+  Future<AppraisalProjectPageModel> nearby({
+    required double lat,
+    required double lng,
+    required int radius,
+    AppraisalScoreFilter filter = AppraisalScoreFilter.all,
+  }) async {
+    nearbyCalls.add((lat, lng, radius, filter));
+    _throwPending();
+    final rows = [
+      for (final (i, dist) in nearbyDists.indexed)
+        if (dist <= radius &&
+            switch (filter) {
+              AppraisalScoreFilter.all => true,
+              AppraisalScoreFilter.done => scored.contains(i + 1),
+              AppraisalScoreFilter.todo => !scored.contains(i + 1),
+            })
+          {
+            ...saleProjectJson(id: i + 1, appraised: scored.contains(i + 1)),
+            'dist': dist,
+          },
+    ];
+    return AppraisalProjectPageModel.fromJson({
+      'rows': rows,
+      'found': rows.length,
+      'page': 1,
+      'pages': 1,
+    });
+  }
+
   @override
   Future<AppraisalProjectDetailModel> project(int id) async {
     _throwPending();

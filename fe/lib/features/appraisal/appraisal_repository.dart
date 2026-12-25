@@ -34,6 +34,14 @@ abstract interface class AppraisalRepository {
     int page = 1,
     AppraisalScoreFilter filter = AppraisalScoreFilter.all,
   });
+
+  /// Công trình trong [radius] mét quanh ([lat], [lng]), gần nhất trước, tối đa 100 dòng.
+  Future<AppraisalProjectPageModel> nearby({
+    required double lat,
+    required double lng,
+    required int radius,
+    AppraisalScoreFilter filter = AppraisalScoreFilter.all,
+  });
   Future<AppraisalProjectDetailModel> project(int id);
   Future<AppraisalModel> appraisal(int id);
 
@@ -72,6 +80,25 @@ class ApiAppraisalRepository implements AppraisalRepository {
       query: {
         if (q.isNotEmpty) 'q': q,
         if (page > 1) 'page': '$page',
+        if (filter.api.isNotEmpty) 'phieu': filter.api,
+      },
+    );
+    return AppraisalProjectPageModel.fromJson(result.map);
+  }
+
+  @override
+  Future<AppraisalProjectPageModel> nearby({
+    required double lat,
+    required double lng,
+    required int radius,
+    AppraisalScoreFilter filter = AppraisalScoreFilter.all,
+  }) async {
+    final result = await _api.get(
+      '/sale/projects',
+      query: {
+        'lat': '$lat',
+        'lng': '$lng',
+        'r': '$radius',
         if (filter.api.isNotEmpty) 'phieu': filter.api,
       },
     );

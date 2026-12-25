@@ -38,6 +38,41 @@ void main() {
     expect(page.hasMore, isFalse);
   });
 
+  test('quét quanh tôi: gửi lat, lng, r, phieu; đọc dist', () async {
+    final queries = <Map<String, String>>[];
+    final server = FakeServer()
+      ..routes['GET /sale/projects'] = (request) {
+        queries.add(request.url.queryParameters);
+        return (
+          200,
+          ok({
+            'rows': [
+              {...saleProjectJson(id: 7), 'dist': 640},
+            ],
+            'found': 1,
+            'page': 1,
+            'pages': 1,
+          }),
+        );
+      };
+    final repo = ApiAppraisalRepository(server.client());
+
+    final page = await repo.nearby(lat: 16.05, lng: 108.2, radius: 1000);
+    await repo.nearby(
+      lat: 16.05,
+      lng: 108.2,
+      radius: 500,
+      filter: AppraisalScoreFilter.todo,
+    );
+
+    expect(queries, [
+      {'lat': '16.05', 'lng': '108.2', 'r': '1000'},
+      {'lat': '16.05', 'lng': '108.2', 'r': '500', 'phieu': 'chua'},
+    ]);
+    expect(page.items.single.id, 7);
+    expect(page.items.single.dist, 640);
+  });
+
   test('CTV chưa được bật thẩm định: 403 thành ApiException', () async {
     final server = FakeServer()
       ..fail('GET /sale/projects', 403, error('Bạn không có quyền.'));

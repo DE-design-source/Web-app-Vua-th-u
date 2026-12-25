@@ -35,6 +35,19 @@ void main() {
     expect(p.appraised().isAppraised, isTrue);
   });
 
+  test(
+    'quét quanh tôi: đọc dist (mét), giữ khi gắn Đã chấm; thiếu thì null',
+    () {
+      final p = AppraisalProjectModel.fromJson({
+        ...saleProjectJson(),
+        'dist': 320,
+      });
+      expect(p.dist, 320);
+      expect(p.appraised().dist, 320);
+      expect(AppraisalProjectModel.fromJson(saleProjectJson()).dist, isNull);
+    },
+  );
+
   test('id sai kiểu báo dữ liệu sai', () {
     expect(
       () => AppraisalProjectModel.fromJson({...saleProjectJson(), 'id': 'x'}),

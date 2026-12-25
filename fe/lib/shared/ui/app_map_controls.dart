@@ -120,11 +120,15 @@ class AppMapRoundButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.active = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
+
+  /// Đã bật (vd đã định vị): nền xanh ghim của tôi, icon trắng.
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -137,8 +141,8 @@ class AppMapRoundButton extends StatelessWidget {
       child: _CircleAction(
         icon: icon,
         label: label,
-        background: c.surface,
-        foreground: c.text,
+        background: active ? c.pinMine : c.surface,
+        foreground: active ? c.onPrimary : c.text,
         onPressed: onPressed,
         size: AppSize.control,
       ),

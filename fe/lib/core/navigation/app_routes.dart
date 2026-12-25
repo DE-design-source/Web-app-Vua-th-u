@@ -20,6 +20,9 @@ abstract final class AppRoutes {
   static const String appraisals = '/appraisals';
   static String appraisal(int id) => '/appraisals/$id';
 
+  /// Quét công trình quanh vị trí đang đứng của thẩm định viên.
+  static const String appraisalsNearby = '/appraisals/nearby';
+
   /// Chi tiết công trình công khai (khách xem được, không cần đăng nhập).
   static String publicSite(int id) => '/public-sites/$id';
 

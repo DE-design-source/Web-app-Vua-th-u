@@ -3,6 +3,8 @@ import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'app_list_stats.dart';
+
 class AppListTile extends StatelessWidget {
   const AppListTile({
     super.key,
@@ -122,6 +124,7 @@ class AppFilterChip extends StatelessWidget {
     required this.onTap,
     this.count,
     this.dot,
+    this.soft = false,
   });
 
   final String label;
@@ -130,28 +133,44 @@ class AppFilterChip extends StatelessWidget {
   final int? count;
   final Color? dot;
 
+  /// Ô bo góc cao 44, đang chọn thì nền xanh nhạt, viền và chữ xanh (vd chọn bán kính quét).
+  final bool soft;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final foreground = selected ? c.bg : c.text;
+    final (fill, foreground, edge) = switch ((soft, selected)) {
+      (true, true) => (c.primaryTint, c.primary, c.primary),
+      (true, false) => (c.surface, c.text, c.borderStrong),
+      (false, true) => (c.text, c.bg, c.text),
+      (false, false) => (c.surface, c.text, c.border),
+    };
     final n = count;
     final d = dot;
+    final side = BorderSide(color: edge, width: soft && selected ? 2 : 1);
+    final ShapeBorder shape = soft
+        ? RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            side: side,
+          )
+        : StadiumBorder(side: side);
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? c.text : c.surface,
-        shape: StadiumBorder(
-          side: BorderSide(color: selected ? c.text : c.border),
-        ),
+        color: fill,
+        shape: shape,
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          customBorder: shape,
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: AppSize.controlSm),
+            constraints: BoxConstraints(
+              minHeight: AppSize.controlSm + (soft ? AppSpace.s1 : 0),
+            ),
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               spacing: AppSpace.s2,
               children: [
                 if (d != null)
@@ -183,65 +202,6 @@ class AppFilterChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class AppStat {
-  const AppStat(this.label, this.value);
-
-  final String label;
-  final String value;
-}
-
-/// Dải số liệu trên nền xanh đậm.
-class AppStatBar extends StatelessWidget {
-  const AppStatBar(this.stats, {super.key});
-
-  final List<AppStat> stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [c.brandSoft, c.brand, c.brandStrong],
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpace.s2,
-        children: [
-          for (final (index, stat) in stats.indexed)
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText(
-                    stat.label,
-                    size: AppTextSize.caption,
-                    tone: AppTone.onBrandMuted,
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: AppText(
-                      stat.value,
-                      size: AppTextSize.large,
-                      bold: true,
-                      tone: index == 0 ? AppTone.accent : AppTone.onBrand,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
       ),
     );
   }

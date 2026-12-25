@@ -17,6 +17,7 @@ class AppraisalProjectModel {
     this.floors,
     this.at,
     this.coverId,
+    this.dist,
     this.isAppraised = false,
   });
 
@@ -35,6 +36,7 @@ class AppraisalProjectModel {
     floors: json.intOrNull('floors'),
     at: json.timeOrNull('at'),
     coverId: json.intOrNull('cover_id'),
+    dist: json.intOrNull('dist'),
     isAppraised: json['appraised'] == true,
   );
 
@@ -59,6 +61,9 @@ class AppraisalProjectModel {
   final DateTime? at;
   final int? coverId;
 
+  /// Cách vị trí đang đứng (mét); chỉ có khi quét quanh tôi (`lat`, `lng`, `r`).
+  final int? dist;
+
   /// Mình đã lưu phiếu thẩm định cho công trình này.
   final bool isAppraised;
 
@@ -78,6 +83,7 @@ class AppraisalProjectModel {
     floors: floors,
     at: at,
     coverId: coverId,
+    dist: dist,
     isAppraised: true,
   );
 }
