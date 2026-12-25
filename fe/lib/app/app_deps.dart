@@ -18,6 +18,7 @@ import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/auth/auth_repository.dart';
 import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
+import 'package:buildmap/features/dossier/capture_outbox.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/feedback/feedback_repository.dart';
 import 'package:buildmap/features/income/income_repository.dart';
@@ -126,6 +127,14 @@ class AppDeps {
 
   late final AuthRepository auth = ApiAuthRepository(api);
   late final DossierRepository dossiers = ApiDossierRepository(api);
+
+  /// Hồ sơ bấm Xong lúc mất mạng, chờ tự gửi khi có mạng (khung CTV chạy).
+  late final CaptureOutbox outbox = CaptureOutbox(
+    store: pendingMedia,
+    repository: dossiers,
+    location: location,
+    onSent: () => dossiersChanged.value++,
+  );
   late final SiteRepository sites = ApiSiteRepository(api);
   late final IncomeRepository income = ApiIncomeRepository(api);
   late final AccountRepository account = ApiAccountRepository(api);

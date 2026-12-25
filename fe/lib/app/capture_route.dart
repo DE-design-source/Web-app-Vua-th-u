@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/guest_sign_in.dart';
 import 'package:buildmap/app/shell_tabs.dart';
@@ -93,6 +95,9 @@ class _CaptureRouteState extends State<CaptureRoute> {
           ? shellNavBar(_session.isGuest ? mainNavTabs : ctvNavTabs)
           : null,
       onAccount: _onAccount,
+      onQueued: _session.isGuest
+          ? null
+          : () => unawaited(widget.deps.outbox.send()),
     ),
   );
 }

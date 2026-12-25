@@ -3,18 +3,18 @@ import 'dart:async';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
+import 'package:buildmap/features/dossier/capture_outbox.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_card.dart';
+import 'package:buildmap/features/dossier/widgets/dossier_list_header.dart';
 import 'package:buildmap/features/dossier/widgets/dossier_load_more.dart';
+import 'package:buildmap/features/dossier/widgets/outbox_card.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
-import 'package:buildmap/shared/ui/app_list.dart';
-import 'package:buildmap/shared/ui/app_money_card.dart';
 import 'package:buildmap/shared/ui/app_photo.dart';
-import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DossierListPage extends StatefulWidget {
@@ -26,6 +26,7 @@ class DossierListPage extends StatefulWidget {
     required this.userName,
     required this.onChanged,
     this.onCapture,
+    this.outbox,
   });
 
   final DossierListController controller;
@@ -38,6 +39,9 @@ class DossierListPage extends StatefulWidget {
 
   /// Mở màn chụp, như nút Chụp hình ở giữa thanh dưới.
   final VoidCallback? onCapture;
+
+  /// Hồ sơ chờ gửi trên máy: hiện trên đầu danh sách.
+  final CaptureOutbox? outbox;
 
   @override
   State<DossierListPage> createState() => _DossierListPageState();
@@ -72,7 +76,7 @@ class _DossierListPageState extends State<DossierListPage> {
       ),
     ],
     body: ListenableBuilder(
-      listenable: widget.controller,
+      listenable: Listenable.merge([widget.controller, widget.outbox]),
       builder: (context, _) {
         final controller = widget.controller;
         return RefreshIndicator(
@@ -88,13 +92,14 @@ class _DossierListPageState extends State<DossierListPage> {
                   AppSpace.s4,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: _Header(
+                  child: DossierListHeader(
                     controller: controller,
                     payMin: widget.config.payMin,
                     onIncome: () => _onRoute(AppRoutes.income),
                   ),
                 ),
               ),
+              ..._outbox(),
               ..._content(controller),
               const SliverPadding(
                 padding: EdgeInsets.only(bottom: AppSpace.s8),
@@ -105,6 +110,26 @@ class _DossierListPageState extends State<DossierListPage> {
       },
     ),
   );
+
+  List<Widget> _outbox() {
+    final items = widget.outbox?.items ?? const <OutboxItem>[];
+    if (items.isEmpty) return const [];
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s4,
+          0,
+          AppSpace.s4,
+          AppSpace.s4,
+        ),
+        sliver: SliverList.separated(
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
+          itemBuilder: (context, index) => OutboxCard(item: items[index]),
+        ),
+      ),
+    ];
+  }
 
   List<Widget> _content(DossierListController controller) {
     if (controller.items.isEmpty) {
@@ -178,73 +203,3 @@ class _DossierListPageState extends State<DossierListPage> {
     ];
   }
 }
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.controller,
-    required this.payMin,
-    required this.onIncome,
-  });
-
-  final DossierListController controller;
-  final int payMin;
-  final VoidCallback onIncome;
-
-  @override
-  Widget build(BuildContext context) {
-    final summary = controller.summary;
-    if (summary == null) return const SizedBox.shrink();
-    final money = summary.money;
-    final left = payMin - money.approved;
-    final count =
-        summary.tabs.where((t) => t.key.isEmpty).firstOrNull?.count ?? 0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpace.s4,
-      children: [
-        AppMoneyCard(
-          paid: money.paid,
-          owed: money.owed,
-          reviewing: money.reviewing,
-          approved: money.approved,
-          payMin: payMin,
-          note: left > 0
-              ? 'Còn $left hồ sơ được duyệt nữa là kế toán chuyển khoản.'
-              : 'Đủ ${money.approved} hồ sơ đã duyệt, kế toán sẽ chuyển khoản sớm.',
-          onHistory: onIncome,
-        ),
-        if (summary.todo > 0)
-          AppCallout(
-            title: '${summary.todo} hồ sơ cần bạn xử lý',
-            message: 'Bổ sung theo phản hồi rồi gửi lại.',
-            onTap: () => unawaited(controller.selectTab('todo')),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s2),
-          child: AppSectionHeader('Hồ sơ của bạn', trailing: '$count hồ sơ'),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            spacing: AppSpace.s2,
-            children: [
-              for (final tab in summary.tabs)
-                if (_alwaysShown.contains(tab.key) ||
-                    tab.count > 0 ||
-                    tab.key == controller.tab)
-                  AppFilterChip(
-                    label: tab.label,
-                    count: tab.count,
-                    selected: tab.key == controller.tab,
-                    onTap: () => unawaited(controller.selectTab(tab.key)),
-                  ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Tab luôn hiện kể cả khi 0 hồ sơ: Tất cả, Đang duyệt, Đã duyệt.
-const _alwaysShown = {'', 'reviewing', 'approved'};

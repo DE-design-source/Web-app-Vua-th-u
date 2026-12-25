@@ -31,7 +31,10 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+  /// Còn hồ sơ chờ gửi thì cứ chừng này thử gửi lại (web không báo chắc khi có mạng lại).
+  static const Duration _outboxEvery = Duration(seconds: 30);
+
   late final DossierListController _dossiers = DossierListController(
     widget.deps.dossiers,
   );
@@ -44,6 +47,7 @@ class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   bool _asked = false;
   bool _capturing = false;
+  Timer? _outboxTimer;
 
   @override
   void initState() {
@@ -53,6 +57,9 @@ class _HomeShellState extends State<HomeShell> {
       widget.deps.dossiersChanged.addListener(_onDataChanged);
       unawaited(_dossiers.load());
       unawaited(remindPendingMedia(context, widget.deps.pendingMedia));
+      WidgetsBinding.instance.addObserver(this);
+      _outboxTimer = Timer.periodic(_outboxEvery, (_) => _sendOutbox(true));
+      _sendOutbox();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoCapture());
   }
@@ -69,8 +76,22 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(_onCapture());
   }
 
+  /// [onlyWaiting]: chỉ gửi khi đang có hồ sơ chờ (lượt hẹn giờ).
+  void _sendOutbox([bool onlyWaiting = false]) {
+    final outbox = widget.deps.outbox;
+    if (onlyWaiting && outbox.items.isEmpty) return;
+    unawaited(outbox.send());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sendOutbox();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _outboxTimer?.cancel();
     widget.deps.homeTab.removeListener(_onTabRequest);
     widget.deps.dossiersChanged.removeListener(_onDataChanged);
     _dossiers.dispose();
@@ -208,6 +229,7 @@ class _HomeShellState extends State<HomeShell> {
                     userName: me.user.name,
                     onChanged: _onDataChanged,
                     onCapture: () => unawaited(_onCapture()),
+                    outbox: widget.deps.outbox,
                   ),
                   badge: _dossiers.summary?.todo ?? me.todo,
                 ),

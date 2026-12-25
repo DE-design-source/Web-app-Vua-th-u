@@ -13,6 +13,8 @@ import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
 import 'package:flutter/foundation.dart';
 
+export 'package:buildmap/features/dossier/capture_count_label.dart';
+
 /// Gom ảnh, video rồi tải lên: ảnh theo lô (tạo hồ sơ khi chưa có [dossierId]), sau đó từng video.
 class CaptureController extends ChangeNotifier
     with CaptureLocation, CaptureChecks, CapturePending, CaptureSubmit {
@@ -67,12 +69,6 @@ class CaptureController extends ChangeNotifier
 
   /// Đã đủ số ảnh tối thiểu để gửi.
   bool get enough => shots.length >= minPhotos;
-
-  /// "3/5 ảnh", đủ thì "6/5 ảnh ✓"; thêm số video khi có.
-  String get countLabel {
-    final photos = '${shots.length}/$minPhotos ảnh${enough ? ' ✓' : ''}';
-    return videos.isEmpty ? photos : '$photos · ${videos.length} video';
-  }
 
   @override
   LocationService get locationService => _location;
@@ -160,6 +156,7 @@ class CaptureController extends ChangeNotifier
     uploading = true;
     uploaded = 0;
     error = '';
+    offline = false;
     final hadShots = shots.isNotEmpty;
     _rejects.number(shots);
     _notify();
@@ -179,6 +176,7 @@ class CaptureController extends ChangeNotifier
       }
     } on ApiException catch (e) {
       error = e.message;
+      offline = e.code == 'network' || e.code == 'timeout';
     }
     uploading = false;
     _notify();

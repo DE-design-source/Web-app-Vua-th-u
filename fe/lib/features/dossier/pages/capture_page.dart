@@ -26,6 +26,7 @@ class CapturePage extends StatefulWidget {
     this.options,
     this.onAccount,
     this.navBar,
+    this.onQueued,
     this.isWeb = kIsWeb,
     this.listCameras = availableCameras,
   });
@@ -47,6 +48,9 @@ class CapturePage extends StatefulWidget {
 
   /// Thanh tab dưới (nút giữa là nút chụp); bấm tab thì rời màn, trả về [AppShellExit].
   final AppShellBarBuilder? navBar;
+
+  /// Có thì bấm Xong lúc mất mạng sẽ chuyển ảnh sang hàng chờ tự gửi, đóng màn, rồi gọi hàm này.
+  final VoidCallback? onQueued;
 
   @override
   State<CapturePage> createState() => _CapturePageState();
@@ -170,10 +174,26 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
         return mounted;
       },
     });
-    if (!ok || !mounted) return;
+    if (!ok) {
+      if (mounted) await _queue();
+      return;
+    }
+    if (!mounted) return;
     showAppSuccess(context, 'Đã tải lên hồ sơ.');
     await showCaptureRejects(context, controller.messages);
     if (mounted) Navigator.pop(context, controller.dossierId);
+  }
+
+  /// Mất mạng khi bấm Xong: giữ ảnh ở hàng chờ tự gửi, đóng màn để chụp hồ sơ khác.
+  Future<void> _queue() async {
+    final controller = widget.controller;
+    final queued = widget.onQueued;
+    if (queued == null || !controller.offline) return;
+    if (!await controller.keepForLater() || !mounted) return;
+    showAppSuccess(context, 'Đã lưu trên máy, có mạng sẽ tự gửi.');
+    queued();
+    await showCaptureRejects(context, controller.messages);
+    if (mounted) Navigator.pop(context);
   }
 
   Future<void> _onLeave([AppShellExit? exit]) async {
