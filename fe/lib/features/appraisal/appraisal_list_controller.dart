@@ -14,6 +14,7 @@ class AppraisalListController extends ChangeNotifier {
   int _pages = 1;
 
   String query = '';
+  AppraisalScoreFilter filter = AppraisalScoreFilter.all;
   bool loading = true;
   bool loadingMore = false;
   String error = '';
@@ -36,6 +37,15 @@ class AppraisalListController extends ChangeNotifier {
     await load();
   }
 
+  Future<void> setFilter(AppraisalScoreFilter value) async {
+    if (value == filter) return;
+    filter = value;
+    items = const [];
+    found = 0;
+    _pages = 1;
+    await load();
+  }
+
   Future<void> load() async {
     final request = ++_request;
     loading = true;
@@ -43,7 +53,7 @@ class AppraisalListController extends ChangeNotifier {
     error = '';
     _notify();
     try {
-      final page = await _repository.projects(query: query);
+      final page = await _repository.projects(query: query, filter: filter);
       if (request != _request) return;
       items = page.items;
       found = page.found;
@@ -65,7 +75,11 @@ class AppraisalListController extends ChangeNotifier {
     error = '';
     _notify();
     try {
-      final page = await _repository.projects(query: query, page: _page + 1);
+      final page = await _repository.projects(
+        query: query,
+        page: _page + 1,
+        filter: filter,
+      );
       if (request != _request) return;
       final known = {for (final p in items) p.id};
       items = [...items, ...page.items.where((p) => !known.contains(p.id))];
@@ -81,9 +95,16 @@ class AppraisalListController extends ChangeNotifier {
   }
 
   /// Vừa lưu phiếu ở trang chi tiết: gắn nhãn "Đã chấm" mà không tải lại cả danh sách.
+  /// Đang lọc "Chưa chấm": bỏ công trình đó khỏi danh sách.
   void markAppraised(int id) {
     final index = items.indexWhere((p) => p.id == id);
     if (index < 0 || items[index].isAppraised) return;
+    if (filter == AppraisalScoreFilter.todo) {
+      items = [...items]..removeAt(index);
+      found = found > 0 ? found - 1 : 0;
+      _notify();
+      return;
+    }
     items = [...items]..[index] = items[index].appraised();
     _notify();
   }

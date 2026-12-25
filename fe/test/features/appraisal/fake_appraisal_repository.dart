@@ -58,6 +58,10 @@ class FakeAppraisalRepository implements AppraisalRepository {
   final List<(String, int)> listCalls = [];
   final List<(Map<String, int>, String)> saves = [];
   final List<(int, String)> transcribes = [];
+  final List<AppraisalScoreFilter> filterCalls = [];
+
+  /// Công trình mình đã chấm (lọc Đã chấm / Chưa chấm).
+  Set<int> scored = {};
 
   /// Lời AI chép trả cho lần [transcribe] kế tiếp.
   String spoken = 'Tường nứt chân cột';
@@ -76,17 +80,28 @@ class FakeAppraisalRepository implements AppraisalRepository {
   Future<AppraisalProjectPageModel> projects({
     String query = '',
     int page = 1,
+    AppraisalScoreFilter filter = AppraisalScoreFilter.all,
   }) async {
     listCalls.add((query, page));
+    filterCalls.add(filter);
     _throwPending();
     final ids = [
       for (var i = 1; i <= total; i++)
-        if (query.isEmpty || '$i'.contains(query)) i,
+        if ((query.isEmpty || '$i'.contains(query)) &&
+            switch (filter) {
+              AppraisalScoreFilter.all => true,
+              AppraisalScoreFilter.done => scored.contains(i),
+              AppraisalScoreFilter.todo => !scored.contains(i),
+            })
+          i,
     ];
     final start = (page - 1) * pageSize;
     final rows = ids.skip(start).take(pageSize);
     return AppraisalProjectPageModel.fromJson({
-      'rows': [for (final id in rows) saleProjectJson(id: id)],
+      'rows': [
+        for (final id in rows)
+          saleProjectJson(id: id, appraised: scored.contains(id)),
+      ],
       'found': ids.length,
       'page': page,
       'pages': ids.isEmpty ? 1 : (ids.length + pageSize - 1) ~/ pageSize,

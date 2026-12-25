@@ -1,5 +1,6 @@
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/appraisal/appraisal_list_controller.dart';
+import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_appraisal_repository.dart';
@@ -91,5 +92,18 @@ void main() {
       ..markAppraised(2)
       ..markAppraised(99);
     expect(notified, 1);
+  });
+
+  test('lọc Chưa chấm: lưu phiếu thì bỏ khỏi danh sách', () async {
+    final repo = FakeAppraisalRepository(total: 3)..scored = {1};
+    final controller = AppraisalListController(repo);
+    addTearDown(controller.dispose);
+    await controller.load();
+    await controller.setFilter(AppraisalScoreFilter.todo);
+    expect(controller.items.map((p) => p.id), [2, 3]);
+    expect(repo.filterCalls.last, AppraisalScoreFilter.todo);
+    controller.markAppraised(2);
+    expect(controller.items.map((p) => p.id), [3]);
+    expect(controller.found, 1);
   });
 }

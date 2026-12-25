@@ -1,8 +1,10 @@
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/appraisal/appraisal_detail_controller.dart';
 import 'package:buildmap/features/appraisal/appraisal_list_controller.dart';
+import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/pages/appraisal_list_page.dart';
 import 'package:buildmap/features/appraisal/pages/appraisal_page.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +40,12 @@ Future<void> _openList(
   await tester.pumpAndSettle();
 }
 
+/// Nhãn "Đã chấm" trên ảnh thẻ (khác nút lọc cùng chữ).
+Finder _scoredPill() => find.descendant(
+  of: find.byType(AppraisalCard),
+  matching: find.text('Đã chấm'),
+);
+
 Finder _star(int star, String label) => find.byTooltip('$star sao cho $label');
 
 void main() {
@@ -52,7 +60,7 @@ void main() {
     expect(find.text('12 Lê Lợi, Hải Châu'), findsNWidgets(2));
     expect(find.text('6 ảnh'), findsNWidgets(2));
     expect(find.textContaining('HS-00001 · Đà Nẵng'), findsOneWidget);
-    expect(find.text('Đã chấm'), findsNothing);
+    expect(_scoredPill(), findsNothing);
 
     await tester.enterText(find.byType(TextField), '999');
     await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -99,7 +107,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Đã chấm'), findsOneWidget);
+    expect(_scoredPill(), findsOneWidget);
   });
 
   testWidgets('chưa lưu mà thoát thì hỏi lại', (tester) async {
@@ -117,7 +125,36 @@ void main() {
     await tester.tap(find.text('Thoát'));
     await tester.pumpAndSettle();
     expect(find.text('2 công trình'), findsNothing);
-    expect(find.text('Đã chấm'), findsNothing);
+    expect(_scoredPill(), findsNothing);
     expect(repo.saves, isEmpty);
+  });
+
+  testWidgets('lọc Đã chấm / Chưa chấm gửi lên máy chủ, rỗng thì Xem tất cả', (
+    tester,
+  ) async {
+    final repo = FakeAppraisalRepository(total: 3)..scored = {2};
+    await _openList(tester, repo);
+    expect(find.text('Tất cả'), findsOneWidget);
+    expect(find.text('3 công trình'), findsOneWidget);
+
+    await tester.tap(find.text('Chưa chấm'));
+    await tester.pumpAndSettle();
+    expect(repo.filterCalls.last, AppraisalScoreFilter.todo);
+    expect(find.text('2 công trình'), findsOneWidget);
+    expect(_scoredPill(), findsNothing);
+
+    await tester.tap(find.text('Đã chấm').first);
+    await tester.pumpAndSettle();
+    expect(find.text('1 công trình'), findsOneWidget);
+    expect(_scoredPill(), findsOneWidget);
+
+    repo.scored = {1, 2, 3};
+    await tester.tap(find.text('Chưa chấm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Không có công trình'), findsOneWidget);
+    await tester.tap(find.text('Xem tất cả'));
+    await tester.pumpAndSettle();
+    expect(repo.filterCalls.last, AppraisalScoreFilter.all);
+    expect(find.text('3 công trình'), findsOneWidget);
   });
 }

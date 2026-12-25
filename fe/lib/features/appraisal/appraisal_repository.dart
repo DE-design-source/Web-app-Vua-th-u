@@ -15,9 +15,25 @@ enum AppraisalPhotoSize {
   final String api;
 }
 
+/// Lọc theo phiếu của mình (25/12/2026): tất cả, đã chấm, chưa chấm.
+enum AppraisalScoreFilter {
+  all('', 'Tất cả'),
+  done('da', 'Đã chấm'),
+  todo('chua', 'Chưa chấm');
+
+  const AppraisalScoreFilter(this.api, this.label);
+
+  final String api;
+  final String label;
+}
+
 abstract interface class AppraisalRepository {
   /// [query]: địa chỉ, nhà thầu, mã hồ sơ; [page] tính từ 1.
-  Future<AppraisalProjectPageModel> projects({String query = '', int page = 1});
+  Future<AppraisalProjectPageModel> projects({
+    String query = '',
+    int page = 1,
+    AppraisalScoreFilter filter = AppraisalScoreFilter.all,
+  });
   Future<AppraisalProjectDetailModel> project(int id);
   Future<AppraisalModel> appraisal(int id);
 
@@ -48,11 +64,16 @@ class ApiAppraisalRepository implements AppraisalRepository {
   Future<AppraisalProjectPageModel> projects({
     String query = '',
     int page = 1,
+    AppraisalScoreFilter filter = AppraisalScoreFilter.all,
   }) async {
     final q = query.trim();
     final result = await _api.get(
       '/sale/projects',
-      query: {if (q.isNotEmpty) 'q': q, if (page > 1) 'page': '$page'},
+      query: {
+        if (q.isNotEmpty) 'q': q,
+        if (page > 1) 'page': '$page',
+        if (filter.api.isNotEmpty) 'phieu': filter.api,
+      },
     );
     return AppraisalProjectPageModel.fromJson(result.map);
   }

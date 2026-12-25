@@ -5,6 +5,7 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/appraisal/appraisal_list_controller.dart';
 import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_card.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_score_filter_bar.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -75,6 +76,12 @@ class _AppraisalListPageState extends State<AppraisalListPage> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
+            SliverToBoxAdapter(
+              child: AppraisalScoreFilterBar(
+                selected: _controller.filter,
+                onSelect: (f) => unawaited(_controller.setFilter(f)),
+              ),
+            ),
             ..._content(),
             const SliverPadding(padding: EdgeInsets.only(bottom: AppSpace.s8)),
           ],
@@ -103,6 +110,14 @@ class _AppraisalListPageState extends State<AppraisalListPage> {
                     _query.clear();
                     _onSearch('');
                   },
+                )
+              : controller.filter != AppraisalScoreFilter.all
+              ? AppEmptyState(
+                  title: 'Không có công trình',
+                  icon: AppIcons.dossier,
+                  actionLabel: 'Xem tất cả',
+                  onAction: () =>
+                      unawaited(controller.setFilter(AppraisalScoreFilter.all)),
                 )
               : const AppEmptyState(
                   title: 'Chưa có công trình để thẩm định',
