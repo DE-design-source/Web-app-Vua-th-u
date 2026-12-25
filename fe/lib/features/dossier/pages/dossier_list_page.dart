@@ -27,6 +27,7 @@ class DossierListPage extends StatefulWidget {
     required this.onChanged,
     this.onCapture,
     this.outbox,
+    this.support,
   });
 
   final DossierListController controller;
@@ -42,6 +43,9 @@ class DossierListPage extends StatefulWidget {
 
   /// Hồ sơ chờ gửi trên máy: hiện trên đầu danh sách.
   final CaptureOutbox? outbox;
+
+  /// Nút "Hỗ trợ" (chấm đỏ khi có trả lời) do `app/` dựng, đặt trước nút Ví.
+  final Widget? support;
 
   @override
   State<DossierListPage> createState() => _DossierListPageState();
@@ -64,6 +68,7 @@ class _DossierListPageState extends State<DossierListPage> {
     showLogo: true,
     band: true,
     actions: [
+      ?widget.support,
       AppIconButton(
         icon: AppIcons.income,
         label: 'Ví',

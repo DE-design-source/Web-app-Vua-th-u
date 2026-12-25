@@ -9,6 +9,7 @@ import 'package:buildmap/app/feedback_prompt.dart';
 import 'package:buildmap/app/guest_settings_route.dart';
 import 'package:buildmap/app/guest_sign_in.dart';
 import 'package:buildmap/app/login_route.dart';
+import 'package:buildmap/app/support_routes.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 
 import 'package:buildmap/features/account/account_controller.dart';
@@ -107,6 +108,11 @@ Widget _page(AppDeps deps, RouteSettings settings) {
     ['nt', ...] when isContractor => contractorPage(
       deps,
       parts,
+      settings.arguments,
+    ),
+    ['support', ...] => supportPage(
+      deps,
+      Uri.parse(settings.name ?? '/'),
       settings.arguments,
     ),
     _ when isContractor => AppGate(deps: deps),

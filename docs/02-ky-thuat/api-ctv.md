@@ -50,9 +50,16 @@ Mục lọc (`tab`) của `/ctv/home`: `""` Tất cả · `can_lam` Cần xử l
 | POST | `/photos/check` | CTV | multipart `file`, `meta`: AI kiểm 1 ảnh ngay sau khi chụp, trả `problems` để nhắc (khách thì không gọi) |
 | GET | `/feedback/ask` | CTV | `{ask, photos}`: hỏi đánh giá khi đủ 30 ảnh |
 | POST | `/feedback` | CTV | `{stars, comment, later, version, platform}` |
+| GET / POST | `/support/threads` | CTV, nhà thầu | Chat hỗ trợ: danh sách câu hỏi `?q=` / hỏi mới `{topic, house_id?, text}` (xem "Chat hỗ trợ" dưới) |
+| GET | `/support/threads/{id}` | Người hỏi | `{thread, messages, hours}`, đánh dấu đã đọc |
+| POST | `/support/threads/{id}/messages` | Người hỏi | JSON `{text}` hoặc multipart `text` + `photo` (JPG/PNG ≤ 8 MB) → 201 Message |
+| POST | `/support/threads/{id}/rate`, `/reopen` | Người hỏi | `{rating 1..3, note}` (đóng + lưu đánh giá) / mở lại, xoá đánh giá |
+| GET | `/support/unread` | CTV, nhà thầu | `{count, latest}`: chấm đỏ, câu báo "Có trả lời" |
+| GET | `/support/houses` | CTV | Hồ sơ để chọn khi hỏi, chưa xong lên đầu, tối đa 50 |
+| GET | `/support/messages/{id}/photo?small=1` | Người hỏi | Ảnh của tin, cần header Bearer |
 | POST | `/public/app-usage` | Không cần (có token thì gắn tài khoản) | Báo mở app / thời gian dùng: `{install_id, event, seconds?, platform, app_version, os_version?, push_token?}` → `{ok:true}`; không bao giờ trả 401 (xem dưới) |
 
-Không có endpoint nào app cần mà backend thiếu: chưa phải thêm gì vào backend.
+Không có endpoint nào app cần mà backend thiếu. Các đường `/support/...` (chat hỗ trợ) thêm vào backend ngày 25/12/2026.
 
 ## Nhà thầu (`role: nhathau`)
 
@@ -246,6 +253,17 @@ Xem: mở `<gốc máy chủ><src>` (không cần token, link có hạn). Xoá: 
 - `close`: như `open` nhưng không cộng `opens`; cộng `seconds` vào máy và dòng ngày hôm nay (giờ VN). Máy chưa có thì tạo.
 - Lỗi: 400 khi `install_id` hoặc `event` sai (câu báo tiếng Việt); 429 khi quá nhanh.
 - App: báo `open` khi khởi động (sau khi đọc xong token) và khi quay lại sau hơn 5 phút ở nền (quay lại nhanh, vd sau khi mở máy ảnh hệ thống, không tính); báo `close` khi app ẩn / xuống nền / bị đóng. Gửi lỗi thì nuốt im lặng, số giây cộng dồn sang lần `close` sau; mỗi lần `close` gửi tối đa 86400 giây, phần còn lại gửi ở lần `close` sau.
+
+### Chat hỗ trợ (25/12/2026)
+CTV và nhà thầu hỏi trong app; admin trả lời ở web (kế toán trả lời chủ đề `tien`). AI (sender `ai`) trả lời trước vài giây sau tin của người hỏi, tới khi có nhân viên trả lời trong câu hỏi đó. Không có websocket: app tự tải lại 5 giây một lần khi đang mở chat, 45 giây một lần (và khi mở lại app) cho chấm đỏ. Code FE: `fe/lib/features/support/`, nối ở `fe/lib/app/support_routes.dart`, `support_watch.dart`.
+- Chủ đề `topic`. CTV: `tien` Tiền, chuyển khoản · `ho_so` Một hồ sơ (gửi kèm `house_id`, chỉ hồ sơ của CTV đó) · `cach_dung` Cách dùng app · `loi_app` App bị lỗi · `khac` Chuyện khác. Nhà thầu: `xac_minh` · `logo` · `kham_pha` · `cong_trinh` · `bao_cao` · `khac`.
+- Thread: `{"id","user_id","user_name","user_phone"(chỉ CTV),"user_role":"ctv"|"nhathau","topic","title","house":null|{"id","code":"HS-01176","status":"cho_duyet","address","photos"},"status":"open"|"closed","rating":null|1|2|3,"rating_note","staff_name"(""khi chưa có nhân viên trả lời),"last_text","last_sender":"user"|"staff"|"ai"|"system","last_at","closed_at","created_at","unread"}`. `GET /support/threads` trả mảng (mới nhất trước; chưa có câu nào có thể là `null`, app coi là rỗng).
+- Message: `{"id","thread_id","sender":"user"|"staff"|"ai"|"system","sender_name","body","photo":bool,"created_at"}`.
+- Hours: `{"open_min":480,"close_min":1050,"days":126,"text":"8:00 - 17:30, thứ hai - thứ bảy","open_now":bool,"next_open":"8:00 sáng mai"|"8:00 thứ hai"|""}`. Ngoài giờ máy chủ tự thêm 1 tin `system` (tối đa 1 lần / 6 giờ).
+- `POST /support/threads` → 201 `{thread, messages, hours}`. Người hỏi gửi tin lúc câu hỏi đã đóng thì máy chủ tự mở lại. `rate`, `reopen` trả `{message}`.
+- `GET /support/unread` → `{"count":1,"latest":Thread|null}` (số câu hỏi có trả lời chưa xem + câu mới nhất).
+- Thông báo đẩy khi nhân viên trả lời / đóng câu hỏi: FCM `notification` (tiêu đề "Kế toán đã trả lời" hoặc "Vua Thầu đã trả lời") + `data.type = "support:<id>"`. App Android bấm thông báo thì mở câu hỏi đó (`fe/lib/core/device/push_tap.dart`). App chưa xin quyền thông báo (Android 13 trở lên phải cho phép mới hiện), nên vẫn có câu báo trong app từ `/support/unread`.
+- Admin, kế toán: `POST /support/threads/{id}/close`; admin: `PUT /settings/support-hours {open_min, close_min, days}` → Hours (app không dùng).
 
 ### Khác
 - `GET /geocode?lat=10.77&lng=106.7` → `{"address":"..."}`; tra lỗi → `""`. Máy chủ dùng Google (có key) hoặc OpenStreetMap.

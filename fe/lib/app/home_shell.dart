@@ -2,19 +2,20 @@ import 'dart:async';
 
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
-import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/app/feedback_prompt.dart';
 import 'package:buildmap/app/guest_tabs.dart';
 import 'package:buildmap/app/pending_media_hint.dart';
 import 'package:buildmap/app/shell_tabs.dart';
+import 'package:buildmap/app/support_watch.dart';
 import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/features/dossier/dossier_list_controller.dart';
 import 'package:buildmap/features/dossier/pages/dossier_list_page.dart';
-import 'package:buildmap/features/feedback/widgets/feedback_sheet.dart';
 import 'package:buildmap/features/site/pages/site_map_page.dart';
 import 'package:buildmap/features/site/site_map_controller.dart';
+import 'package:buildmap/features/support/support_unread_controller.dart';
+import 'package:buildmap/features/support/widgets/support_button.dart';
 import 'package:buildmap/shared/layout/app_shell.dart';
-import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +44,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     widget.deps.location,
     guest: widget.guest,
   );
+  late final SupportUnreadController _unread = SupportUnreadController(
+    widget.deps.support,
+  );
   final Set<int> _opened = {0};
   int _index = 0;
   bool _asked = false;
@@ -60,6 +64,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       WidgetsBinding.instance.addObserver(this);
       _outboxTimer = Timer.periodic(_outboxEvery, (_) => _sendOutbox(true));
       _sendOutbox();
+      _unread
+        ..addListener(_onUnread)
+        ..start();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoCapture());
   }
@@ -96,6 +103,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     widget.deps.dossiersChanged.removeListener(_onDataChanged);
     _dossiers.dispose();
     _sites.dispose();
+    _unread.dispose();
     super.dispose();
   }
 
@@ -164,25 +172,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _askFeedback() async {
     if (_asked) return;
     _asked = true;
-    try {
-      if (!await widget.deps.feedback.shouldAsk() || !mounted) return;
-      final sent = await _openFeedback();
-      if (!sent) await widget.deps.feedback.later();
-    } on ApiException {
-      return;
-    }
+    await askFeedbackIfDue(context, widget.deps.feedback);
   }
 
-  Future<bool> _openFeedback() async {
-    final sent = await showAppBottomSheet<bool>(
-      context,
-      builder: (_) => FeedbackSheet(repository: widget.deps.feedback),
-    );
-    if (sent == true && mounted) {
-      showAppSuccess(context, 'Cảm ơn bạn đã đánh giá!');
-    }
-    return sent ?? false;
-  }
+  void _onUnread() => unawaited(noticeSupportReply(context, _unread));
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +223,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     onChanged: _onDataChanged,
                     onCapture: () => unawaited(_onCapture()),
                     outbox: widget.deps.outbox,
+                    support: SupportButton(
+                      unread: _unread,
+                      onPressed: () => unawaited(openSupport(context, _unread)),
+                    ),
                   ),
                   badge: _dossiers.summary?.todo ?? me.todo,
                 ),

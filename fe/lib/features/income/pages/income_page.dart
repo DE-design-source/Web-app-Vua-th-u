@@ -10,7 +10,9 @@ import 'package:buildmap/features/income/widgets/adjustment_list.dart';
 import 'package:buildmap/features/income/widgets/income_bank_footer.dart';
 import 'package:buildmap/features/income/widgets/payout_history.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
+import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_money_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -113,6 +115,15 @@ class _IncomeBody extends StatelessWidget {
                       'chuyển khoản.'
                 : 'Đủ $payMin hồ sơ đã duyệt, kế toán sẽ chuyển khoản sớm.',
             footer: IncomeBankFooter(bank: data.bank, onAdd: onAddBank),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          AppButton(
+            label: 'Hỏi về chuyển tiền',
+            icon: AppIcons.chat,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => unawaited(
+              Navigator.pushNamed(context, AppRoutes.supportAsk('tien')),
+            ),
           ),
           if (data.adjustments.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s4),

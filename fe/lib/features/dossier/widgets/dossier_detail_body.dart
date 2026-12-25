@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
@@ -93,6 +96,18 @@ class _DetailContent extends StatelessWidget {
               dossier.note,
               tone: bad ? AppStatusTone.bad : AppStatusTone.wait,
             ),
+          if (_askable.contains(dossier.status))
+            AppButton(
+              label: 'Hỏi về hồ sơ này',
+              icon: AppIcons.chat,
+              variant: AppButtonVariant.secondary,
+              onPressed: () => unawaited(
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.supportAsk('ho_so', houseId: dossier.id),
+                ),
+              ),
+            ),
           if (detail.duplicateWarning.isNotEmpty)
             AppAlert(detail.duplicateWarning),
           if (dossier.aiReading && detail.editable)
@@ -161,6 +176,9 @@ class _DetailContent extends StatelessWidget {
     );
   }
 }
+
+/// Hồ sơ trả lại, bị từ chối, đang chờ duyệt: có nút hỏi Vua Thầu về hồ sơ (chat hỗ trợ).
+const Set<String> _askable = {'returned', 'rejected', 'pending'};
 
 /// Tải lại thất bại khi đã có dữ liệu: báo dữ liệu có thể cũ, cho thử lại.
 class DossierReloadError extends StatelessWidget {

@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/feedback_prompt.dart';
 import 'package:buildmap/app/shell_tabs.dart';
+import 'package:buildmap/app/support_watch.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
+import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/features/contractor/pages/contractor_account_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_home_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_projects_page.dart';
+import 'package:buildmap/features/support/support_unread_controller.dart';
+import 'package:buildmap/features/support/widgets/support_button.dart';
 import 'package:buildmap/shared/layout/app_shell.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +31,9 @@ class ContractorShell extends StatefulWidget {
 
 class _ContractorShellState extends State<ContractorShell> {
   final ValueNotifier<int> _refresh = ValueNotifier<int>(0);
+  late final SupportUnreadController _unread = SupportUnreadController(
+    widget.deps.support,
+  );
   final Set<int> _opened = {0};
   int _index = 0;
   bool _asked = false;
@@ -36,6 +43,9 @@ class _ContractorShellState extends State<ContractorShell> {
   void initState() {
     super.initState();
     widget.deps.ntTab.addListener(_onTabRequest);
+    _unread
+      ..addListener(_onUnread)
+      ..start();
     if (!widget.deps.ntAutoCapture) return;
     widget.deps.ntAutoCapture = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -47,8 +57,11 @@ class _ContractorShellState extends State<ContractorShell> {
   void dispose() {
     widget.deps.ntTab.removeListener(_onTabRequest);
     _refresh.dispose();
+    _unread.dispose();
     super.dispose();
   }
+
+  void _onUnread() => unawaited(noticeSupportReply(context, _unread));
 
   void _onChanged() => _refresh.value++;
 
@@ -137,6 +150,11 @@ class _ContractorShellState extends State<ContractorShell> {
             refresh: _refresh,
             onChanged: _onChanged,
             onOpenAccount: _onAccount,
+            support: SupportButton(
+              unread: _unread,
+              color: AppColors.of(context).onBrand,
+              onPressed: () => unawaited(openSupport(context, _unread)),
+            ),
           ),
         ),
         mainNavTabs[1].withPage(

@@ -23,6 +23,17 @@ abstract final class AppRoutes {
   /// Chi tiết công trình công khai (khách xem được, không cần đăng nhập).
   static String publicSite(int id) => '/public-sites/$id';
 
+  /// Chat hỗ trợ (CTV và nhà thầu): danh sách, hỏi mới, một câu hỏi.
+  static const String support = '/support';
+  static const String supportNew = '/support/new';
+  static String supportThread(int id) => '/support/threads/$id';
+
+  /// Hỏi mới đã biết chủ đề (bỏ bước chọn chủ đề), vd "Hỏi về chuyển tiền".
+  static String supportAsk(String topic, {int? houseId}) => Uri(
+    path: supportNew,
+    queryParameters: {'topic': topic, 'house': ?houseId?.toString()},
+  ).toString();
+
   // Nhà thầu.
   static const String ntProjectNew = '/nt/projects/new';
   static const String ntCapture = '/nt/capture';

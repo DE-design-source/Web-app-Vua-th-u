@@ -20,6 +20,7 @@ class AccountSettingsSections extends StatelessWidget {
     required this.onCameraGrid,
     required this.onSaveToDevice,
     this.onFeedback,
+    this.onSupport,
   });
 
   final ContractorAccountController controller;
@@ -28,6 +29,9 @@ class AccountSettingsSections extends StatelessWidget {
   final ValueChanged<bool> onCameraGrid;
   final ValueChanged<bool> onSaveToDevice;
   final VoidCallback? onFeedback;
+
+  /// "Hỗ trợ, hỏi đáp": mở chat hỗ trợ; null thì ẩn.
+  final VoidCallback? onSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +109,16 @@ class AccountSettingsSections extends StatelessWidget {
                 title: 'Ngôn ngữ',
                 trailing: _Value('Tiếng Việt'),
               ),
+              if (onSupport case final support?) ...[
+                const Divider(height: 1),
+                AppListTile(
+                  leading: AppIcons.chat,
+                  leadingTone: AppTone.info,
+                  title: 'Hỗ trợ, hỏi đáp',
+                  subtitle: 'Cách dùng app, câu hỏi thường gặp',
+                  onTap: support,
+                ),
+              ],
               if (onFeedback case final feedback?) ...[
                 const Divider(height: 1),
                 AppListTile(

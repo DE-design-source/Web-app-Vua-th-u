@@ -20,6 +20,7 @@ class AppPage extends StatelessWidget {
     this.header,
     this.headerHeight = AppSize.control,
     this.sheet = false,
+    this.titleLeading,
   });
 
   final String title;
@@ -43,6 +44,9 @@ class AppPage extends StatelessWidget {
 
   /// Dạng bảng trượt: tấm trắng bo góc trên nền xanh, tiêu đề lớn và nút đóng tròn.
   final bool sheet;
+
+  /// Ô nhỏ bên trái tiêu đề, vd ảnh đại diện "VT" của trang chat hỗ trợ.
+  final Widget? titleLeading;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +117,12 @@ class AppPage extends StatelessWidget {
           automaticallyImplyLeading: !showLogo,
           titleSpacing: back ? 0 : AppSpace.s4,
           backgroundColor: Colors.transparent,
-          title: _Title(title: title, subtitle: subtitle, showLogo: showLogo),
+          title: _Title(
+            title: title,
+            subtitle: subtitle,
+            showLogo: showLogo,
+            leading: titleLeading,
+          ),
           bottom: switch (header) {
             final row? => PreferredSize(
               preferredSize: Size.fromHeight(headerHeight + AppSpace.s4),
@@ -153,81 +162,6 @@ class AppPage extends StatelessWidget {
       ),
       floatingActionButton: floating,
       bottomNavigationBar: _bottomBar(c),
-    );
-  }
-}
-
-/// Chữ "Map" của tên app "Vua Thầu Map" tô vàng như logo.
-const String _mapSuffix = ' Map';
-
-class _Title extends StatelessWidget {
-  const _Title({
-    required this.title,
-    required this.subtitle,
-    required this.showLogo,
-  });
-
-  final String title;
-  final String? subtitle;
-  final bool showLogo;
-
-  @override
-  Widget build(BuildContext context) {
-    final sub = subtitle;
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (title.endsWith(_mapSuffix))
-          Text.rich(
-            TextSpan(
-              text: title.substring(0, title.length - _mapSuffix.length),
-              children: [
-                TextSpan(
-                  text: _mapSuffix,
-                  style: TextStyle(color: AppColors.of(context).accent),
-                ),
-              ],
-            ),
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: AppFont.lg,
-              fontWeight: AppFont.bold,
-              color: AppColors.of(context).onBrand,
-            ),
-          )
-        else
-          AppText(
-            title,
-            size: AppTextSize.large,
-            tone: AppTone.onBrand,
-            bold: true,
-            maxLines: 1,
-          ),
-        if (sub != null)
-          AppText(
-            sub,
-            size: AppTextSize.small,
-            tone: AppTone.onBrandMuted,
-            maxLines: 1,
-          ),
-      ],
-    );
-    if (!showLogo) return text;
-    return Row(
-      spacing: AppSpace.s3,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: Image.asset(
-            'assets/images/app_icon.png',
-            width: AppSize.iconLg,
-            height: AppSize.iconLg,
-            semanticLabel: 'Vua Thầu Map',
-          ),
-        ),
-        Flexible(child: text),
-      ],
     );
   }
 }

@@ -63,4 +63,6 @@ abstract final class AppIcons {
   static const IconData partner = Icons.workspace_premium_outlined;
   static const IconData mic = Icons.mic_none;
   static const IconData stop = Icons.stop_circle_outlined;
+  static const IconData chat = Icons.chat_bubble_outline;
+  static const IconData addPhoto = Icons.add_photo_alternate_outlined;
 }

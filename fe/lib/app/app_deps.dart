@@ -1,5 +1,6 @@
 import 'package:buildmap/core/config/env.dart';
 import 'package:buildmap/core/device/location_service.dart';
+import 'package:buildmap/core/device/push_tap.dart';
 import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/session/app_usage_reporter.dart';
 import 'package:buildmap/core/session/app_usage_repository.dart';
@@ -23,6 +24,7 @@ import 'package:buildmap/features/dossier/dossier_repository.dart';
 import 'package:buildmap/features/feedback/feedback_repository.dart';
 import 'package:buildmap/features/income/income_repository.dart';
 import 'package:buildmap/features/site/site_repository.dart';
+import 'package:buildmap/features/support/support_repository.dart';
 import 'package:flutter/foundation.dart';
 
 /// Nơi duy nhất nối phụ thuộc của app.
@@ -43,6 +45,7 @@ class AppDeps {
     this.openSite,
     InstallIdStore? installId,
     PushTokenSource pushTokens = const NoPushTokenSource(),
+    this.pushTaps = const NoPushTapSource(),
   }) : api = api ?? ApiClient(baseUrl: Env.apiBaseUrl) {
     if (openSite != null) {
       guestAutoCapture = false;
@@ -82,6 +85,9 @@ class AppDeps {
   }
 
   final ApiClient api;
+
+  /// Thông báo đẩy được bấm (vd "support:12" mở câu hỏi hỗ trợ 12); test không có.
+  final PushTapSource pushTaps;
   final LocationService location;
   final ContractorSettingsStore contractorSettings;
   final GallerySaver gallery;
@@ -141,4 +147,5 @@ class AppDeps {
   late final FeedbackRepository feedback = ApiFeedbackRepository(api);
   late final ContractorRepository contractor = ApiContractorRepository(api);
   late final AppraisalRepository appraisal = ApiAppraisalRepository(api);
+  late final SupportRepository support = ApiSupportRepository(api);
 }

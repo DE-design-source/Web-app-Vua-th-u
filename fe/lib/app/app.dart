@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_router.dart';
+import 'package:buildmap/core/device/push_tap.dart';
+import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/shared/layout/phone_frame.dart';
@@ -21,12 +23,17 @@ class _BuildMapAppState extends State<BuildMapApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
   SessionStatus? _last;
   AppLifecycleListener? _lifecycle;
+  StreamSubscription<String>? _taps;
+
+  /// Câu hỏi hỗ trợ từ thông báo được bấm, chờ mở khi đã đăng nhập.
+  int? _pushThread;
 
   @override
   void initState() {
     super.initState();
     widget.deps.session.addListener(_onSession);
     widget.deps.session.start();
+    _taps = widget.deps.pushTaps.taps().listen(_onPushTap);
     if (widget.deps.usage != null) {
       _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
     }
@@ -35,6 +42,7 @@ class _BuildMapAppState extends State<BuildMapApp> {
   @override
   void dispose() {
     _lifecycle?.dispose();
+    unawaited(_taps?.cancel());
     widget.deps.session.removeListener(_onSession);
     super.dispose();
   }
@@ -67,6 +75,7 @@ class _BuildMapAppState extends State<BuildMapApp> {
       final usage = widget.deps.usage;
       if (usage != null) unawaited(usage.start());
     }
+    if (status == SessionStatus.signedIn) _openPushThread();
     final changed = status != _last;
     _last = status;
     if (!changed || status != SessionStatus.signedOut) return;
@@ -75,6 +84,23 @@ class _BuildMapAppState extends State<BuildMapApp> {
       (route) =>
           route.isFirst || (keepCapture && keepsOnExpiry(route.settings.name)),
     );
+  }
+
+  void _onPushTap(String type) {
+    final id = supportThreadOfPush(type);
+    if (id == null) return;
+    _pushThread = id;
+    _openPushThread();
+  }
+
+  void _openPushThread() {
+    final id = _pushThread;
+    final navigator = _navigator.currentState;
+    if (id == null || navigator == null || widget.deps.session.me == null) {
+      return;
+    }
+    _pushThread = null;
+    unawaited(navigator.pushNamed<Object?>(AppRoutes.supportThread(id)));
   }
 
   @override

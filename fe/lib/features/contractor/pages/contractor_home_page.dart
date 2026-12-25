@@ -23,6 +23,7 @@ class ContractorHomePage extends StatefulWidget {
     this.refresh,
     this.onChanged,
     this.onOpenAccount,
+    this.support,
     this.clock = DateTime.now,
   });
 
@@ -43,6 +44,9 @@ class ContractorHomePage extends StatefulWidget {
 
   /// Nút tròn "Tài khoản & cài đặt" ở đầu trang; không có thì ẩn.
   final VoidCallback? onOpenAccount;
+
+  /// Nút "Hỗ trợ" (chấm đỏ khi có trả lời) do `app/` dựng, đặt trước nút Tài khoản.
+  final Widget? support;
   final DateTime Function() clock;
 
   @override
@@ -153,6 +157,7 @@ class _ContractorHomePageState extends State<ContractorHomePage>
       header: HomeGreeting(now: now),
       headerHeight: homeGreetingHeight(MediaQuery.textScalerOf(context)),
       actions: [
+        ?widget.support,
         if (onOpenAccount != null)
           AppIconButton(
             icon: AppIcons.account,

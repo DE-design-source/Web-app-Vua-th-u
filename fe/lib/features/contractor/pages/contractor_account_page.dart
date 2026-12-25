@@ -11,6 +11,7 @@ import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/account_header_card.dart';
 import 'package:buildmap/features/contractor/widgets/account_link_sheet.dart';
 import 'package:buildmap/features/contractor/widgets/account_settings_sections.dart';
+import 'package:buildmap/features/contractor/widgets/account_verify_card.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
@@ -163,6 +164,12 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
                 onTap: () => _onOpen(AppRoutes.ntProfile),
               ),
               const SizedBox(height: AppSpace.s5),
+              if (controller.profile?.verified == false) ...[
+                AccountVerifyCard(
+                  onAsk: () => _onOpen(AppRoutes.supportAsk('xac_minh')),
+                ),
+                const SizedBox(height: AppSpace.s5),
+              ],
               AccountSettingsSections(
                 controller: controller,
                 onLogo: () => _onOpen(AppRoutes.ntLogo),
@@ -170,6 +177,7 @@ class _ContractorAccountPageState extends State<ContractorAccountPage> {
                 onCameraGrid: _onCameraGrid,
                 onSaveToDevice: _onSaveToDevice,
                 onFeedback: widget.onFeedback,
+                onSupport: () => _onOpen(AppRoutes.support),
               ),
               const SizedBox(height: AppSpace.s6),
               AppButton(

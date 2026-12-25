@@ -176,6 +176,14 @@ class _AccountPageState extends State<AccountPage> {
             line,
             const AppSectionHeader('Hỗ trợ'),
             const SizedBox(height: AppSpace.s3),
+            AppListTile(
+              large: true,
+              leading: AppIcons.chat,
+              title: 'Hỗ trợ, hỏi đáp',
+              subtitle: 'Cách dùng app, câu hỏi thường gặp',
+              onTap: () =>
+                  unawaited(Navigator.pushNamed(context, AppRoutes.support)),
+            ),
             AccountRulesTile(config: widget.session.config),
             line,
             AppLinkButton(
