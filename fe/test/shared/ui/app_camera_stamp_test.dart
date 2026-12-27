@@ -17,21 +17,24 @@ void main() {
     '10.782714°N, 106.719365°E',
   ];
 
-  testWidgets('có tên công ty: tên bên trái các dòng', (tester) async {
+  testWidgets('nhà thầu chưa có logo: tên công ty ở góc dưới phải', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _wrap(
         const AppCameraStamp(
           lines: lines,
-          brand: AppCameraBrandName('Smartcons Tech'),
+          corner: AppCameraBrandName('Smartcons Tech'),
         ),
       ),
     );
     for (final line in lines) {
       expect(find.text(line), findsOneWidget);
     }
-    final name = tester.getTopLeft(find.text('Smartcons Tech'));
-    final first = tester.getTopLeft(find.text(lines.first));
-    expect(name.dx, lessThan(first.dx));
+    final name = tester.getRect(find.text('Smartcons Tech'));
+    final last = tester.getRect(find.text(lines.last));
+    expect(name.left, greaterThan(last.right));
+    expect(name.bottom, moreOrLessEquals(last.bottom, epsilon: 0.5));
     expect(tester.takeException(), isNull);
   });
 
@@ -59,13 +62,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('logo Vua Thầu trên khung ngắm cao nửa icon', (tester) async {
+  testWidgets('logo Vua Thầu trên khung ngắm: logo và chữ còn một nửa', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap(const AppCameraBrandMark()));
     expect(tester.widget<Image>(find.byType(Image)).height, AppSize.icon / 2);
-    expect(find.text('100% Chân thực'), findsOneWidget);
+    final caption = tester.widget<Text>(find.text('100% Chân thực'));
+    expect(caption.style?.fontSize, AppFont.xs / 2);
   });
 
-  testWidgets('không có tên công ty: chỉ các dòng', (tester) async {
+  testWidgets('không có góc: chỉ các dòng', (tester) async {
     await tester.pumpWidget(_wrap(const AppCameraStamp(lines: lines)));
     expect(find.text(lines[1]), findsOneWidget);
     expect(find.byType(AppCameraBrandName), findsNothing);

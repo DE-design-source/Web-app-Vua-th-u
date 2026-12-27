@@ -2,55 +2,39 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lớp chữ góc dưới trái khung ngắm: các dòng thời gian, vị trí; có [brand] thì tên công ty, vạch trắng rồi mới tới các dòng;
-/// có [corner] thì vạch trắng, các dòng và [corner] ở góc dưới phải; không có cả hai thì vạch dọc vàng.
+/// Lớp chữ đáy khung ngắm: vạch trắng, các dòng thời gian, vị trí bên trái, [corner] ở góc dưới phải;
+/// không có [corner] thì chỉ các dòng với vạch dọc vàng.
 class AppCameraStamp extends StatelessWidget {
-  const AppCameraStamp({
-    super.key,
-    required this.lines,
-    this.brand,
-    this.corner,
-  });
+  const AppCameraStamp({super.key, required this.lines, this.corner});
 
   final List<String> lines;
 
-  /// Logo hoặc tên công ty bên trái, ngăn với các dòng bằng vạch dọc trắng.
-  final Widget? brand;
-
-  /// Dấu nhỏ ở góc dưới phải (logo Vua Thầu), ngang đáy dòng cuối.
+  /// Góc dưới phải, ngang đáy dòng cuối: logo Vua Thầu, hoặc logo / tên công ty của nhà thầu.
   final Widget? corner;
 
   @override
   Widget build(BuildContext context) {
-    final b = brand;
     final k = corner;
-    if (k != null) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        spacing: AppSpace.s3,
-        children: [
-          Expanded(child: _ruled(context, b)),
-          k,
-        ],
-      );
-    }
-    if (b == null) return _accented(context);
-    return _ruled(context, b);
-  }
-
-  /// [brand] (nếu có), vạch dọc trắng, các dòng.
-  Widget _ruled(BuildContext context, Widget? brand) {
+    if (k == null) return _accented(context);
     final c = AppColors.of(context);
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpace.s2,
-        children: [
-          if (brand != null) Center(child: brand),
-          Container(width: 1, color: c.onBrand.withValues(alpha: 0.6)),
-          Expanded(child: _lines(context)),
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: AppSpace.s3,
+      children: [
+        Expanded(
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpace.s2,
+              children: [
+                Container(width: 1, color: c.onBrand.withValues(alpha: 0.6)),
+                Expanded(child: _lines(context)),
+              ],
+            ),
+          ),
+        ),
+        k,
+      ],
     );
   }
 
@@ -96,7 +80,7 @@ class AppCameraStamp extends StatelessWidget {
   );
 }
 
-/// Tên công ty đậm, nhỏ, đặt bên trái dòng in của nhà thầu.
+/// Tên công ty đậm, nhỏ, ở góc dưới phải khung ngắm của nhà thầu (khi chưa có logo).
 class AppCameraBrandName extends StatelessWidget {
   const AppCameraBrandName(this.name, {super.key});
 
@@ -109,6 +93,7 @@ class AppCameraBrandName extends StatelessWidget {
       name,
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.end,
       // Tên xuống dòng thì ôm sát chữ, nhường chỗ cho địa chỉ.
       textWidthBasis: TextWidthBasis.longestLine,
       style: appOnMediaStyle(context, size: AppFont.xs, weight: AppFont.bold),

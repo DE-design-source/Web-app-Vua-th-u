@@ -93,7 +93,7 @@ class AppCameraModeSwitch extends StatelessWidget {
   }
 }
 
-/// Logo Vua Thầu (cao nửa icon) kèm chữ nhỏ "100% Chân thực" ở góc dưới phải khung ngắm.
+/// Logo Vua Thầu (cao nửa icon) kèm chữ "100% Chân thực" (nửa cỡ nhỏ nhất) ở góc dưới phải khung ngắm.
 class AppCameraBrandMark extends StatelessWidget {
   const AppCameraBrandMark({super.key});
 
@@ -109,7 +109,7 @@ class AppCameraBrandMark extends StatelessWidget {
         Image.asset('assets/images/logo_vuathau.png', height: AppSize.icon / 2),
         Text(
           '100% Chân thực',
-          style: appOnMediaStyle(context, size: AppFont.xs),
+          style: appOnMediaStyle(context, size: AppFont.xs / 2),
         ),
       ],
     ),

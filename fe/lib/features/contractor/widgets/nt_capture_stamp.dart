@@ -56,7 +56,7 @@ List<String> ntStampLinesAt(CapturePlace place, DateTime takenAt) {
   ];
 }
 
-/// Xem trước dải chữ trên khung ngắm (không ghi vào ảnh): tên in trên ảnh, giờ, địa chỉ, toạ độ;
+/// Xem trước dải chữ trên khung ngắm (không ghi vào ảnh): giờ, địa chỉ, toạ độ; logo / tên in trên ảnh ở góc dưới phải;
 /// dưới là thanh vạch, mỗi ảnh đã chụp một vạch, ảnh mới nhất màu vàng.
 class NtCaptureStamp extends StatefulWidget {
   const NtCaptureStamp({super.key, required this.controller});
@@ -100,10 +100,10 @@ class _NtCaptureStampState extends State<NtCaptureStamp> {
         children: [
           AppCameraStamp(
             lines: ntStampLines(controller, _now),
-            brand: switch (controller.logo) {
+            corner: switch (controller.logo) {
               final logo? => Image.memory(
                 logo,
-                height: AppSize.iconLg,
+                height: AppSize.iconLg * controller.brandScale,
                 semanticLabel: 'Logo công ty',
               ),
               null when brand.isNotEmpty => AppCameraBrandName(brand),
