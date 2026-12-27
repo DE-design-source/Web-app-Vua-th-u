@@ -2,26 +2,51 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lớp chữ góc dưới trái khung ngắm: các dòng thời gian, vị trí; có [brand] thì tên công ty, vạch trắng rồi mới tới các dòng, không thì vạch dọc vàng.
+/// Lớp chữ góc dưới trái khung ngắm: các dòng thời gian, vị trí; có [brand] thì tên công ty, vạch trắng rồi mới tới các dòng;
+/// có [corner] thì vạch trắng, các dòng và [corner] ở góc dưới phải; không có cả hai thì vạch dọc vàng.
 class AppCameraStamp extends StatelessWidget {
-  const AppCameraStamp({super.key, required this.lines, this.brand});
+  const AppCameraStamp({
+    super.key,
+    required this.lines,
+    this.brand,
+    this.corner,
+  });
 
   final List<String> lines;
 
   /// Logo hoặc tên công ty bên trái, ngăn với các dòng bằng vạch dọc trắng.
   final Widget? brand;
 
+  /// Dấu nhỏ ở góc dưới phải (logo Vua Thầu), ngang đáy dòng cuối.
+  final Widget? corner;
+
   @override
   Widget build(BuildContext context) {
     final b = brand;
+    final k = corner;
+    if (k != null) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: AppSpace.s3,
+        children: [
+          Expanded(child: _ruled(context, b)),
+          k,
+        ],
+      );
+    }
     if (b == null) return _accented(context);
+    return _ruled(context, b);
+  }
+
+  /// [brand] (nếu có), vạch dọc trắng, các dòng.
+  Widget _ruled(BuildContext context, Widget? brand) {
     final c = AppColors.of(context);
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s2,
         children: [
-          Center(child: b),
+          if (brand != null) Center(child: brand),
           Container(width: 1, color: c.onBrand.withValues(alpha: 0.6)),
           Expanded(child: _lines(context)),
         ],

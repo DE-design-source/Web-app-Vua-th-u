@@ -38,7 +38,7 @@ List<String> captureStampLines(
   ];
 }
 
-/// Lớp chữ trên khung ngắm (không ghi vào ảnh): giờ, vị trí và logo.
+/// Lớp chữ trên khung ngắm (không ghi vào ảnh): giờ, vị trí bên trái, logo Vua Thầu nhỏ ở góc dưới phải.
 class CaptureStamp extends StatefulWidget {
   const CaptureStamp({super.key, required this.controller});
 
@@ -83,7 +83,7 @@ class _CaptureStampState extends State<CaptureStamp> {
       vertical: AppSpace.s3,
     ),
     child: AppCameraStamp(
-      brand: const AppCameraBrandMark(),
+      corner: const AppCameraBrandMark(),
       lines: [
         captureClockText(_now),
         if (widget.controller.address.isNotEmpty) widget.controller.address,
