@@ -11,6 +11,17 @@ import 'package:material_ui/material_ui.dart';
 export 'package:buildmap/shared/ui/app_photo_brand_stamp.dart'
     show AppStampBrand;
 
+/// Ảnh chụp của app luôn 3:4 (cầm dọc) hoặc 4:3 (cầm ngang): vùng giữa ảnh, cắt bớt phần thừa.
+Rect appPhotoCropRect(double width, double height) {
+  final target = height >= width ? 3 / 4 : 4 / 3;
+  if (width / height > target) {
+    final w = height * target;
+    return Rect.fromLTWH((width - w) / 2, 0, w, height);
+  }
+  final h = width / target;
+  return Rect.fromLTWH(0, (height - h) / 2, width, h);
+}
+
 /// In chữ không ra ảnh dùng được (máy trả ảnh trống / hỏng sau vài lần thử).
 class AppPhotoStampException implements Exception {
   const AppPhotoStampException();
@@ -74,10 +85,17 @@ Future<Uint8List?> _stampOnce(
   final logo = brand == null
       ? await _loadLogo()
       : await _decodeLogo(brand.logo);
-  final w = photo.width.toDouble();
-  final h = photo.height.toDouble();
+  final crop = appPhotoCropRect(
+    photo.width.toDouble(),
+    photo.height.toDouble(),
+  );
+  final outW = crop.width.round();
+  final outH = crop.height.round();
+  final w = outW.toDouble();
+  final h = outH.toDouble();
   final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)..drawImage(photo, Offset.zero, Paint());
+  final canvas = Canvas(recorder)
+    ..drawImageRect(photo, crop, Rect.fromLTWH(0, 0, w, h), Paint());
   if (brand == null) {
     _StampPainter(
       lines: lines,
@@ -93,10 +111,7 @@ Future<Uint8List?> _stampOnce(
       logo: logo,
     );
   }
-  final stamped = await recorder.endRecording().toImage(
-    photo.width,
-    photo.height,
-  );
+  final stamped = await recorder.endRecording().toImage(outW, outH);
   photo.dispose();
   logo?.dispose();
   try {

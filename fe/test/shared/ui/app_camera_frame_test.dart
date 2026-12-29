@@ -28,9 +28,9 @@ void main() {
     expect(ratio(16 / 9), closeTo(9 / 16, 0.001));
     expect(ratio(3 / 4, landscape: true), closeTo(4 / 3, 0.001));
     expect(ratio(16 / 9, landscape: true, fill: true), closeTo(16 / 9, 0.001));
-    // Web cầm dọc (Safari iPhone: 2160x4096) và luồng thiếu cỡ: phủ kín.
-    expect(ratio(2160 / 4096, fill: true), isNull);
-    expect(ratio(4096 / 2160, fill: true), isNull);
+    // Cầm dọc khi chụp (kể cả web Safari iPhone 2160x4096): khung 3:4 như ảnh chụp ra.
+    expect(ratio(2160 / 4096, fill: true), closeTo(3 / 4, 0.001));
+    expect(ratio(16 / 9, fill: true), closeTo(3 / 4, 0.001));
     expect(ratio(double.nan), isNull);
   });
 

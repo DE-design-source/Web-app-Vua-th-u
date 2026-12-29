@@ -94,8 +94,40 @@ void main() {
         maxSide: 1000,
       );
       final image = await _decode(stamped);
-      expect((image.width, image.height), (1000, 500));
+      // thu về 1000x500 rồi cắt giữa về 4:3
+      expect((image.width, image.height), (667, 500));
     });
+  });
+
+  testWidgets('ảnh dọc 9:16 cắt giữa về 3:4, ảnh ngang 16:9 về 4:3', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (final (w, h, ow, oh) in [
+        (540, 960, 540, 720),
+        (960, 540, 720, 540),
+      ]) {
+        final stamped = await stampAppPhoto(
+          await _photo(w, h),
+          lines: const ['x'],
+          code: 'ABC',
+        );
+        final image = await _decode(stamped);
+        expect((image.width, image.height), (ow, oh));
+      }
+    });
+  });
+
+  test('vùng cắt nằm giữa ảnh', () {
+    expect(
+      appPhotoCropRect(1080, 1920),
+      const ui.Rect.fromLTWH(0, 240, 1080, 1440),
+    );
+    expect(
+      appPhotoCropRect(1920, 1080),
+      const ui.Rect.fromLTWH(240, 0, 1440, 1080),
+    );
+    expect(appPhotoCropRect(300, 400), const ui.Rect.fromLTWH(0, 0, 300, 400));
   });
 
   testWidgets('ảnh nguồn hỏng (trong suốt) thì báo lỗi, không trả ảnh trống', (

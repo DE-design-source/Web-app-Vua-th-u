@@ -5,18 +5,21 @@ import 'package:material_ui/material_ui.dart';
 
 /// Tỉ lệ rộng / cao của khung ngắm theo chiều màn hình; null là phủ kín vùng ngắm.
 /// [streamRatio] có thể nằm ngang (Android, iOS) hoặc đã xoay dọc sẵn (Safari iPhone), nên không đảo mù.
-/// Cầm dọc ([fill]) thì phủ kín theo thiết kế: phần thừa bị cắt trên khung ngắm (xem [appCameraCover]),
-/// ảnh chụp ra vẫn đủ khung.
+/// Cầm dọc ([fill]) thì khung ngắm 3:4, đúng phần ảnh chụp ra (ảnh cắt giữa về 3:4 khi in chữ);
+/// hình được phóng cho kín khung, cắt phần thừa (xem [appCameraCover]).
 double? appCameraPreviewRatio(
   double streamRatio, {
   required bool landscape,
   bool fill = true,
 }) {
-  if (fill && !landscape) return null;
+  if (fill && !landscape) return appPhotoRatio;
   if (!streamRatio.isFinite || streamRatio <= 0) return null;
   final wide = streamRatio >= 1 ? streamRatio : 1 / streamRatio;
   return landscape ? wide : 1 / wide;
 }
+
+/// Rộng / cao của ảnh chụp khi cầm dọc.
+const double appPhotoRatio = 3 / 4;
 
 /// Phóng hình [preview] cho kín vùng ngắm, cắt phần thừa, không méo. Web: thẻ video tự phủ kín sẵn.
 Widget appCameraCover(
