@@ -65,7 +65,6 @@ CaptureController _capture(_Server server, {int maxPhotos = 20}) =>
       location: const FakeLocationService(),
       maxPhotos: maxPhotos,
       minPhotos: 5,
-      maxVideos: 5,
     );
 
 List<ShotModel> _shots(int from, int to) => [

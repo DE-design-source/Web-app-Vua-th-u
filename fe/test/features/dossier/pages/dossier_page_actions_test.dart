@@ -6,6 +6,8 @@ import 'package:buildmap/features/dossier/widgets/dossier_videos.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:buildmap/shared/ui/app_detail_photo.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
+import 'package:buildmap/shared/ui/app_icons.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,21 +65,43 @@ void main() {
     expect(find.text('Đã lưu nháp.'), findsOneWidget);
   });
 
-  testWidgets('xoá video phải hỏi lại', (tester) async {
+  testWidgets('hồ sơ có video cũ: chỉ xem, phát được, không xoá, không quay', (
+    tester,
+  ) async {
+    final launched = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    messenger.setMockMethodCallHandler(launcher, (call) async {
+      final args = call.arguments as Map<Object?, Object?>;
+      launched.add('${args['url']}');
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
     final repository = FakeDossierRepository()..detailData = _withVideo;
     await openDossierPage(tester, repository: repository);
 
-    final delete = find.byTooltip('Xoá video 1');
-    await tester.ensureVisible(delete);
+    final header = find.text('Video công trình · 1');
+    await tester.ensureVisible(header);
     await tester.pumpAndSettle();
-    await tester.tap(delete);
-    await tester.pumpAndSettle();
-    expect(find.text('Xoá video 1?'), findsOneWidget);
+    expect(header, findsOneWidget);
+    expect(find.text('1 · 714 KB'), findsOneWidget);
+    expect(find.byTooltip('Xoá video 1'), findsNothing);
+    expect(find.text('Quay video'), findsNothing);
+    expect(find.text('tối đa 5'), findsNothing);
+    expect(find.textContaining('cộng thêm'), findsNothing);
 
-    await tester.tap(find.text('Xoá video'));
+    await tester.tap(find.byIcon(AppIcons.playFill));
     await tester.pumpAndSettle();
-    expect(repository.calls, contains('deleteVideo 5'));
-    expect(find.text('Đã xoá video 1.'), findsOneWidget);
+    expect(launched, ['http://test/api/v1/videos/5?e=1&s=x']);
+  });
+
+  testWidgets('hồ sơ không có video: không hiện mục Video công trình', (
+    tester,
+  ) async {
+    await openDossierPage(tester);
+    expect(find.textContaining('Video công trình'), findsNothing);
+    expect(find.text('Quay video'), findsNothing);
+    expect(find.textContaining('Thưởng video'), findsNothing);
   });
 
   testWidgets('lưu nháp lỗi thì báo câu lỗi của máy chủ', (tester) async {
@@ -90,22 +114,6 @@ void main() {
     expect(find.text('Đã lưu nháp.'), findsNothing);
     // Dưới nút và trong câu báo nổi.
     expect(find.text('Hồ sơ đã khoá.'), findsNWidgets(2));
-  });
-
-  testWidgets('xoá video lỗi thì báo câu lỗi', (tester) async {
-    final repository = FakeDossierRepository()..detailData = _withVideo;
-    await openDossierPage(tester, repository: repository);
-    repository.nextError = const ApiException.network();
-
-    final delete = find.byTooltip('Xoá video 1');
-    await tester.ensureVisible(delete);
-    await tester.pumpAndSettle();
-    await tester.tap(delete);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Xoá video'));
-    await tester.pumpAndSettle();
-    expect(find.text('Đã xoá video 1.'), findsNothing);
-    expect(find.text(const ApiException.network().message), findsWidgets);
   });
 
   testWidgets('chụp thêm bằng camera mở màn chụp của hồ sơ', (tester) async {

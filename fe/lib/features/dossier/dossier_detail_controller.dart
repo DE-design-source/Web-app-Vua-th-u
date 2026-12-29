@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/dossier_photo_lock.dart';
@@ -56,7 +55,7 @@ class DossierDetailController extends ChangeNotifier with DossierPhotoLock {
   /// Máy chủ báo 404: hồ sơ đã xoá hoặc không thuộc tài khoản này.
   bool notFound = false;
 
-  /// Việc đang chạy: save, submit, video, delete; rỗng là rảnh.
+  /// Việc đang chạy: save, submit, delete; rỗng là rảnh.
   String busy = '';
   String error = '';
 
@@ -161,20 +160,6 @@ class DossierDetailController extends ChangeNotifier with DossierPhotoLock {
 
   Future<bool> deletePhoto(int photoId) => _run('delete', () async {
     await _repository.deletePhoto(id, photoId);
-    await _reloadAfterWrite();
-  });
-
-  Future<bool> addVideo(UploadFile file) => _run('video', () async {
-    final result = await _repository.addVideo(id, file);
-    if (result.added > 0) return _reloadAfterWrite();
-    await _reloadQuietly();
-    throw ApiException(
-      result.messages.isEmpty ? result.message : result.messages.join('\n'),
-    );
-  });
-
-  Future<bool> deleteVideo(int videoId) => _run('delete', () async {
-    await _repository.deleteVideo(id, videoId);
     await _reloadAfterWrite();
   });
 

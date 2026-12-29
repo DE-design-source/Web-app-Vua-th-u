@@ -10,15 +10,6 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "02:05"
-String ntElapsedText(Duration d) =>
-    '${d.inMinutes.toString().padLeft(2, '0')}:'
-    '${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-
-/// "00:45 · còn 02:15": đã quay bao lâu, còn quay được bao lâu.
-String ntRecordingText(CaptureCamera camera) =>
-    '${ntElapsedText(camera.elapsed)} · còn ${ntElapsedText(camera.remaining)}';
-
 /// Hàng trên nổi trên khung ngắm: Đóng, đèn flash, GPS, số ảnh; dưới là lời nhắc.
 class NtCaptureTopBar extends StatelessWidget {
   const NtCaptureTopBar({
@@ -56,8 +47,7 @@ class NtCaptureTopBar extends StatelessWidget {
 
   bool get _noGps =>
       controller.location?.problem == LocationProblem.unavailable &&
-      !controller.locating &&
-      camera.mode == CaptureMode.photo;
+      !controller.locating;
 
   bool get _blocked => switch (controller.location?.problem) {
     LocationProblem.denied ||
@@ -71,8 +61,8 @@ class NtCaptureTopBar extends StatelessWidget {
     if (controller.hasMedia) return 'Bấm Xong để xác nhận nhật ký rồi tải lên.';
     final name = controller.targetName;
     return name.isNotEmpty
-        ? 'Nhật ký $name: chụp ảnh / quay video việc làm hôm nay.'
-        : 'Chụp ảnh / quay video việc làm hôm nay, chọn dự án sau.';
+        ? 'Nhật ký $name: chụp ảnh việc làm hôm nay.'
+        : 'Chụp ảnh việc làm hôm nay, chọn dự án sau.';
   }
 
   @override
@@ -83,10 +73,7 @@ class NtCaptureTopBar extends StatelessWidget {
       FlashMode.auto => (AppCameraIcons.flashAuto, 'tự động'),
       FlashMode.off => (AppCameraIcons.flashOff, 'tắt'),
     };
-    final count = [
-      '${controller.shots.length} ảnh',
-      if (controller.videos.isNotEmpty) '${controller.videos.length} video',
-    ].join(' · ');
+    final count = '${controller.shots.length} ảnh';
     return Padding(
       padding: const EdgeInsets.only(left: AppSpace.s2, right: AppSpace.s3),
       child: Column(
@@ -110,7 +97,7 @@ class NtCaptureTopBar extends StatelessWidget {
                     compact: true,
                     plain: true,
                     label: 'Tài khoản và cài đặt',
-                    onPressed: camera.recording ? null : open,
+                    onPressed: open,
                   ),
                 if (camera.ready)
                   AppCameraRoundButton(
@@ -120,14 +107,10 @@ class NtCaptureTopBar extends StatelessWidget {
                         ? c.onBrandMuted
                         : c.accent,
                     label: 'Đèn flash: $flashName. Chạm để đổi',
-                    onPressed: camera.recording ? null : camera.cycleFlash,
+                    onPressed: camera.cycleFlash,
                   ),
                 Expanded(
-                  child: Center(
-                    child: camera.recording
-                        ? AppCameraPill(ntRecordingText(camera), dot: c.danger)
-                        : _GpsPill(controller: controller),
-                  ),
+                  child: Center(child: _GpsPill(controller: controller)),
                 ),
                 AppCameraPill(
                   count,

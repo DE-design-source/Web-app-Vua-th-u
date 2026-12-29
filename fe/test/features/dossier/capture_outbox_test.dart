@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
@@ -22,7 +21,6 @@ CaptureController _capture(
   location: const FakeLocationService(),
   maxPhotos: 20,
   minPhotos: 5,
-  maxVideos: 5,
   dossierId: dossierId,
   pendingStore: store,
 );
@@ -53,7 +51,6 @@ Future<void> _queueOffline(
 }) async {
   final c = _capture(store, repository, dossierId: dossierId);
   _shoot(c, photos);
-  c.addVideo(UploadFile(name: 'clip.mp4', bytes: Uint8List(4)));
   repository.nextError = const ApiException.network();
   expect(await c.upload(), isFalse);
   expect(c.offline, isTrue);
@@ -73,7 +70,7 @@ CaptureOutbox _outbox(
 );
 
 void main() {
-  test('mất mạng lúc gửi: ảnh, video chuyển sang hàng chờ tự gửi', () async {
+  test('mất mạng lúc gửi: ảnh chuyển sang hàng chờ tự gửi', () async {
     final store = MemoryPendingMediaStore();
     await _queueOffline(store, FakeDossierRepository());
     final scopes = (await store.counts()).keys.toList();
@@ -83,7 +80,7 @@ void main() {
 
     final outbox = _outbox(store, FakeDossierRepository());
     await outbox.refresh();
-    expect(outbox.items.single.mediaLabel, '5 ảnh và 1 video');
+    expect(outbox.items.single.mediaLabel, '5 ảnh');
     expect(outbox.items.single.cover, Uint8List.fromList([1]));
   });
 
@@ -110,11 +107,42 @@ void main() {
       final repository = FakeDossierRepository();
       final outbox = _outbox(store, repository, onSent: () => sent++);
       await outbox.send();
-      expect(repository.calls, ['create 4', 'add 1', 'addVideo']);
+      expect(repository.calls, ['create 4', 'add 1']);
       expect(repository.createIds.single, parseOutboxScope(scope)?.id);
       expect(outbox.items, isEmpty);
       expect(await store.counts(), isEmpty);
       expect(sent, 1);
+    },
+  );
+
+  test(
+    'video chờ của bản app cũ trong hàng chờ tự gửi: bỏ, chỉ gửi ảnh',
+    () async {
+      final store = MemoryPendingMediaStore();
+      await _queueOffline(
+        store,
+        FakeDossierRepository(),
+        photos: 2,
+        dossierId: 7,
+      );
+      final scope = (await store.counts()).keys.single;
+      await store.put(
+        PendingMediaEntry(
+          scope: scope,
+          key: '00000000000000001-legacy',
+          kind: PendingMediaKind.video,
+          name: 'clip.mp4',
+          bytes: Uint8List(4),
+          savedAt: DateTime.now().toUtc(),
+        ),
+      );
+      final repository = FakeDossierRepository();
+      final outbox = _outbox(store, repository);
+      await outbox.refresh();
+      expect(outbox.items.single.mediaLabel, '2 ảnh');
+      await outbox.send();
+      expect(repository.calls, ['add 2']);
+      expect(await store.counts(), isEmpty);
     },
   );
 
@@ -150,7 +178,7 @@ void main() {
 
       final repository = FakeDossierRepository();
       await _outbox(store, repository).send();
-      expect(repository.calls, ['add 2', 'addVideo']);
+      expect(repository.calls, ['add 2']);
       expect(await store.counts(), isEmpty);
     },
   );

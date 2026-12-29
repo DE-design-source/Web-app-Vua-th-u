@@ -31,7 +31,6 @@ CaptureController _capture(
   location: location,
   maxPhotos: maxPhotos,
   minPhotos: 5,
-  maxVideos: 5,
   dossierId: dossierId,
 );
 

@@ -8,7 +8,7 @@ import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Hồ sơ đã gửi, đang chờ duyệt: nút "Sửa ảnh" trong 1 tiếng sau khi gửi
-/// (thêm, xoá ảnh và video như lúc soạn); hết hạn thì báo đã khoá.
+/// (thêm, xoá ảnh như lúc soạn); hết hạn thì báo đã khoá.
 class DossierPhotoEdit extends StatefulWidget {
   const DossierPhotoEdit({super.key, required this.controller});
 
@@ -44,7 +44,7 @@ class _DossierPhotoEditState extends State<DossierPhotoEdit> {
     if (!_controller.startPhotoEdit()) {
       return showAppError(context, 'Đã hết 1 tiếng, không sửa ảnh được nữa.');
     }
-    showAppSuccess(context, 'Đã mở sửa ảnh: thêm, xoá ảnh và video.');
+    showAppSuccess(context, 'Đã mở sửa ảnh: thêm, xoá ảnh.');
   }
 
   void _onStop() {
@@ -86,7 +86,7 @@ class _DossierPhotoEditState extends State<DossierPhotoEdit> {
         ),
         AppText(
           editing
-              ? 'Đang sửa ảnh: thêm, xoá ảnh và video. '
+              ? 'Đang sửa ảnh: thêm, xoá ảnh. '
                     'Còn sửa được tới $time.'
               : 'Còn sửa được tới $time.',
           tone: AppTone.muted,

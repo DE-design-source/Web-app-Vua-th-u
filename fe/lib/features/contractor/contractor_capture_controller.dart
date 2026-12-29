@@ -13,13 +13,12 @@ import 'package:buildmap/features/contractor/contractor_capture_pending.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_gallery_backup.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
-import 'package:buildmap/features/contractor/contractor_log_upload.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:flutter/foundation.dart';
 
-/// Chụp nhật ký thi công: in thương hiệu nhà thầu lên ảnh, chọn dự án, tải lên (ảnh trước, rồi từng video).
+/// Chụp nhật ký thi công: in thương hiệu nhà thầu lên ảnh, chọn dự án, tải ảnh lên.
 class ContractorCaptureController extends ChangeNotifier
     with CaptureLocation, NtCaptureMedia, NtCapturePending {
   ContractorCaptureController({
@@ -34,16 +33,12 @@ class ContractorCaptureController extends ChangeNotifier
   });
 
   static const int maxPhotos = NtCaptureMedia.maxPhotos;
-  static const int maxVideos = NtCaptureMedia.maxVideos;
-  static const int maxVideoBytes = NtCaptureMedia.maxVideoBytes;
 
   final ContractorRepository _repository;
   final LocationService _location;
   final ContractorSettingsStore _settings;
   final GallerySaver _gallery;
   late final NtGalleryBackup _backup = NtGalleryBackup(_gallery, _settings);
-  @override
-  late final NtLogUpload logUpload = NtLogUpload(_repository);
   int? _projectId;
   @override
   final PendingMediaStore pendingStore;
@@ -77,14 +72,11 @@ class ContractorCaptureController extends ChangeNotifier
   /// Đang tải danh sách dự án để chọn (mạng chậm): nút Tải lên quay, không bấm chồng.
   bool loadingProjects = false;
 
-  /// Ảnh đã lưu vào nhật ký trên máy chủ, còn video chưa gửi: dự án, ghi chú không đổi được nữa.
-  bool get started => logUpload.started;
   String error = '';
 
   /// "Lưu ảnh vào máy" lỗi (lúc chụp hoặc lúc tải lên thử lại); không chặn việc tải lên.
   String saveError = '';
 
-  @override
   int? get projectId => project?.id ?? _projectId;
   bool get hasSite => projectId == null && site != null;
   bool get needsProject => projectId == null && site == null;
@@ -169,7 +161,7 @@ class ContractorCaptureController extends ChangeNotifier
 
   NtLogMeta get meta => ntLogMeta(shots, location?.position, address);
 
-  /// Tải nhật ký: ảnh trước rồi từng video; lỗi thì giữ phần chưa gửi để bấm Tải lên gửi tiếp.
+  /// Tải nhật ký (mọi ảnh trong một lần); lỗi thì giữ ảnh để bấm Tải lên thử lại.
   Future<NtUploadResult?> upload(String text) async {
     if (uploading) return null;
     saveError = '';
@@ -185,26 +177,19 @@ class ContractorCaptureController extends ChangeNotifier
     _notify();
     saveError = await saveShots();
     try {
-      return await logUpload.send(
+      final result = await _repository.addLog(
         projectId ?? await _claimSite(),
         note: ntComposeNote(categories, text),
         meta: meta,
-        photos: [
+        files: [
           for (var k = 0; k < shots.length; k++)
             UploadFile(name: 'nhat-ky-${k + 1}.jpg', bytes: shots[k].bytes),
         ],
-        videos: videos,
-        onPhotos: () {
-          shots = const [];
-          _notify();
-        },
-        onVideo: () {
-          videos = videos.skip(1).toList();
-          _notify();
-        },
       );
+      shots = const [];
+      return result;
     } on ApiException catch (e) {
-      error = ntUploadRetryText(e.message, logUpload.started, videos.length);
+      error = ntUploadRetryText(e.message);
       return null;
     } finally {
       uploading = false;

@@ -32,7 +32,7 @@ Future<_BlockedLocation> _pump(
     settings: FakeContractorSettingsStore(),
     gallery: FakeGallerySaver(),
   );
-  final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {});
+  final camera = CaptureCamera(onError: (_) {});
   addTearDown(controller.dispose);
   addTearDown(camera.dispose);
   await controller.locate();

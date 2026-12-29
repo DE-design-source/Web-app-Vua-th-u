@@ -34,24 +34,4 @@ void main() {
       );
     });
   });
-
-  group('ntVideoName', () {
-    test('giữ tên có đuôi', () {
-      expect(ntVideoName('REC_1.mp4', 'video/webm', 2), 'REC_1.mp4');
-    });
-
-    test('tên không đuôi lấy đuôi theo kiểu video', () {
-      expect(ntVideoName('123', 'video/mp4', 1), 'video-1.mp4');
-      expect(
-        ntVideoName('123', 'video/webm;codecs="vp9,opus"', 2),
-        'video-2.webm',
-      );
-      expect(ntVideoName('123', 'video/quicktime', 3), 'video-3.mov');
-    });
-
-    test('không rõ kiểu thì mặc định mp4', () {
-      expect(ntVideoName('123', null, 4), 'video-4.mp4');
-      expect(ntVideoName('123', 'application/octet-stream', 5), 'video-5.mp4');
-    });
-  });
 }

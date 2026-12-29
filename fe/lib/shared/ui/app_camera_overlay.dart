@@ -21,78 +21,6 @@ TextStyle appOnMediaStyle(
   );
 }
 
-/// Chữ "Ảnh" / "Video" chia đều hai bên nút chụp; mục đang chọn màu vàng kèm chấm nhỏ.
-class AppCameraModeSwitch extends StatelessWidget {
-  const AppCameraModeSwitch({
-    super.key,
-    required this.modes,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final List<String> modes;
-  final int selected;
-  final ValueChanged<int>? onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final select = onSelect;
-    return Row(
-      children: [
-        for (final (i, mode) in modes.indexed)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: i == selected,
-              label: 'Chế độ $mode',
-              excludeSemantics: true,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                onTap: select == null || i == selected ? null : () => select(i),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: AppSize.control,
-                    minHeight: AppSize.control,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.s3,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: AppSpace.s1,
-                      children: [
-                        Text(
-                          mode,
-                          style: appOnMediaStyle(
-                            context,
-                            weight: AppFont.medium,
-                            color: i == selected
-                                ? c.accent
-                                : AppColors.dark.textMuted,
-                          ),
-                        ),
-                        DecoratedBox(
-                          decoration: ShapeDecoration(
-                            color: i == selected ? c.accent : null,
-                            shape: const CircleBorder(),
-                          ),
-                          child: const SizedBox.square(dimension: AppSpace.s1),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// Logo Vua Thầu (cao nửa icon) kèm chữ "100% Chân thực" (nửa cỡ nhỏ nhất) ở góc dưới phải khung ngắm.
 class AppCameraBrandMark extends StatelessWidget {
   const AppCameraBrandMark({super.key});
@@ -114,52 +42,6 @@ class AppCameraBrandMark extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Ô video chờ tải trong dải ảnh; chạm để bỏ.
-class AppCameraVideoTile extends StatelessWidget {
-  const AppCameraVideoTile({
-    super.key,
-    required this.label,
-    required this.semanticLabel,
-    required this.onTap,
-  });
-
-  final String label;
-  final String semanticLabel;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return AspectRatio(
-      aspectRatio: 1,
-      child: Semantics(
-        button: true,
-        label: semanticLabel,
-        excludeSemantics: true,
-        child: Material(
-          color: c.overlay,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            side: BorderSide(color: c.onBrandMuted),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: AppSpace.s1,
-              children: [
-                Icon(AppCameraIcons.video, color: c.onBrand),
-                Text(label, style: appOnMediaStyle(context, size: AppFont.xs)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Báo không dùng được máy ảnh trên nền đen, kèm việc làm thay (chọn ảnh từ máy).

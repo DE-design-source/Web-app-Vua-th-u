@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:buildmap/core/navigation/app_routes.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
@@ -14,7 +13,6 @@ import 'package:buildmap/features/dossier/widgets/dossier_update_message.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -36,8 +34,6 @@ class DossierPage extends StatefulWidget {
 }
 
 class _DossierPageState extends State<DossierPage> {
-  static const int _maxVideoBytes = 100 * 1024 * 1024;
-
   DossierFormState? _form;
 
   DossierDetailController get _controller => widget.controller;
@@ -124,26 +120,7 @@ class _DossierPageState extends State<DossierPage> {
     await _controller.load();
   }
 
-  /// Quay video bằng máy ảnh (không chọn video có sẵn: 22/12/2026).
-  Future<void> _onRecordVideo() async {
-    try {
-      final file = await ImagePicker().pickVideo(
-        source: ImageSource.camera,
-        maxDuration: const Duration(minutes: 3),
-      );
-      if (file == null || !mounted) return;
-      if (await file.length() > _maxVideoBytes) {
-        if (mounted) showAppError(context, 'Video tối đa 100 MB.');
-        return;
-      }
-      final bytes = await file.readAsBytes();
-      final upload = UploadFile(name: file.name, bytes: bytes);
-      _report(await _controller.addVideo(upload), 'Đã tải video lên.');
-    } on Exception {
-      if (mounted) showAppError(context, 'Không mở được video.');
-    }
-  }
-
+  /// Phát video đã nộp từ trước (app không quay video nữa từ 29/12/2026).
   Future<void> _onPlay(DossierVideoModel video) async {
     final opened = await launchUrl(
       _controller.videoUri(video.url),
@@ -228,7 +205,6 @@ class _DossierPageState extends State<DossierPage> {
         form: form,
         config: widget.config,
         onAddPhotos: _onAddPhotos,
-        onRecordVideo: _onRecordVideo,
         onPlay: _onPlay,
         onShare: _onShareZalo,
         extra: widget.extra,

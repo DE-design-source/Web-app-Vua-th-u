@@ -75,4 +75,24 @@ void main() {
     await store.removeScope('dossier-12');
     expect((await inner.load('dossier-12')).single.key, 'a');
   });
+
+  test(
+    'video chờ của bản app cũ: không đếm, không đọc ra, xoá khỏi máy',
+    () async {
+      await store.put(_entry('dossier-12', 'a'));
+      await inner.put(
+        PendingMediaEntry(
+          scope: 'dossier-12',
+          key: 'b',
+          kind: PendingMediaKind.video,
+          name: 'clip.mp4',
+          bytes: Uint8List.fromList([1]),
+          savedAt: DateTime.now().toUtc(),
+        ),
+      );
+      expect(await store.counts(), {'dossier-12': 1});
+      expect((await store.load('dossier-12')).map((e) => e.key), ['a']);
+      expect((await inner.load('dossier-12')).map((e) => e.key), ['a']);
+    },
+  );
 }

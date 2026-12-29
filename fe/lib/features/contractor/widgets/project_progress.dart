@@ -4,7 +4,7 @@ import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Hộp "Tiến độ công trình": thanh %, số ngày, nhật ký, ảnh, video.
+/// Hộp "Tiến độ công trình": thanh %, số ngày, nhật ký, ảnh (video của nhật ký cũ nếu có).
 class ProjectProgress extends StatelessWidget {
   const ProjectProgress({super.key, required this.project, required this.days});
 
@@ -60,7 +60,9 @@ class ProjectProgress extends StatelessWidget {
                 _Stat(value: days, label: 'Ngày'),
                 _Stat(value: project.logs, label: 'Nhật ký'),
                 _Stat(value: project.photos, label: 'Ảnh'),
-                _Stat(value: project.videos, label: 'Video'),
+                // Video chỉ còn ở nhật ký cũ (app không quay video từ 29/12/2026).
+                if (project.videos > 0)
+                  _Stat(value: project.videos, label: 'Video'),
               ],
             ),
           ],

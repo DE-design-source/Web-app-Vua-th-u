@@ -1,7 +1,4 @@
-import 'package:buildmap/core/network/api_client.dart';
-import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:flutter/foundation.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Có đóng máy ảnh khi app đổi trạng thái [state] không.
@@ -11,32 +8,3 @@ import 'package:material_ui/material_ui.dart';
 bool shouldCloseCamera(AppLifecycleState state, {bool isWeb = kIsWeb}) => isWeb
     ? state == AppLifecycleState.hidden || state == AppLifecycleState.paused
     : state == AppLifecycleState.inactive;
-
-const _videoExtensions = {
-  'video/mp4': 'mp4',
-  'video/webm': 'webm',
-  'video/quicktime': 'mov',
-};
-
-/// Tên file video gửi lên: giữ [name] nếu có đuôi; bản web đặt tên là một dãy số
-/// không đuôi nên lấy đuôi theo [mimeType] (mặc định mp4) để máy chủ nhận ra video.
-String captureVideoName(String name, String? mimeType, int stamp) {
-  if (name.contains('.')) return name;
-  final mime = (mimeType ?? '').split(';').first.trim().toLowerCase();
-  return 'video_$stamp.${_videoExtensions[mime] ?? 'mp4'}';
-}
-
-/// Đọc video vừa quay [file] rồi thêm vào [controller]; trả về câu báo lỗi (rỗng là được).
-Future<String> addCaptureVideo(CaptureController controller, XFile file) async {
-  try {
-    if (await file.length() > CaptureController.maxVideoBytes) {
-      return 'Video tối đa 100 MB.';
-    }
-    final bytes = await file.readAsBytes();
-    final stamp = DateTime.now().millisecondsSinceEpoch;
-    final name = captureVideoName(file.name, file.mimeType, stamp);
-    return controller.addVideo(UploadFile(name: name, bytes: bytes));
-  } on Exception {
-    return 'Không đọc được video vừa quay.';
-  }
-}

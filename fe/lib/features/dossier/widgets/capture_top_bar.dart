@@ -10,16 +10,6 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "02:05"
-String captureElapsedText(Duration d) =>
-    '${d.inMinutes.toString().padLeft(2, '0')}:'
-    '${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-
-/// "00:45 · còn 02:15": đã quay bao lâu, còn quay được bao lâu.
-String captureRecordingText(CaptureCamera camera) =>
-    '${captureElapsedText(camera.elapsed)} · còn '
-    '${captureElapsedText(camera.remaining)}';
-
 /// Hàng trên nổi trên khung ngắm: Đóng, đèn flash, trạng thái vị trí, số ảnh.
 class CaptureTopBar extends StatelessWidget {
   const CaptureTopBar({
@@ -100,7 +90,7 @@ class CaptureTopBar extends StatelessWidget {
                     compact: true,
                     plain: true,
                     label: 'Tài khoản và cài đặt',
-                    onPressed: camera.recording ? null : open,
+                    onPressed: open,
                   ),
                 if (camera.ready)
                   AppCameraRoundButton(
@@ -110,17 +100,10 @@ class CaptureTopBar extends StatelessWidget {
                         ? c.onBrandMuted
                         : c.accent,
                     label: 'Đèn flash: $flashName. Chạm để đổi',
-                    onPressed: camera.recording ? null : camera.cycleFlash,
+                    onPressed: camera.cycleFlash,
                   ),
                 Expanded(
-                  child: Center(
-                    child: camera.recording
-                        ? AppCameraPill(
-                            captureRecordingText(camera),
-                            dot: c.danger,
-                          )
-                        : _LocationPill(controller: controller),
-                  ),
+                  child: Center(child: _LocationPill(controller: controller)),
                 ),
                 AppCameraPill(
                   controller.countLabel,
@@ -141,7 +124,7 @@ class CaptureTopBar extends StatelessWidget {
                     onTap: controller.openSettings,
                   )
                 : const AppCameraBanner(webBlockedMessage)
-          else if (!controller.hasPosition && camera.mode == CaptureMode.photo)
+          else if (!controller.hasPosition)
             controller.locating || controller.location == null
                 ? const AppCameraBanner(waitingMessage)
                 : AppCameraBanner(

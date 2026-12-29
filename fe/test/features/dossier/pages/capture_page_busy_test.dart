@@ -30,7 +30,6 @@ void main() {
         location: const FakeLocationService(),
         maxPhotos: 20,
         minPhotos: 5,
-        maxVideos: 5,
       );
       final signIn = Completer<bool>();
       var asked = 0;

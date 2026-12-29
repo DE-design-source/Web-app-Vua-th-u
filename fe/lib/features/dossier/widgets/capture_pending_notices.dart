@@ -4,8 +4,8 @@ import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Mở màn chụp thì đưa ảnh, video chưa tải lên còn giữ trên máy về lại; báo khôi phục (xanh)
-/// và lỗi lưu tạm (đỏ: hết chỗ, video quá lớn).
+/// Mở màn chụp thì đưa ảnh chưa tải lên còn giữ trên máy về lại; báo khôi phục (xanh)
+/// và lỗi lưu tạm (đỏ: hết chỗ, ảnh quá lớn).
 class CapturePendingNotices extends StatefulWidget {
   const CapturePendingNotices({
     super.key,

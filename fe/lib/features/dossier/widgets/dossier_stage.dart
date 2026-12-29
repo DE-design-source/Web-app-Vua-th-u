@@ -92,7 +92,7 @@ class DossierStageTrack extends StatelessWidget {
   }
 }
 
-/// Tiền dự kiến của hồ sơ theo số ảnh đạt và video.
+/// Tiền dự kiến của hồ sơ theo số ảnh đạt.
 class DossierEstimate extends StatelessWidget {
   const DossierEstimate({
     super.key,
@@ -110,7 +110,6 @@ class DossierEstimate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final min = config.minPhotos;
-    final hasVideo = detail.videos.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s3,
@@ -123,11 +122,6 @@ class DossierEstimate extends StatelessWidget {
             AppCell('Ảnh đạt', '${detail.validPhotos} / $min'),
             AppCell('$min ảnh', formatMoney(config.priceMin)),
             AppCell('${min + 1}+ ảnh', formatMoney(config.priceMore)),
-            AppCell(
-              'Thưởng video',
-              '+${formatMoney(config.videoBonus)} '
-                  '(${hasVideo ? 'đã có video' : 'chưa có video'})',
-            ),
           ],
         ),
         AppSegmentBar(total: min + 1, filled: detail.validPhotos),

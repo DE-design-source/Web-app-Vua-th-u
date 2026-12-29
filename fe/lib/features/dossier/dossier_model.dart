@@ -113,7 +113,7 @@ class DossierHomeModel {
   final bool hasMore;
 }
 
-/// Kết quả tải ảnh, video lên; [messages] là lý do các file không nhận được.
+/// Kết quả tải ảnh lên; [messages] là lý do các file không nhận được.
 /// [dossierId] null: máy chủ không tạo hồ sơ vì không ảnh nào đạt.
 class UploadResultModel {
   const UploadResultModel({

@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
@@ -94,55 +93,5 @@ void main() {
     again.addShot('b.jpg', _bytes(2), _at);
     expect(await again.saveShots(), '');
     expect(gallery.saved.map((s) => s.bytes.single), [1, 2]);
-  });
-
-  test(
-    'video đứt giữa chừng, app bị đóng: gửi tiếp vào đúng nhật ký cũ',
-    () async {
-      final store = MemoryPendingMediaStore();
-      final repo = FakeContractorRepository();
-      _failAddLog(repo, 2);
-      final first = _controller(store, repo, projectId: 5)
-        ..addShot('a.jpg', _bytes(1), _at)
-        ..addVideo(UploadFile(name: 'v1.mp4', bytes: _bytes(3)))
-        ..addVideo(UploadFile(name: 'v2.mp4', bytes: _bytes(4)));
-      expect(await first.upload('Cốp pha'), isNull);
-      expect(first.started, isTrue);
-      await first.pendingIdle;
-      first.dispose();
-
-      repo
-        ..onCall = null
-        ..calls.clear();
-      final again = _controller(store, repo, projectId: 5);
-      await again.restorePending();
-      expect(again.videos.map((v) => v.name), ['v1.mp4', 'v2.mp4']);
-      expect(again.started, isTrue);
-      final result = await again.upload('');
-      expect(result?.logId, 70);
-      expect(repo.calls, ['addLog 5 1 log 70', 'addLog 5 1 log 70']);
-      await again.pendingIdle;
-      expect(await store.counts(), isEmpty);
-    },
-  );
-
-  test('nhật ký cũ của dự án khác thì không gửi tiếp vào đó', () async {
-    final store = MemoryPendingMediaStore();
-    final repo = FakeContractorRepository();
-    _failAddLog(repo, 2);
-    final first = _controller(store, repo, projectId: 5)
-      ..addShot('a.jpg', _bytes(1), _at)
-      ..addVideo(UploadFile(name: 'v1.mp4', bytes: _bytes(3)));
-    await first.upload('');
-    await first.pendingIdle;
-    first.dispose();
-    final entries = await store.load('nt-p5');
-    await store.remove('nt-p5', entries.single.key);
-    await store.put(entries.single.copyWith(scope: 'nt-p6'));
-
-    final other = _controller(store, repo, projectId: 6);
-    await other.restorePending();
-    expect(other.videos, hasLength(1));
-    expect(other.started, isFalse);
   });
 }

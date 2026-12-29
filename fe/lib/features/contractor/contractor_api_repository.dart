@@ -77,12 +77,11 @@ class ApiContractorRepository implements ContractorRepository {
     required String note,
     required NtLogMeta meta,
     required List<UploadFile> files,
-    int? logId,
   }) async {
     final result = await _api.upload(
       '/nt/projects/$projectId/logs',
       files,
-      fields: meta.fields(note, logId),
+      fields: meta.fields(note),
     );
     return NtUploadResult.fromJson(result.map);
   }

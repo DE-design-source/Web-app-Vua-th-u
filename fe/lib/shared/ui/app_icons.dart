@@ -14,7 +14,6 @@ abstract final class AppIcons {
   static const IconData camera = Icons.photo_camera_outlined;
   static const IconData shutter = Icons.camera;
   static const IconData gallery = Icons.photo_library_outlined;
-  static const IconData video = Icons.videocam_outlined;
   static const IconData play = Icons.play_circle_outline;
   static const IconData image = Icons.image_outlined;
   static const IconData location = Icons.location_on;

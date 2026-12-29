@@ -27,13 +27,12 @@ abstract interface class ContractorRepository {
     List<UploadFile> files,
   );
 
-  /// [logId]: thêm file vào nhật ký đã có (gửi tiếp từng video sau khi ảnh đã lưu).
+  /// Tạo nhật ký với các ảnh [files].
   Future<NtUploadResult> addLog(
     int projectId, {
     required String note,
     required NtLogMeta meta,
     required List<UploadFile> files,
-    int? logId,
   });
   Future<String> deleteLog(int projectId, int logId);
   Future<NtLink> logReport(int projectId, int logId);

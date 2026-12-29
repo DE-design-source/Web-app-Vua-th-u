@@ -4,27 +4,25 @@ import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Nút chụp tròn lớn nền vàng có vòng viền ngoài; [recording] đổi sang nền đỏ.
+/// Nút chụp tròn lớn nền vàng có vòng viền ngoài.
 class AppCameraShutter extends StatelessWidget {
   const AppCameraShutter({
     super.key,
     required this.icon,
     required this.label,
     required this.onPressed,
-    this.recording = false,
     this.busy = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
-  final bool recording;
   final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final foreground = recording ? c.onPrimary : c.onAccent;
+    final foreground = c.onAccent;
     return Opacity(
       opacity: onPressed == null && !busy ? 0.5 : 1,
       child: Tooltip(
@@ -43,7 +41,7 @@ class AppCameraShutter extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(AppSpace.s2),
               child: Material(
-                color: recording ? c.danger : c.accent,
+                color: c.accent,
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:buildmap/core/device/location_service.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
@@ -124,20 +123,13 @@ void main() {
     expect(c.shots.single.address, '12 Lê Lợi, Hải Châu, Đà Nẵng');
   });
 
-  test('tối đa 30 ảnh và 5 video mỗi nhật ký', () {
+  test('tối đa 30 ảnh mỗi nhật ký', () {
     final c = _controller(FakeContractorRepository());
     for (var i = 0; i < ContractorCaptureController.maxPhotos; i++) {
       c.addShot('$i.png', _bytes, _at);
     }
     expect(c.addShot('x.png', _bytes, _at), 'Mỗi nhật ký tối đa 30 ảnh.');
-    for (var i = 0; i < ContractorCaptureController.maxVideos; i++) {
-      c.addVideo(UploadFile(name: '$i.mp4', bytes: _bytes));
-    }
-    expect(
-      c.addVideo(UploadFile(name: 'x.mp4', bytes: _bytes)),
-      'Tối đa 5 video.',
-    );
-    expect(c.mediaLabel, '30 ảnh + 5 video');
+    expect(c.mediaLabel, '30 ảnh');
   });
 
   test('chưa chụp thì không tải; chưa chọn dự án thì nhắc chọn', () async {
@@ -157,13 +149,12 @@ void main() {
     await c.locate();
     c
       ..addShot('a.png', _bytes, _at)
-      ..addVideo(UploadFile(name: 'clip.mp4', bytes: _bytes))
       ..toggleCategory('Cốt thép')
       ..toggleCategory('Cốp pha');
     final result = await c.upload(' Lắp cốp pha cột tầng 2 ');
     expect(result?.logId, 70);
-    // ảnh trước (tạo nhật ký), video gửi riêng vào nhật ký đó
-    expect(repo.calls, containsAllInOrder(['addLog 5 1', 'addLog 5 1 log 70']));
+    // Mọi ảnh gửi trong một lần; không còn gửi video.
+    expect(repo.calls.where((x) => x.startsWith('addLog')), ['addLog 5 1']);
     expect(repo.logNotes.first, 'Cốp pha, Cốt thép. Lắp cốp pha cột tầng 2');
     expect(repo.logMetas.first.toJson(), {
       't': '2026-12-05 09:30',
@@ -173,42 +164,30 @@ void main() {
     });
     expect(
       [for (final u in repo.uploads) u.map((f) => f.name).join()],
-      ['nhat-ky-1.jpg', 'clip.mp4'],
+      ['nhat-ky-1.jpg'],
     );
-    expect(result?.photos, 4);
+    expect(result?.photos, 2);
     expect(c.hasMedia, isFalse);
   });
 
-  test(
-    'video lỗi giữa chừng: ảnh đã lưu, lần sau chỉ gửi video còn lại',
-    () async {
-      final repo = FakeContractorRepository();
-      final c = _controller(repo, projectId: 5)
-        ..addShot('a.jpg', _bytes, _at)
-        ..addVideo(UploadFile(name: 'v1.mp4', bytes: _bytes))
-        ..addVideo(UploadFile(name: 'v2.mp4', bytes: _bytes));
-      var calls = 0;
-      repo.onCall = (name) {
-        if (name.startsWith('addLog') && ++calls == 3) {
-          throw const ApiException('Mất mạng.');
-        }
-      };
-      expect(await c.upload(''), isNull);
-      expect(c.shots, isEmpty);
-      expect(c.videos.map((v) => v.name), ['v2.mp4']);
-      expect(c.error, contains('còn 1 video chưa gửi'));
-      repo.onCall = null;
-      final result = await c.upload('');
-      expect(result?.logId, 70);
-      expect(repo.calls.where((x) => x.startsWith('addLog')), [
-        'addLog 5 1',
-        'addLog 5 1 log 70',
-        'addLog 5 1 log 70',
-        'addLog 5 1 log 70',
-      ]);
-      expect(c.hasMedia, isFalse);
-    },
-  );
+  test('tải lỗi: giữ ảnh, lần sau gửi lại cả nhật ký', () async {
+    final repo = FakeContractorRepository();
+    final c = _controller(repo, projectId: 5)..addShot('a.jpg', _bytes, _at);
+    repo.onCall = (name) {
+      if (name.startsWith('addLog')) throw const ApiException('Mất mạng.');
+    };
+    expect(await c.upload(''), isNull);
+    expect(c.shots, hasLength(1));
+    expect(c.error, 'Mất mạng. Ảnh vẫn còn đây, bấm Tải lên để thử lại.');
+    repo.onCall = null;
+    final result = await c.upload('');
+    expect(result?.logId, 70);
+    expect(repo.calls.where((x) => x.startsWith('addLog')), [
+      'addLog 5 1',
+      'addLog 5 1',
+    ]);
+    expect(c.hasMedia, isFalse);
+  });
 
   test('công trình ghi nhận: chỉ nhận thành dự án lúc gửi nhật ký', () async {
     final repo = FakeContractorRepository();
@@ -266,10 +245,7 @@ void main() {
     final c = _controller(repo, projectId: 5)..addShot('a.png', _bytes, _at);
     expect(await c.upload(''), isNull);
     expect(c.shots, hasLength(1));
-    expect(
-      c.error,
-      'Mất mạng. Ảnh, video vẫn còn đây, bấm Tải lên để thử lại.',
-    );
+    expect(c.error, 'Mất mạng. Ảnh vẫn còn đây, bấm Tải lên để thử lại.');
     expect(c.uploading, isFalse);
   });
 
@@ -404,7 +380,7 @@ void main() {
     expect(c.error, 'Mất mạng');
   });
 
-  test('chỉ có video thì giờ là lúc tải, vị trí hiện tại', () async {
+  test('chưa có ảnh thì giờ là lúc tải, vị trí hiện tại', () async {
     final c = _controller(FakeContractorRepository());
     await c.locate();
     final NtLogMeta meta = c.meta;

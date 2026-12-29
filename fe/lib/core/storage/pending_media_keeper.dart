@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:flutter/foundation.dart';
 
-/// Phần lưu của một ảnh / video: tên, dữ liệu và thông tin để dựng lại.
+/// Phần lưu của một ảnh: tên, dữ liệu và thông tin để dựng lại.
 typedef PendingMediaData = ({
   String name,
   Uint8List bytes,
@@ -23,7 +23,7 @@ class PendingMediaKeeper {
   final PendingMediaStore _store;
   String _scope;
 
-  /// Ghi lỗi (hết chỗ, video quá lớn): câu báo cho người dùng.
+  /// Ghi lỗi (hết chỗ, ảnh quá lớn): câu báo cho người dùng.
   final void Function(String message) onProblem;
 
   final Map<Object, String> _keys = Map.identity();
@@ -50,7 +50,7 @@ class PendingMediaKeeper {
 
   static String _message(Exception e) => e is PendingMediaException
       ? e.message
-      : 'Máy không lưu tạm được ảnh, video. Hãy tải lên ngay.';
+      : 'Máy không lưu tạm được ảnh. Hãy tải lên ngay.';
 
   String _newKey() {
     _lastMicros = math.max(
@@ -62,17 +62,21 @@ class PendingMediaKeeper {
     return '${_lastMicros.toString().padLeft(17, '0')}-$tail';
   }
 
-  /// Đọc mục đang chờ của nhóm này (bỏ mục quá [keepFor]), trừ mục đã có trong hàng chờ.
+  /// Đọc ảnh đang chờ của nhóm này (bỏ mục quá [keepFor]), trừ mục đã có trong hàng chờ.
+  /// Video chờ của bản app cũ (đã bỏ quay video) không gửi được nữa: xoá khỏi máy.
   /// Gọi [adopt] cho từng mục dựng lại được trước lần [sync] kế tiếp.
   Future<List<PendingMediaEntry>> restore() async {
     await _tail;
     try {
       await _store.removeOlderThan(DateTime.now().toUtc().subtract(keepFor));
       final entries = await _store.load(_scope);
+      for (final e in entries.where((e) => e.kind == PendingMediaKind.video)) {
+        await _store.remove(_scope, e.key);
+      }
       final known = _keys.values.toSet();
       return [
         for (final e in entries)
-          if (!known.contains(e.key)) e,
+          if (!known.contains(e.key) && e.kind == PendingMediaKind.photo) e,
       ];
     } on Exception catch (e) {
       onProblem(_message(e));
@@ -119,9 +123,8 @@ class PendingMediaKeeper {
   void _put(PendingMediaKind kind, String key, PendingMediaData data) {
     final size = data.bytes.length;
     if (size > _store.maxBytes) {
-      final what = kind == PendingMediaKind.video ? 'Video' : 'Ảnh';
       onProblem(
-        '$what ${(size / (1024 * 1024)).ceil()} MB quá lớn để giữ lại khi trang '
+        'Ảnh ${(size / (1024 * 1024)).ceil()} MB quá lớn để giữ lại khi trang '
         'tải lại hoặc app bị đóng (tối đa ${_store.maxBytes ~/ (1024 * 1024)} MB). '
         'Hãy tải lên ngay.',
       );
@@ -152,7 +155,7 @@ class PendingMediaKeeper {
     });
   }
 
-  /// Người dùng bỏ hết ảnh, video chưa tải: xoá cả nhóm, không ghi gì thêm.
+  /// Người dùng bỏ hết ảnh chưa tải: xoá cả nhóm, không ghi gì thêm.
   Future<void> discard() async {
     _closed = true;
     final scope = _scope;

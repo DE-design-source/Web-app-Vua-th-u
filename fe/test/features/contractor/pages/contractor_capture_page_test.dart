@@ -123,6 +123,20 @@ Future<void> _review(WidgetTester tester) async {
 
 void main() {
   testWidgets(
+    'bỏ quay video (29/12/2026): không có nút Quay video, không có Ảnh/Video',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _open(tester, repo: FakeContractorRepository(), projectId: 5);
+      expect(find.bySemanticsLabel('Chụp ảnh'), findsWidgets);
+      expect(find.bySemanticsLabel('Quay video'), findsNothing);
+      expect(find.bySemanticsLabel('Chế độ Video'), findsNothing);
+      expect(find.text('Video'), findsNothing);
+      expect(find.textContaining('quay video'), findsNothing);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
     'không có máy ảnh: báo lỗi, có GPS, Xong bị khoá, Quay lại thoát',
     (tester) async {
       final results = <Object?>[];
@@ -210,7 +224,7 @@ void main() {
     expect(repo.calls, containsAllInOrder(['projects', 'addLog 5 2']));
     expect(repo.logNotes.single, 'Cốt thép. Buộc thép sàn');
     expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
-    expect(arguments.last, 3, reason: '2 ảnh + 1 video máy chủ đã nhận');
+    expect(arguments.last, 2, reason: 'chỉ đếm ảnh máy chủ đã nhận');
     expect(results, [true]);
   });
 
@@ -295,7 +309,7 @@ void main() {
     await tester.tap(find.text('Tải lên 1 ảnh'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Mất mạng. Ảnh, video vẫn còn đây, bấm Tải lên để thử lại.'),
+      find.text('Mất mạng. Ảnh vẫn còn đây, bấm Tải lên để thử lại.'),
       findsOneWidget,
     );
     expect(find.text('Tải lên 1 ảnh'), findsOneWidget);
@@ -333,11 +347,11 @@ void main() {
     );
   });
 
-  testWidgets('báo cáo nhận số ảnh + video vừa tải lên', (tester) async {
+  testWidgets('báo cáo nhận số ảnh vừa tải lên', (tester) async {
     final repo = FakeContractorRepository()
       ..uploadData = const NtUploadResult(
         logId: 70,
-        photos: 0,
+        photos: 3,
         videos: 2,
         skipped: [],
         message: '',
@@ -355,7 +369,7 @@ void main() {
     await tester.tap(find.text('Tải lên 1 ảnh'));
     await tester.pumpAndSettle();
     expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
-    expect(arguments.last, 2);
+    expect(arguments.last, 3);
   });
 
   testWidgets('tải xong không có báo cáo: báo đã lưu, đóng màn chụp', (
@@ -428,7 +442,7 @@ void main() {
     expect(find.text('1 ảnh'), findsOneWidget);
     await tester.tap(find.byTooltip('Đóng máy ảnh'));
     await tester.pumpAndSettle();
-    expect(find.text('Bỏ ảnh, video vừa chụp?'), findsOneWidget);
+    expect(find.text('Bỏ ảnh vừa chụp?'), findsOneWidget);
     await tester.tap(find.text('Bỏ'));
     await tester.pumpAndSettle();
     expect(results, [null]);

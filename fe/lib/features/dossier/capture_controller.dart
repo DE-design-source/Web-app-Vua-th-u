@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/dossier/capture_checks.dart';
@@ -15,7 +14,7 @@ import 'package:flutter/foundation.dart';
 
 export 'package:buildmap/features/dossier/capture_count_label.dart';
 
-/// Gom ảnh, video rồi tải lên: ảnh theo lô (tạo hồ sơ khi chưa có [dossierId]), sau đó từng video.
+/// Gom ảnh rồi tải lên theo lô (tạo hồ sơ khi chưa có [dossierId]).
 class CaptureController extends ChangeNotifier
     with CaptureLocation, CaptureChecks, CapturePending, CaptureSubmit {
   CaptureController({
@@ -23,14 +22,12 @@ class CaptureController extends ChangeNotifier
     required this._location,
     required this.maxPhotos,
     required this.minPhotos,
-    required this.maxVideos,
     this.dossierId,
     this.checkPhotos = false,
     this.pendingStore = const NoPendingMediaStore(),
   });
 
   static const int _batch = 4;
-  static const int maxVideoBytes = 100 * 1024 * 1024;
 
   final DossierRepository _repository;
   final LocationService _location;
@@ -41,7 +38,6 @@ class CaptureController extends ChangeNotifier
   bool checkPhotos;
   final int maxPhotos;
   final int minPhotos;
-  final int maxVideos;
   bool _disposed = false;
 
   /// Ảnh của lô tạo hồ sơ đã gửi mà chưa rõ kết quả (mất mạng): máy chủ có thể đã nhận.
@@ -52,20 +48,16 @@ class CaptureController extends ChangeNotifier
   @override
   List<ShotModel> shots = const [];
   @override
-  List<UploadFile> videos = const [];
-
-  @override
   bool uploading = false;
   int uploaded = 0;
   String error = '';
 
-  /// Lý do ảnh, video không được nhận, kể cả ở những lần tải lỗi trước đó.
+  /// Lý do ảnh không được nhận, kể cả ở những lần tải lỗi trước đó.
   List<String> get messages => List.unmodifiable(_rejects.notes);
 
   bool get full => shots.length >= maxPhotos;
-  bool get videosFull => videos.length >= maxVideos;
   @override
-  bool get hasMedia => shots.isNotEmpty || videos.isNotEmpty;
+  bool get hasMedia => shots.isNotEmpty;
 
   /// Đã đủ số ảnh tối thiểu để gửi.
   bool get enough => shots.length >= minPhotos;
@@ -135,21 +127,7 @@ class CaptureController extends ChangeNotifier
     _notify();
   }
 
-  /// Thêm video chờ tải; trả về lý do khi không nhận, rỗng khi nhận.
-  String addVideo(UploadFile video) {
-    if (videosFull) return 'Tối đa $maxVideos video.';
-    if (video.bytes.length > maxVideoBytes) return 'Video tối đa 100 MB.';
-    videos = [...videos, video];
-    _notify();
-    return '';
-  }
-
-  void removeVideoAt(int index) {
-    videos = [...videos]..removeAt(index);
-    _notify();
-  }
-
-  /// true khi đã tải xong mọi ảnh, video và có hồ sơ; phần tải lỗi vẫn còn để thử lại.
+  /// true khi đã tải xong mọi ảnh và có hồ sơ; phần tải lỗi vẫn còn để thử lại.
   @override
   Future<bool> upload() async {
     if (uploading || !hasMedia) return false;
@@ -157,7 +135,6 @@ class CaptureController extends ChangeNotifier
     uploaded = 0;
     error = '';
     offline = false;
-    final hadShots = shots.isNotEmpty;
     _rejects.number(shots);
     _notify();
     try {
@@ -168,12 +145,7 @@ class CaptureController extends ChangeNotifier
         uploaded += batch.length;
         _notify();
       }
-      final id = dossierId;
-      if (id == null) {
-        error = _rejects.takeNoDossier(hadShots, videos.isNotEmpty);
-      } else {
-        await _sendVideos(id);
-      }
+      if (dossierId == null) error = _rejects.takeNoDossier();
     } on ApiException catch (e) {
       error = e.message;
       offline = e.code == 'network' || e.code == 'timeout';
@@ -181,16 +153,6 @@ class CaptureController extends ChangeNotifier
     uploading = false;
     _notify();
     return error.isEmpty;
-  }
-
-  Future<void> _sendVideos(int id) async {
-    while (videos.isNotEmpty) {
-      final result = await _repository.addVideo(id, videos.first);
-      _rejects.add(result.messages);
-      videos = videos.skip(1).toList();
-      uploaded += 1;
-      _notify();
-    }
   }
 
   /// Lô tạo hồ sơ chưa rõ kết quả thì gửi lại đúng những ảnh đó trước: máy chủ trả hồ sơ

@@ -154,7 +154,9 @@ void main() {
     expect(find.text('Mốc 1/2'), findsOneWidget);
     expect(find.text('Tiếp theo: Hoàn thiện'), findsOneWidget);
     expect(find.text('1 · 714 KB'), findsOneWidget);
-    expect(find.text('+10.000đ (đã có video)'), findsOneWidget);
+    // Video cũ vẫn xem được; không còn ô "Thưởng video" (29/12/2026).
+    expect(find.text('Thưởng video'), findsNothing);
+    expect(find.textContaining('đã có video'), findsNothing);
     expect(find.text('Tiến trình duyệt'), findsOneWidget);
     expect(find.text('Admin duyệt'), findsOneWidget);
     expect(find.text('Lịch sử (1)'), findsOneWidget);

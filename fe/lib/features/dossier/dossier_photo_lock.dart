@@ -30,7 +30,7 @@ mixin DossierPhotoLock on ChangeNotifier {
     return until;
   }
 
-  /// Thêm / xoá ảnh, video được: hồ sơ đang soạn, hoặc đang "Sửa ảnh" còn hạn.
+  /// Thêm / xoá ảnh được: hồ sơ đang soạn, hoặc đang "Sửa ảnh" còn hạn.
   bool get mediaEditable =>
       detail?.editable == true || (editingPhotos && photoEditUntil != null);
 

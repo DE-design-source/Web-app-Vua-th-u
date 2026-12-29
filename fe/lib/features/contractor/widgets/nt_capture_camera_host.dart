@@ -6,10 +6,9 @@ import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_web_rules.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
-import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Máy ảnh của màn chụp nhật ký: mở, đóng theo trạng thái app, chụp ảnh in chữ, quay video.
+/// Máy ảnh của màn chụp nhật ký: mở, đóng theo trạng thái app, chụp ảnh in chữ.
 mixin NtCaptureCameraHost<T extends StatefulWidget>
     on State<T>, WidgetsBindingObserver {
   ContractorCaptureController get capture;
@@ -19,47 +18,15 @@ mixin NtCaptureCameraHost<T extends StatefulWidget>
   /// Đang lấy vị trí mới, chụp hoặc in chữ lên ảnh: khoá nút chụp.
   bool stamping = false;
 
-  /// App rời màn hình lúc đang quay: phần đã quay vẫn giữ, báo khi người dùng quay lại.
-  bool _videoKept = false;
-  bool _active = true;
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _active = state == AppLifecycleState.resumed;
     if (ntShouldCloseCamera(state, isWeb: isWeb)) {
-      unawaited(_release());
-    } else if (_active) {
+      unawaited(camera.close());
+    } else if (state == AppLifecycleState.resumed) {
       if (!camera.ready) unawaited(camera.open());
       // Có thể đã sang công trình khác, hoặc vừa bật quyền vị trí: luôn lấy lại GPS.
       unawaited(capture.onResumed());
-      _tellKept();
     }
-  }
-
-  /// Nhả máy ảnh; đang quay thì dừng để giữ phần đã quay (đóng luôn thì mất cả video).
-  Future<void> _release() async {
-    await releaseNtCamera(camera);
-    // Lưu video chưa xong mà người dùng đã quay lại: mở máy ảnh lại.
-    if (mounted && _active && !camera.ready) await camera.open();
-  }
-
-  Future<void> onVideo(XFile file) async {
-    final left = !_active;
-    final problem = await addNtCaptureVideo(capture, file);
-    if (problem.isNotEmpty) return showProblem(problem);
-    if (!left) return;
-    _videoKept = true;
-    if (_active) _tellKept();
-  }
-
-  void _tellKept() {
-    if (!_videoKept) return;
-    _videoKept = false;
-    if (!mounted) return;
-    showAppSnackBar(
-      context,
-      'Đã dừng quay vì rời app. Phần video đã quay vẫn được giữ.',
-    );
   }
 
   void showProblem(String message) {
@@ -67,12 +34,6 @@ mixin NtCaptureCameraHost<T extends StatefulWidget>
   }
 
   Future<void> onShoot() async {
-    if (camera.mode == CaptureMode.video) {
-      await (camera.recording
-          ? camera.stopRecording()
-          : camera.startRecording());
-      return;
-    }
     if (stamping) return;
     setState(() => stamping = true);
     try {

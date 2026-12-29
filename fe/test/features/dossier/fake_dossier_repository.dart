@@ -1,4 +1,3 @@
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/dossier_model.dart';
@@ -137,20 +136,6 @@ class FakeDossierRepository implements DossierRepository {
   @override
   Future<void> deletePhoto(int id, int photoId) async =>
       _call('deletePhoto $photoId');
-
-  /// Tên file video đã gửi qua `addVideo`, theo thứ tự.
-  final List<String> videoNames = [];
-
-  @override
-  Future<UploadResultModel> addVideo(int id, UploadFile file) async {
-    _call('addVideo');
-    videoNames.add(file.name);
-    return UploadResultModel(dossierId: id, added: 1, messages: const []);
-  }
-
-  @override
-  Future<void> deleteVideo(int id, int videoId) async =>
-      _call('deleteVideo $videoId');
 
   @override
   String photoUrl(int photoId, {bool card = false}) =>

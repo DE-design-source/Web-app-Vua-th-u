@@ -29,7 +29,6 @@ class DossierDetailBody extends StatelessWidget {
     required this.form,
     required this.config,
     required this.onAddPhotos,
-    required this.onRecordVideo,
     required this.onPlay,
     required this.onShare,
     this.extra,
@@ -41,7 +40,6 @@ class DossierDetailBody extends StatelessWidget {
   final AppConfigModel config;
   final VoidCallback onAddPhotos;
   final VoidCallback onShare;
-  final VoidCallback onRecordVideo;
   final void Function(DossierVideoModel video) onPlay;
 
   /// Khung thêm sau thông tin công trình, trước "Lịch sử" (thẩm định viên); do `app/` dựng.
@@ -72,7 +70,6 @@ class _DetailContent extends StatelessWidget {
       :config,
       :onAddPhotos,
       :onShare,
-      :onRecordVideo,
       :onPlay,
       :extra,
     ) = body;
@@ -127,15 +124,8 @@ class _DetailContent extends StatelessWidget {
             onAdd: onAddPhotos,
             onShare: onShare,
           ),
-          if (controller.mediaEditable || detail.videos.isNotEmpty)
-            DossierVideos(
-              controller: controller,
-              detail: detail,
-              maxVideos: config.maxVideos,
-              videoBonus: config.videoBonus,
-              onRecord: onRecordVideo,
-              onPlay: onPlay,
-            ),
+          if (detail.videos.isNotEmpty)
+            DossierVideos(videos: detail.videos, onPlay: onPlay),
           if (DossierReview.needed(detail, config.minPhotos))
             DossierReview(detail: detail, minPhotos: config.minPhotos),
           if (config.stages.contains(stage))

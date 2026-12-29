@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/shot_model.dart';
@@ -12,14 +11,12 @@ import 'fake_dossier_repository.dart';
 
 CaptureController _capture(
   FakeDossierRepository repository, {
-  int maxVideos = 5,
   int? dossierId,
 }) => CaptureController(
   repository: repository,
   location: const FakeLocationService(),
   maxPhotos: 20,
   minPhotos: 5,
-  maxVideos: maxVideos,
   dossierId: dossierId,
 );
 
@@ -29,9 +26,6 @@ List<ShotModel> _shots(int count) => [
 ];
 
 final Uint8List _bytes = Uint8List.fromList([1]);
-
-UploadFile _video(String name) =>
-    UploadFile(name: name, bytes: Uint8List.fromList([1, 2, 3]));
 
 void main() {
   test('khách vừa đăng nhập: lấy lại địa chỉ, điền cho ảnh chụp', () async {
@@ -51,14 +45,12 @@ void main() {
     expect(controller.shots.last.address, isEmpty);
   });
 
-  test('đếm n/min ảnh, kèm số video khi có', () {
+  test('đếm n/min ảnh', () {
     final controller = _capture(FakeDossierRepository());
     expect(controller.countLabel, '0/5 ảnh');
     expect(controller.hasMedia, isFalse);
     controller.addPicked(_shots(2));
     expect(controller.countLabel, '2/5 ảnh');
-    controller.addVideo(_video('a.mp4'));
-    expect(controller.countLabel, '2/5 ảnh · 1 video');
     expect(controller.hasMedia, isTrue);
     expect(controller.enough, isFalse);
   });
@@ -90,34 +82,13 @@ void main() {
     expect(controller.addShot('e.png', _bytes, at, fingerprint: near), '');
   });
 
-  test('thêm, bỏ video và chặn quá giới hạn', () {
-    final controller = _capture(FakeDossierRepository(), maxVideos: 2);
-    expect(controller.addVideo(_video('a.mp4')), isEmpty);
-    expect(controller.addVideo(_video('b.mp4')), isEmpty);
-    expect(controller.videosFull, isTrue);
-    expect(controller.addVideo(_video('c.mp4')), 'Tối đa 2 video.');
-    expect(controller.videos.length, 2);
-    controller.removeVideoAt(0);
-    expect(controller.videos.single.name, 'b.mp4');
-    final big = UploadFile(
-      name: 'big.mp4',
-      bytes: Uint8List(CaptureController.maxVideoBytes + 1),
-    );
-    expect(controller.addVideo(big), 'Video tối đa 100 MB.');
-    expect(controller.videos.length, 1);
-  });
-
-  test('Xong: tải ảnh trước (tạo hồ sơ), sau đó từng video', () async {
+  test('Xong: tải ảnh theo lô, lô đầu tạo hồ sơ', () async {
     final repository = FakeDossierRepository();
-    final controller = _capture(repository)
-      ..addPicked(_shots(5))
-      ..addVideo(_video('a.mp4'))
-      ..addVideo(_video('b.mp4'));
+    final controller = _capture(repository)..addPicked(_shots(5));
     expect(await controller.upload(), isTrue);
-    expect(repository.calls, ['create 4', 'add 1', 'addVideo', 'addVideo']);
-    expect(repository.videoNames, ['a.mp4', 'b.mp4']);
+    expect(repository.calls, ['create 4', 'add 1']);
     expect(controller.dossierId, 12);
-    expect(controller.uploaded, 7);
+    expect(controller.uploaded, 5);
     expect(controller.hasMedia, isFalse);
   });
 
@@ -133,38 +104,13 @@ void main() {
     expect(repository.createIds.first, isNotEmpty);
   });
 
-  test('không ảnh nào được nhận thì không tải video', () async {
+  test('không ảnh nào được nhận: báo lý do, không tạo hồ sơ', () async {
     final repository = FakeDossierRepository()..rejectAll = true;
-    final controller = _capture(repository)
-      ..addPicked(_shots(1))
-      ..addVideo(_video('a.mp4'));
+    final controller = _capture(repository)..addPicked(_shots(1));
     expect(await controller.upload(), isFalse);
     expect(repository.calls, ['create 1']);
     expect(controller.error, contains('ảnh hỏng'));
-    expect(controller.error, contains('Video chưa tải'));
-    expect(controller.videos.length, 1);
-  });
-
-  test('chỉ có video, chưa có hồ sơ: không gửi gì, báo lỗi rõ', () async {
-    final repository = FakeDossierRepository();
-    final controller = _capture(repository)..addVideo(_video('a.mp4'));
-    expect(await controller.upload(), isFalse);
-    expect(repository.calls, isEmpty);
-    expect(controller.error, contains('cần ít nhất 1 ảnh được nhận'));
-  });
-
-  test('hồ sơ có sẵn: tải video, lỗi thì giữ để thử lại', () async {
-    final repository = FakeDossierRepository()
-      ..nextError = const ApiException.network();
-    final controller = _capture(repository, dossierId: 12)
-      ..addVideo(_video('a.mp4'))
-      ..addVideo(_video('b.mp4'));
-    expect(await controller.upload(), isFalse);
-    expect(controller.videos.length, 2);
-    expect(controller.error, isNotEmpty);
-    expect(await controller.upload(), isTrue);
-    expect(repository.videoNames, ['a.mp4', 'b.mp4']);
-    expect(controller.videos, isEmpty);
+    expect(controller.error, isNot(contains('Video')));
   });
 }
 

@@ -1,9 +1,7 @@
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/dossier/dossier_detail_controller.dart';
 import 'package:buildmap/features/dossier/dossier_detail_model.dart';
 import 'package:buildmap/features/dossier/dossier_repository.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fakes.dart';
@@ -30,7 +28,7 @@ const _fields = DossierFields(
 );
 
 void main() {
-  group('xoá / thêm video xong mà tải lại lỗi: vẫn là thành công', () {
+  group('xoá ảnh xong mà tải lại lỗi: vẫn là thành công', () {
     late _ReloadFails repository;
     late DossierDetailController controller;
 
@@ -51,21 +49,6 @@ void main() {
         controller.notice,
         'Đã xong, chưa tải lại được, kéo xuống để làm mới.',
       );
-    });
-
-    test('xoá video', () async {
-      expect(await controller.deleteVideo(5), isTrue);
-      expect(controller.error, isEmpty);
-      expect(controller.changed, isTrue);
-      expect(controller.notice, DossierDetailController.reloadLaterNotice);
-    });
-
-    test('thêm video', () async {
-      final file = UploadFile(name: 'v.mp4', bytes: Uint8List(1));
-      expect(await controller.addVideo(file), isTrue);
-      expect(controller.error, isEmpty);
-      expect(controller.changed, isTrue);
-      expect(controller.notice, DossierDetailController.reloadLaterNotice);
     });
   });
 

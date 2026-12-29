@@ -17,11 +17,9 @@ class AppConfigModel {
     required this.statuses,
     required this.minPhotos,
     required this.maxPhotos,
-    required this.maxVideos,
     required this.payMin,
     required this.priceMin,
     required this.priceMore,
-    required this.videoBonus,
     required this.maxAgeDays,
     required this.dupDays,
     required this.stages,
@@ -33,8 +31,9 @@ class AppConfigModel {
     this.tipsCare = const [],
   });
 
-  /// `GET /config` của máy chủ Vua Thầu. Số video tối đa, hạn tuổi ảnh và số ngày chặn trùng
-  /// máy chủ không gửi: lấy theo giá trị cố định của máy chủ (model.MaxVideos, MaxAgeDays, DupDays mặc định).
+  /// `GET /config` của máy chủ Vua Thầu. Hạn tuổi ảnh và số ngày chặn trùng máy chủ không gửi:
+  /// lấy theo giá trị cố định của máy chủ (MaxAgeDays, DupDays mặc định). App không quay video
+  /// nữa (29/12/2026) nên bỏ qua `video_bonus`.
   factory AppConfigModel.fromJson(Json json) {
     final minPhotos = json.integer('min_photos');
     final pay = [
@@ -49,11 +48,9 @@ class AppConfigModel {
       },
       minPhotos: minPhotos,
       maxPhotos: json.integer('max_photos'),
-      maxVideos: defaultMaxVideos,
       payMin: json.integer('pay_min'),
       priceMin: price(minPhotos),
       priceMore: price(minPhotos + 1),
-      videoBonus: json.intOrNull('video_bonus') ?? 0,
       maxAgeDays: defaultMaxAgeDays,
       dupDays: defaultDupDays,
       stages: json.strings('stages'),
@@ -72,18 +69,15 @@ class AppConfigModel {
     );
   }
 
-  static const int defaultMaxVideos = 5;
   static const int defaultMaxAgeDays = 30;
   static const int defaultDupDays = 30;
 
   final Map<String, StatusInfo> statuses;
   final int minPhotos;
   final int maxPhotos;
-  final int maxVideos;
   final int payMin;
   final int priceMin;
   final int priceMore;
-  final int videoBonus;
   final int maxAgeDays;
   final int dupDays;
   final List<String> stages;

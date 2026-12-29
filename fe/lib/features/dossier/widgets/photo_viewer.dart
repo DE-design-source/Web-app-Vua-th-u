@@ -37,7 +37,7 @@ Future<bool> confirmDeletePhoto(BuildContext context, int number) =>
       confirmLabel: 'Xoá ảnh',
     );
 
-/// Báo kết quả xoá ảnh, video của hồ sơ: [done] khi xong, câu lỗi của máy chủ khi hỏng.
+/// Báo kết quả xoá ảnh của hồ sơ: [done] khi xong, câu lỗi của máy chủ khi hỏng.
 void reportDossierDelete(
   BuildContext context,
   DossierDetailController controller, {

@@ -5,7 +5,7 @@ import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// CTV mở app: còn ảnh, video chụp thêm cho hồ sơ có sẵn mà chưa tải lên thì nhắc từng hồ sơ
+/// CTV mở app: còn ảnh chụp thêm cho hồ sơ có sẵn mà chưa tải lên thì nhắc từng hồ sơ
 /// (mã HS-xxxxx), có nút "Bỏ" để xoá ảnh treo của hồ sơ đó.
 /// Ảnh của hồ sơ mới tự hiện lại ở màn chụp nên không nhắc ở đây.
 Future<void> remindPendingMedia(
@@ -27,7 +27,7 @@ Future<void> remindPendingMedia(
   for (final w in waiting) {
     if (!context.mounted) return;
     final text =
-        'Hồ sơ ${w.code} còn ${w.n} ảnh, video chưa tải lên. '
+        'Hồ sơ ${w.code} còn ${w.n} ảnh chưa tải lên. '
         'Mở hồ sơ ${w.code} để tải tiếp khi hồ sơ còn sửa được ảnh.';
     // Đang ở màn khác (vd. máy ảnh tự mở): chỉ nhắc, không chặn bằng hộp hỏi.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) {

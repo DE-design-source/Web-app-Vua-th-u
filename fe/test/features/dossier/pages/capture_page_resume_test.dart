@@ -51,7 +51,6 @@ Future<CaptureController> _open(
     location: location,
     maxPhotos: 20,
     minPhotos: 5,
-    maxVideos: 5,
   );
   await tester.pumpWidget(
     MaterialApp(
@@ -135,6 +134,6 @@ void main() {
     await tester.tap(find.text('Mở máy ảnh'));
     await _frames(tester);
     expect(calls, 2);
-    expect(find.byTooltip('Xem ảnh, video đã chụp'), findsOneWidget);
+    expect(find.byTooltip('Xem ảnh đã chụp'), findsOneWidget);
   });
 }

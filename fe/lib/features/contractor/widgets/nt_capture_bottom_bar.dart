@@ -4,10 +4,9 @@ import 'package:buildmap/features/contractor/contractor_capture_controller.dart'
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
-import 'package:buildmap/shared/ui/app_camera_overlay.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Nút chụp / quay video: icon, nhãn và có bấm được không (chưa có GPS, đủ ảnh thì khoá).
+/// Nút chụp: icon, nhãn và có bấm được không (chưa có GPS, đủ ảnh thì khoá).
 AppShellCenter ntCaptureShutter(
   ContractorCaptureController controller,
   CaptureCamera camera,
@@ -15,28 +14,22 @@ AppShellCenter ntCaptureShutter(
   required bool stamping,
   bool selected = false,
 }) {
-  final video = camera.mode == CaptureMode.video;
-  final idle = !controller.uploading && !camera.busy && !stamping;
   final canShoot =
       camera.ready &&
-      idle &&
-      (video
-          ? camera.recording || !controller.videosFull
-          : controller.hasPosition && !controller.full);
-  final (icon, label) = video
-      ? camera.recording
-            ? (AppCameraIcons.stop, 'Dừng quay')
-            : (AppCameraIcons.record, 'Quay video')
-      : (AppCameraIcons.shutter, 'Chụp ảnh');
+      !controller.uploading &&
+      !camera.busy &&
+      !stamping &&
+      controller.hasPosition &&
+      !controller.full;
   return AppShellCenter(
-    label: label,
-    icon: icon,
+    label: 'Chụp ảnh',
+    icon: AppCameraIcons.shutter,
     onTap: canShoot ? onShoot : null,
     selected: selected,
   );
 }
 
-/// Thanh dưới nền đen: ảnh vừa chụp (mở màn xác nhận), nút chụp/quay, "Xong"; dưới là chế độ Ảnh/Video.
+/// Thanh dưới nền đen: ảnh vừa chụp (mở màn xác nhận), nút chụp, "Xong".
 class NtCaptureBottomBar extends StatelessWidget {
   const NtCaptureBottomBar({
     super.key,
@@ -62,7 +55,6 @@ class NtCaptureBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shots = controller.shots;
-    final video = camera.mode == CaptureMode.video;
     final idle = !controller.uploading && !camera.busy && !stamping;
     final shutter = ntCaptureShutter(
       controller,
@@ -70,9 +62,7 @@ class NtCaptureBottomBar extends StatelessWidget {
       onShoot,
       stamping: stamping,
     );
-    final done = controller.hasMedia && idle && !camera.recording
-        ? onDone
-        : null;
+    final done = controller.hasMedia && idle ? onDone : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.s5,
@@ -102,7 +92,6 @@ class NtCaptureBottomBar extends StatelessWidget {
                 AppCameraShutter(
                   icon: shutter.icon,
                   label: shutter.label,
-                  recording: camera.recording,
                   busy: camera.busy || stamping,
                   onPressed: shutter.onTap,
                 ),
@@ -111,7 +100,7 @@ class NtCaptureBottomBar extends StatelessWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: AppCameraDoneButton(
                     label: controller.hasMedia
-                        ? 'Xong · ${shots.length + controller.videos.length}'
+                        ? 'Xong · ${shots.length}'
                         : 'Xong',
                     busy: false,
                     onPressed: done,
@@ -119,16 +108,6 @@ class NtCaptureBottomBar extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: AppSpace.s2),
-          AppCameraModeSwitch(
-            modes: const ['Ảnh', 'Video'],
-            selected: video ? 1 : 0,
-            onSelect: camera.recording || !idle
-                ? null
-                : (i) => camera.setMode(
-                    i == 1 ? CaptureMode.video : CaptureMode.photo,
-                  ),
           ),
         ],
       ),

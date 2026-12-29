@@ -98,7 +98,7 @@ class AppDeps {
   /// Lưới căn khung, lưu ảnh vào máy ở màn chụp CTV và khách.
   final CaptureSettingsStore captureSettings;
 
-  /// Ảnh, video chưa tải lên, giữ tới khi tải xong hoặc người dùng bỏ; [main] truyền kho trên máy,
+  /// Ảnh chưa tải lên, giữ tới khi tải xong hoặc người dùng bỏ; [main] truyền kho trên máy,
   /// mặc định giữ trong bộ nhớ (test không ghi xuống đĩa). Mỗi mục ghi kèm người chụp:
   /// chỉ người đó (hoặc người vừa đăng nhập, với ảnh của khách) thấy lại.
   late final OwnedPendingMediaStore pendingMedia;

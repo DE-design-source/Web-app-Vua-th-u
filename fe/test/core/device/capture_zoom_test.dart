@@ -43,10 +43,9 @@ class _FakeController extends Fake implements CameraController {
 Future<(CaptureCamera, _FakeController)> _open(double min, double max) async {
   final c = _FakeController(min, max);
   final camera = CaptureCamera(
-    onVideo: (_) {},
     onError: (_) {},
     listCameras: () async => const [_back],
-    newController: (_, {required mode}) => c,
+    newController: (_) => c,
   );
   addTearDown(camera.dispose);
   await camera.open();

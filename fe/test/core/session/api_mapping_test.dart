@@ -35,9 +35,15 @@ void main() {
     final config = AppConfigModel.fromJson(configJson);
     expect(config.priceMin, 35000);
     expect(config.priceMore, 50000);
-    expect(config.maxVideos, AppConfigModel.defaultMaxVideos);
     expect(config.status('draft').label, 'Chưa gửi');
     expect(config.status('returned').tone, 'warn');
+  });
+
+  test('cấu hình: máy chủ còn gửi video_bonus thì vẫn đọc được, bỏ qua (29/12/2026)', () {
+    expect(configJson['video_bonus'], isNotNull);
+    final config = AppConfigModel.fromJson({...configJson, 'video_bonus': 'x'});
+    expect(config.minPhotos, AppConfigModel.fromJson(configJson).minPhotos);
+    expect(config.priceMin, 35000);
   });
 
   test('tài khoản ngân hàng: rỗng là chưa có, số chỉ giữ 4 số cuối', () {

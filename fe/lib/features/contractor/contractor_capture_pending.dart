@@ -1,8 +1,6 @@
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/storage/pending_media_keeper.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
-import 'package:buildmap/features/contractor/contractor_log_upload.dart';
 import 'package:flutter/foundation.dart';
 
 /// Câu báo về ảnh giữ trên máy; [failed] là lỗi (đỏ).
@@ -15,28 +13,18 @@ String ntPendingScope(int? projectId, int? siteId) => projectId != null
     ? 'nt-s$siteId'
     : 'nt-new';
 
-/// Ảnh, video nhật ký chưa tải lên được ghi xuống máy ngay khi chụp, xoá khi đã tải lên hoặc
+/// Ảnh nhật ký chưa tải lên được ghi xuống máy ngay khi chụp, xoá khi đã tải lên hoặc
 /// người dùng bỏ: tải lại trang, chuyển app hay app bị đóng vẫn còn.
 mixin NtCapturePending on ChangeNotifier {
   List<NtShot> get shots;
   set shots(List<NtShot> value);
-  List<UploadFile> get videos;
-  set videos(List<UploadFile> value);
   bool get closed;
   PendingMediaStore get pendingStore;
 
   /// Theo [ntPendingScope] của dự án hiện tại; đổi (nhận công trình, chọn dự án) thì chuyển ảnh chờ theo.
   String get pendingScope;
 
-  /// Dự án của nhật ký; null khi chưa chọn.
-  int? get projectId;
-
-  /// Gửi nhật ký từng phần: nhật ký đang gửi dở ([NtLogUpload.current]) ghi cùng video chờ để mở lại
-  /// app gửi tiếp đúng nhật ký đó.
-  NtLogUpload get logUpload;
-
   NtPendingNotice? _notice;
-  ({int project, int log})? _taggedLog;
 
   late final PendingMediaKeeper _keeper = PendingMediaKeeper(
     pendingStore,
@@ -60,61 +48,36 @@ mixin NtCapturePending on ChangeNotifier {
 
   @override
   void notifyListeners() {
-    final log = logUpload.current;
-    if (log != _taggedLog && log != null) {
-      // Bản sao cùng chỗ: kho chờ ghi đè video đang giữ, kèm mã nhật ký.
-      videos = [
-        for (final v in videos) UploadFile(name: v.name, bytes: v.bytes),
-      ];
-    }
-    _taggedLog = log;
     _keeper
       ..moveTo(pendingScope)
-      ..sync(PendingMediaKind.photo, shots, _encodeShot)
-      ..sync(
-        PendingMediaKind.video,
-        videos,
-        (v) => (
-          name: v.name,
-          bytes: v.bytes,
-          meta: {
-            if (log != null) ...{'p': log.project, 'log': log.log},
-          },
-        ),
-      );
+      ..sync(PendingMediaKind.photo, shots, _encodeShot);
     super.notifyListeners();
   }
 
-  /// Đưa ảnh, video còn giữ trên máy về lại hàng chờ, đứng trước ảnh mới chụp.
+  /// Đưa ảnh còn giữ trên máy về lại hàng chờ, đứng trước ảnh mới chụp. Video chờ của bản
+  /// app cũ (đã bỏ quay video) không đưa lại.
   Future<void> restorePending() async {
     final entries = await _keeper.restore();
-    if (closed || entries.isEmpty) return;
-    final photos = <NtShot>[];
-    final clips = <UploadFile>[];
-    for (final e in entries) {
-      if ((e.meta['p'], e.meta['log']) case (final num p, final num l)) {
-        // Chỉ gửi tiếp vào nhật ký của đúng dự án đang chụp.
-        if (p.toInt() == projectId) logUpload.resume(p.toInt(), l.toInt());
-        _taggedLog = logUpload.current;
-      }
-      final Object item = e.kind == PendingMediaKind.video
-          ? UploadFile(name: e.name, bytes: e.bytes)
-          : _decodeShot(e);
-      _keeper.adopt(item, e);
-      if (item is UploadFile) clips.add(item);
-      if (item is NtShot) photos.add(item);
-    }
+    if (closed) return;
+    final photos = [
+      for (final e in entries)
+        if (e.kind == PendingMediaKind.photo) _adopt(_decodeShot(e), e),
+    ];
+    if (photos.isEmpty) return;
     shots = [...photos, ...shots];
-    videos = [...clips, ...videos];
-    final label = [
-      if (photos.isNotEmpty) '${photos.length} ảnh',
-      if (clips.isNotEmpty) '${clips.length} video',
-    ].join(' và ');
-    _tell((text: 'Đã khôi phục $label chưa tải lên.', failed: false));
+    _tell((
+      text: 'Đã khôi phục ${photos.length} ảnh chưa tải lên.',
+      failed: false,
+    ));
   }
 
-  /// Người dùng chọn bỏ ảnh, video chưa tải: xoá khỏi máy.
+  /// Người dùng chọn bỏ ảnh chưa tải: xoá khỏi máy.
   Future<void> discardPending() => _keeper.discard();
+
+  NtShot _adopt(NtShot shot, PendingMediaEntry entry) {
+    _keeper.adopt(shot, entry);
+    return shot;
+  }
 
   static PendingMediaData _encodeShot(NtShot s) => (
     name: s.name,

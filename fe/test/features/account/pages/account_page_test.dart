@@ -90,7 +90,7 @@ void main() {
     expect(
       find.text(
         'Mỗi căn nhà: 5 ảnh đạt = 35.000đ, từ 6 ảnh = 50.000đ. Có 1 ảnh đạt là gửi '
-        'duyệt được, dưới 5 ảnh chưa được trả tiền. Có video công trình được cộng thêm 10.000đ.',
+        'duyệt được, dưới 5 ảnh chưa được trả tiền.',
       ),
       findsOneWidget,
     );

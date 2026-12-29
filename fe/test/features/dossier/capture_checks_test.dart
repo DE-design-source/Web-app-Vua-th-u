@@ -20,7 +20,6 @@ CaptureController _controller(
   location: const FakeLocationService(),
   maxPhotos: 20,
   minPhotos: 5,
-  maxVideos: 5,
   checkPhotos: checkPhotos,
 );
 

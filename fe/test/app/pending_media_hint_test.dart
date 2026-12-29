@@ -47,7 +47,7 @@ void main() {
   ) async {
     await _open(tester);
     expect(find.textContaining('HS-00012'), findsWidgets);
-    expect(find.textContaining('2 ảnh, video'), findsOneWidget);
+    expect(find.textContaining('2 ảnh chưa tải lên'), findsOneWidget);
     expect(find.textContaining('Chụp thêm bằng camera'), findsNothing);
     expect(find.text('Bỏ'), findsOneWidget);
   });

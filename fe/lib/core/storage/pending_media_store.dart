@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 export 'pending_media_device_io.dart'
     if (dart.library.js_interop) 'pending_media_device_web.dart';
 
+/// [video]: chỉ còn trong hàng chờ của bản app cũ (đã bỏ quay video). Không gửi nữa:
+/// đọc ra thì bỏ qua và xoá khỏi máy.
 enum PendingMediaKind { photo, video }
 
-/// Ảnh / video đã chụp mà chưa tải lên, giữ trên máy để tải lại trang, app bị đóng vẫn còn.
+/// Ảnh đã chụp mà chưa tải lên, giữ trên máy để tải lại trang, app bị đóng vẫn còn.
 /// [key] tăng dần theo lúc chụp: đọc ra theo thứ tự của [key] là đúng thứ tự chụp.
 class PendingMediaEntry {
   const PendingMediaEntry({
@@ -51,9 +53,9 @@ class PendingMediaException implements Exception {
   String toString() => message;
 }
 
-/// Kho ảnh, video chờ tải trên máy. Ghi lỗi thì ném [PendingMediaException].
+/// Kho ảnh chờ tải trên máy. Ghi lỗi thì ném [PendingMediaException].
 abstract interface class PendingMediaStore {
-  /// Cỡ lớn nhất của một ảnh / video giữ được (web nhỏ hơn máy).
+  /// Cỡ lớn nhất của một ảnh giữ được (web nhỏ hơn máy).
   int get maxBytes;
 
   /// Theo thứ tự [PendingMediaEntry.key].

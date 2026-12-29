@@ -125,11 +125,8 @@ class FakeContractorRepository implements ContractorRepository {
     required String note,
     required NtLogMeta meta,
     required List<UploadFile> files,
-    int? logId,
   }) async {
-    await _call(
-      'addLog $projectId ${files.length}${logId == null ? '' : ' log $logId'}',
-    );
+    await _call('addLog $projectId ${files.length}');
     logNotes.add(note);
     logMetas.add(meta);
     uploads.add(files);

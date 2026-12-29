@@ -45,7 +45,7 @@ class ContractorCapturePage extends StatefulWidget {
   final ContractorSettingsStore settings;
   final GallerySaver gallery;
 
-  /// Ảnh, video chưa tải lên giữ trên máy (tải lại trang, app bị đóng vẫn còn).
+  /// Ảnh chưa tải lên giữ trên máy (tải lại trang, app bị đóng vẫn còn).
   final PendingMediaStore pending;
 
   /// Web: mở máy ảnh xong mới hỏi vị trí; chỉ đóng máy ảnh khi trang ẩn ([ntShouldCloseCamera]).
@@ -83,11 +83,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
         site: widget.site,
         pendingStore: widget.pending,
       );
-  late final CaptureCamera _camera = CaptureCamera(
-    onVideo: (file) => unawaited(onVideo(file)),
-    onError: showProblem,
-    maxVideo: captureVideoLimit(ContractorCaptureController.maxVideoBytes),
-  );
+  late final CaptureCamera _camera = CaptureCamera(onError: showProblem);
   late final Listenable _changes = Listenable.merge([_controller, _camera]);
   final TextEditingController _note = TextEditingController();
   final FocusNode _noteAnchor = FocusNode(skipTraversal: true);
@@ -122,9 +118,8 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     super.dispose();
   }
 
-  Future<void> _onDone() async {
-    if (_camera.recording) await _camera.stopRecording();
-    if (mounted && _controller.hasMedia) setState(() => _reviewing = true);
+  void _onDone() {
+    if (_controller.hasMedia) setState(() => _reviewing = true);
   }
 
   /// false khi không tải được danh sách dự án (lỗi đã nằm ở controller.error).
@@ -187,7 +182,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
         context,
         AppRoutes.ntReport(projectId, logId),
         result: true,
-        arguments: result.photos + result.videos,
+        arguments: result.photos,
       ),
     );
   }
@@ -196,8 +191,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     if (_controller.uploading) return;
     if (_reviewing) return setState(() => _reviewing = false);
     final leave =
-        !(_controller.hasMedia || _camera.recording) ||
-        await confirmNtCaptureDiscard(context);
+        !_controller.hasMedia || await confirmNtCaptureDiscard(context);
     if (leave && _controller.hasMedia) await _controller.discardPending();
     if (!leave || !mounted) return;
     final go = widget.onExit;
@@ -232,7 +226,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
                 stamping: stamping || _controller.brandLoading,
                 onClose: () => unawaited(_onLeave()),
                 onShoot: () => unawaited(onShoot()),
-                onDone: () => unawaited(_onDone()),
+                onDone: _onDone,
                 // Như màn CTV: web mở lại từ cú chạm; máy thật khi lỗi có thể hết (máy ảnh bận).
                 onRetry: widget.isWeb || _camera.canRetry
                     ? () => unawaited(_camera.open())

@@ -180,10 +180,9 @@ class NtLogMeta {
     'addr': address,
   };
 
-  /// Các ô chữ gửi kèm nhật ký; [logId]: thêm file vào nhật ký đã có.
-  Map<String, String> fields(String note, int? logId) => {
+  /// Các ô chữ gửi kèm nhật ký.
+  Map<String, String> fields(String note) => {
     'note': note,
     'meta': jsonEncode(toJson()),
-    'log': ?logId?.toString(),
   };
 }

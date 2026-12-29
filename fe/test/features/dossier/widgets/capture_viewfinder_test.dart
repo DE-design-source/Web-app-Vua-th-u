@@ -7,8 +7,7 @@ import 'package:material_ui/material_ui.dart';
 const _problem = 'Không mở được máy ảnh (CameraAccessDenied).';
 
 Future<void> _pump(WidgetTester tester, {required VoidCallback onRetry}) async {
-  final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {})
-    ..error = _problem;
+  final camera = CaptureCamera(onError: (_) {})..error = _problem;
   addTearDown(camera.dispose);
   await tester.pumpWidget(
     MaterialApp(

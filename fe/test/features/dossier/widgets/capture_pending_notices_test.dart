@@ -18,7 +18,6 @@ CaptureController _capture(PendingMediaStore store) => CaptureController(
   location: const FakeLocationService(),
   maxPhotos: 20,
   minPhotos: 5,
-  maxVideos: 5,
   dossierId: 12,
   pendingStore: store,
 );

@@ -10,7 +10,7 @@ import 'package:buildmap/core/storage/pending_media_store.dart';
 class DevicePendingMediaStore implements PendingMediaStore {
   const DevicePendingMediaStore();
 
-  /// Video lớn hơn thì không giữ: Safari trên iPhone dễ hết hạn mức của trang.
+  /// Ảnh lớn hơn thì không giữ: Safari trên iPhone dễ hết hạn mức của trang.
   static const int webMaxBytes = 50 * 1024 * 1024;
 
   @override
@@ -29,7 +29,7 @@ class DevicePendingMediaStore implements PendingMediaStore {
   static PendingMediaException _problem(Object error) => PendingMediaException(
     error is IdbFailure && error.quota
         ? pendingMediaFullMessage
-        : 'Trình duyệt không cho lưu tạm ảnh, video (có thể đang ở chế độ ẩn danh). '
+        : 'Trình duyệt không cho lưu tạm ảnh (có thể đang ở chế độ ẩn danh). '
               'Hãy tải lên ngay, đừng tải lại trang.',
   );
 

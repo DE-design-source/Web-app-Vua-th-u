@@ -17,7 +17,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chụp ảnh, quay video công trình bằng máy ảnh trong app (không chọn ảnh có sẵn, 22/12/2026); trả về mã hồ sơ sau khi tải lên.
+/// Chụp ảnh công trình bằng máy ảnh trong app (không chọn ảnh có sẵn, 22/12/2026); trả về mã hồ sơ sau khi tải lên.
 class CapturePage extends StatefulWidget {
   const CapturePage({
     super.key,
@@ -58,11 +58,8 @@ class CapturePage extends StatefulWidget {
 
 class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   late final CaptureCamera _camera = CaptureCamera(
-    onVideo: (file) =>
-        unawaited(addCaptureVideo(widget.controller, file).then(_showError)),
     onError: _showError,
     listCameras: widget.listCameras,
-    maxVideo: captureVideoLimit(CaptureController.maxVideoBytes),
   );
   bool _shooting = false;
   late final Listenable _changes = Listenable.merge([
@@ -109,12 +106,6 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   }
 
   Future<void> _onShoot() async {
-    if (_camera.mode == CaptureMode.video) {
-      await (_camera.recording
-          ? _camera.stopRecording()
-          : _camera.startRecording());
-      return;
-    }
     if (_shooting || widget.controller.busy) return;
     _shooting = true;
     final controller = widget.controller;
@@ -199,16 +190,12 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   Future<void> _onLeave([AppShellExit? exit]) async {
     final controller = widget.controller;
     if (controller.busy) return;
-    final pending = [
-      if (controller.hasMedia) controller.mediaLabel,
-      if (_camera.recording) 'video đang quay',
-    ];
     final leave =
-        pending.isEmpty ||
+        !controller.hasMedia ||
         await showAppConfirmDialog(
           context,
-          title: 'Bỏ ${pending.join(' và ')} chưa tải?',
-          message: 'Ảnh, video chưa tải lên sẽ mất.',
+          title: 'Bỏ ${controller.mediaLabel} chưa tải?',
+          message: 'Ảnh chưa tải lên sẽ mất.',
           confirmLabel: 'Bỏ và thoát',
         );
     if (leave && controller.hasMedia) await controller.discardPending();

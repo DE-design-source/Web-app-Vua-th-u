@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/device/location_service.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
@@ -171,31 +170,21 @@ void main() {
     expect(repo.calls, contains('addLog 5 1'));
   });
 
-  testWidgets('ảnh đã lưu, video lỗi: không cho đổi dự án, ghi chú', (
-    tester,
-  ) async {
+  testWidgets('tải lỗi: ảnh còn nguyên, vẫn đổi được dự án', (tester) async {
     await open(tester);
     c
       ..selectProject(repo.projectsData.single)
-      ..addShot('a.jpg', Uint8List.fromList([1]), DateTime.utc(2026, 12, 5))
-      ..addVideo(UploadFile(name: 'v.mp4', bytes: Uint8List(3)));
+      ..addShot('a.jpg', Uint8List.fromList([1]), DateTime.utc(2026, 12, 5));
     await tester.pump();
     await tester.tap(find.textContaining('Xong'));
     await tester.pumpAndSettle();
-    expect(find.text('Đổi'), findsOneWidget);
-    var posts = 0;
     repo.onCall = (name) {
-      if (name.startsWith('addLog') && ++posts == 2) {
-        throw const ApiException('Mất mạng.');
-      }
+      if (name.startsWith('addLog')) throw const ApiException('Mất mạng.');
     };
     await tester.tap(find.textContaining('Tải lên'));
     await tester.pumpAndSettle();
-    expect(c.error, contains('còn 1 video chưa gửi'));
-    expect(find.text('Đổi'), findsNothing);
-    final note = tester.widget<EditableText>(find.byType(EditableText));
-    expect(note.readOnly, isTrue);
-    await tester.tap(find.text('Cốt thép'));
-    expect(c.categories, isEmpty);
+    expect(c.error, contains('Ảnh vẫn còn đây'));
+    expect(c.shots, hasLength(1));
+    expect(find.text('Đổi'), findsOneWidget);
   });
 }

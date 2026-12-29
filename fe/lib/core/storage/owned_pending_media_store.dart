@@ -1,6 +1,6 @@
 import 'package:buildmap/core/storage/pending_media_store.dart';
 
-/// Chủ của ảnh, video chờ tải khi chưa đăng nhập (khách).
+/// Chủ của ảnh chờ tải khi chưa đăng nhập (khách).
 const String pendingMediaGuest = 'guest';
 
 /// Mã chủ ảnh chờ của tài khoản [userId]; null là khách.
@@ -10,7 +10,8 @@ String pendingMediaOwnerOf(int? userId) =>
 /// Kho ảnh chờ dùng chung một máy cho nhiều tài khoản: mỗi mục ghi kèm người chụp
 /// (meta [ownerKey]), chỉ đọc ra mục của người đang dùng app ([owner]).
 /// Ảnh khách chụp (hoặc mục cũ chưa ghi chủ) thì người vừa đăng nhập nhận luôn.
-/// Màn chụp CTV và nhà thầu đều đi qua kho này nên cùng được lọc.
+/// Màn chụp CTV và nhà thầu đều đi qua kho này nên cùng được lọc. Video chờ tải của bản app
+/// cũ (đã bỏ quay video) không đọc ra, không đếm, và bị xoá khỏi máy khi đọc tới.
 class OwnedPendingMediaStore implements PendingMediaStore {
   OwnedPendingMediaStore(this._inner, {required this._owner});
 
@@ -36,7 +37,9 @@ class OwnedPendingMediaStore implements PendingMediaStore {
     final mine = <PendingMediaEntry>[];
     for (final e in await _inner.load(scope)) {
       final by = _ownerOf(e);
-      if (by == owner) {
+      if (e.kind == PendingMediaKind.video) {
+        await _inner.remove(scope, e.key);
+      } else if (by == owner) {
         mine.add(e);
       } else if (by == pendingMediaGuest) {
         // Khách chụp rồi đăng nhập: ảnh thành của tài khoản vừa vào.
@@ -63,7 +66,8 @@ class OwnedPendingMediaStore implements PendingMediaStore {
     for (final scope in (await _inner.counts()).keys) {
       final n = (await _inner.load(scope)).where((e) {
         final by = _ownerOf(e);
-        return by == owner || by == pendingMediaGuest;
+        final visible = by == owner || by == pendingMediaGuest;
+        return visible && e.kind == PendingMediaKind.photo;
       }).length;
       if (n > 0) counts[scope] = n;
     }
@@ -74,7 +78,7 @@ class OwnedPendingMediaStore implements PendingMediaStore {
   Future<void> removeOlderThan(DateTime cutoff) =>
       _inner.removeOlderThan(cutoff);
 
-  /// Xoá mọi ảnh, video chờ tải của [owner] ở mọi nhóm (hồ sơ CTV, dự án nhà thầu `nt-*`):
+  /// Xoá mọi ảnh chờ tải của [owner] ở mọi nhóm (hồ sơ CTV, dự án nhà thầu `nt-*`):
   /// đăng xuất chủ động, xoá tài khoản.
   Future<void> removeOwnedBy(String owner) async {
     for (final scope in (await _inner.counts()).keys) {

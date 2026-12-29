@@ -241,7 +241,7 @@ class DossierDetailModel {
   /// Ô còn giữ nguyên giá trị AI đọc trên ảnh (khoá trong app: "address", "contractorName"...).
   final Set<String> aiFields;
 
-  /// Hồ sơ đã gửi: CTV còn thêm / xoá ảnh, video tới lúc này (UTC); null là
+  /// Hồ sơ đã gửi: CTV còn thêm / xoá ảnh tới lúc này (UTC); null là
   /// không có hoặc đã hết hạn (máy chủ cũ không gửi trường này).
   final DateTime? editUntil;
 }

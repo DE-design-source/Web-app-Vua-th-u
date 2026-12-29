@@ -1,6 +1,6 @@
 import 'package:buildmap/features/dossier/shot_model.dart';
 
-/// Lý do ảnh, video không được nhận, gom qua mọi lần bấm Xong cho tới khi người dùng xem.
+/// Lý do ảnh không được nhận, gom qua mọi lần bấm Xong cho tới khi người dùng xem.
 class CaptureRejects {
   final Map<ShotModel, int> _numbers = Map.identity();
   final List<String> notes = [];
@@ -13,14 +13,12 @@ class CaptureRejects {
   }
 
   /// Câu báo khi chưa tạo được hồ sơ vì không ảnh nào được nhận; báo rồi thì bỏ các lý do cũ.
-  String takeNoDossier(bool hadShots, bool hasVideos) {
-    const why = 'Video chưa tải: hồ sơ cần ít nhất 1 ảnh được nhận.';
-    if (!hadShots) return why;
+  String takeNoDossier() {
     final base = notes.isEmpty
         ? 'Không ảnh nào được nhận.'
         : 'Không ảnh nào được nhận:\n${notes.join('\n')}';
     notes.clear();
-    return hasVideos ? '$base\n$why' : base;
+    return base;
   }
 
   /// Máy chủ báo "tên file: lý do"; đổi tên file thành số ảnh để biết ảnh nào.

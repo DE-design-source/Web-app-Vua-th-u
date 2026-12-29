@@ -38,8 +38,6 @@ abstract interface class DossierRepository {
   /// Máy chủ (AI) kiểm một ảnh trước khi nộp; trả các lỗi, rỗng là đạt.
   Future<List<String>> checkPhoto(ShotModel shot);
   Future<void> deletePhoto(int id, int photoId);
-  Future<UploadResultModel> addVideo(int id, UploadFile file);
-  Future<void> deleteVideo(int id, int videoId);
 
   /// [card]: bản 640px cho thẻ, lưới ảnh (tải nhẹ hơn bản 1568px nhiều).
   String photoUrl(int photoId, {bool card = false});
@@ -171,20 +169,10 @@ class ApiDossierRepository implements DossierRepository {
       _api.delete('/houses/$id/photos/$photoId');
 
   @override
-  Future<UploadResultModel> addVideo(int id, UploadFile file) async =>
-      UploadResultModel.fromJson(
-        (await _api.upload('/houses/$id/videos', [file])).map,
-      );
-
-  @override
-  Future<void> deleteVideo(int id, int videoId) =>
-      _api.delete('/houses/$id/videos/$videoId');
-
-  @override
   String photoUrl(int photoId, {bool card = false}) =>
       _api.uri('/photos/$photoId', {if (card) 'size': 'card'}).toString();
 
-  /// [path] là `src` máy chủ trả về (`/api/v1/videos/..`), đã có chữ ký.
+  /// [path] là `src` máy chủ trả về (`/api/v1/videos/..`), đã có chữ ký: xem video cũ.
   @override
   Uri videoUri(String path) => Uri.parse('${_api.baseUrl}$path');
 

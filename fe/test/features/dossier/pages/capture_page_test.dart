@@ -38,7 +38,6 @@ Future<CaptureController> _open(
     location: location,
     maxPhotos: 20,
     minPhotos: 5,
-    maxVideos: 5,
   );
   final navigator = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
@@ -136,7 +135,7 @@ void main() {
       expect(find.byTooltip('Chọn ảnh từ máy'), findsNothing);
       expect(find.text('Mở máy ảnh'), findsOneWidget);
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Xem ảnh, video đã chụp')),
+        tester.getSemantics(find.bySemanticsLabel('Xem ảnh đã chụp')),
         isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
       );
       expect(find.text('0/5 ảnh'), findsOneWidget);
@@ -275,7 +274,6 @@ void main() {
       location: const FakeLocationService(),
       maxPhotos: 20,
       minPhotos: 5,
-      maxVideos: 5,
     );
     final lines = captureStampLines(controller, DateTime(2026, 12, 2, 11, 53));
     expect(lines, ['Thứ tư, 02 tháng 12, 2026 11:53', 'Chưa có vị trí']);
@@ -287,7 +285,6 @@ void main() {
       location: const FakeLocationService(),
       maxPhotos: 20,
       minPhotos: 5,
-      maxVideos: 5,
     )..address = '12 Lê Lợi, Đà Nẵng';
     final lines = captureStampLines(controller, DateTime(2026, 12, 2, 11, 53));
     expect(lines, [
@@ -308,7 +305,6 @@ void main() {
       ),
       '10.778767°N, 106.713148°E',
     );
-    expect(captureElapsedText(const Duration(minutes: 2, seconds: 5)), '02:05');
     expect(appCameraZoomText(0.5), '.5');
     expect(appCameraZoomText(1, selected: true), '1x');
     expect(appCameraZoomText(10), '10');

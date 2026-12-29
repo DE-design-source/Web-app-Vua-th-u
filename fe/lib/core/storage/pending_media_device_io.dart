@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 
 /// Android, iOS: mỗi mục là 2 file trong thư mục dữ liệu riêng của app (không phải thư mục
-/// tạm / cache mà hệ điều hành tự dọn): `<scope>/<key>.bin` (ảnh, video) và `<key>.json`.
+/// tạm / cache mà hệ điều hành tự dọn): `<scope>/<key>.bin` (ảnh) và `<key>.json`.
 /// Không có path_provider nên dựa vào [Directory.systemTemp]: Android trả `.../<gói>/code_cache`,
 /// iOS trả `<container>/tmp`; thư mục cha là gốc dữ liệu của app.
 class DevicePendingMediaStore implements PendingMediaStore {
@@ -91,7 +91,7 @@ class DevicePendingMediaStore implements PendingMediaStore {
       throw PendingMediaException(
         e.osError?.errorCode == 28
             ? pendingMediaFullMessage
-            : 'Máy không lưu tạm được ảnh, video vừa chụp. '
+            : 'Máy không lưu tạm được ảnh vừa chụp. '
                   'Hãy tải lên ngay, đừng đóng app.',
       );
     }
@@ -127,7 +127,7 @@ class DevicePendingMediaStore implements PendingMediaStore {
       for (final info in await dir.list().toList()) {
         if (info is! File || !info.path.endsWith('.json')) continue;
         final key = info.uri.pathSegments.last.replaceAll('.json', '');
-        // Đọc giờ lưu trong JSON, không đọc ảnh / video.
+        // Đọc giờ lưu trong JSON, không đọc ảnh.
         final saved = RegExp(r'"saved_at":"([^"]+)"')
             .firstMatch(await info.readAsString())
             ?.group(1);

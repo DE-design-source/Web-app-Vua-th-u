@@ -22,7 +22,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('vừa gửi: bấm Sửa ảnh mới hiện nút thêm, xoá ảnh và video', (
+  testWidgets('vừa gửi: bấm Sửa ảnh mới hiện nút thêm, xoá ảnh', (
     tester,
   ) async {
     final until = DateTime.now().add(const Duration(minutes: 40));
@@ -39,10 +39,10 @@ void main() {
     expect(find.text('Quay video'), findsNothing);
 
     await _tap(tester, find.text('Sửa ảnh'));
-    expect(find.text('Đã mở sửa ảnh: thêm, xoá ảnh và video.'), findsOneWidget);
+    expect(find.text('Đã mở sửa ảnh: thêm, xoá ảnh.'), findsOneWidget);
     expect(find.text('Xong sửa ảnh'), findsOneWidget);
     expect(find.text('Chụp thêm bằng camera'), findsOneWidget);
-    expect(find.text('Quay video'), findsOneWidget);
+    expect(find.text('Quay video'), findsNothing);
 
     await _tap(tester, find.byTooltip('Xoá ảnh 1'));
     await tester.tap(find.text('Xoá ảnh'));

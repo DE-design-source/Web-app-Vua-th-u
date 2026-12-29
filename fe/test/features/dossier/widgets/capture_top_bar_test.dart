@@ -29,9 +29,8 @@ Future<_BlockedLocation> _pump(
     location: location,
     maxPhotos: 20,
     minPhotos: 5,
-    maxVideos: 5,
   );
-  final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {});
+  final camera = CaptureCamera(onError: (_) {});
   addTearDown(controller.dispose);
   addTearDown(camera.dispose);
   await controller.locate();
@@ -82,9 +81,8 @@ void main() {
         location: location,
         maxPhotos: 20,
         minPhotos: 5,
-        maxVideos: 5,
       );
-      final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {});
+      final camera = CaptureCamera(onError: (_) {});
       addTearDown(controller.dispose);
       addTearDown(camera.dispose);
       await tester.pumpWidget(

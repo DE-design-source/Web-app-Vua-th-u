@@ -39,7 +39,6 @@ class _CaptureRouteState extends State<CaptureRoute> {
     location: widget.deps.location,
     maxPhotos: widget.config.maxPhotos,
     minPhotos: widget.config.minPhotos,
-    maxVideos: widget.config.maxVideos,
     dossierId: widget.dossierId,
     checkPhotos: !_session.isGuest,
     pendingStore: widget.deps.pendingMedia,

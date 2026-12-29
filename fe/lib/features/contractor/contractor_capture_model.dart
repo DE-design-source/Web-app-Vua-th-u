@@ -37,15 +37,14 @@ bool ntIsPhoneLike(String value) =>
 /// Lý do chưa tải được nhật ký; rỗng khi gửi được.
 String ntUploadProblem({required bool hasMedia, required bool hasTarget}) {
   if (!hasMedia) {
-    return 'Chụp ít nhất 1 ảnh hoặc quay 1 video cho nhật ký hôm nay.';
+    return 'Chụp ít nhất 1 ảnh cho nhật ký hôm nay.';
   }
   return hasTarget ? '' : 'Chọn dự án cho nhật ký này rồi bấm Tải lên.';
 }
 
-/// Câu báo khi tải lỗi: ảnh đã lưu ([started]) thì chỉ còn [videos] video phải gửi tiếp.
-String ntUploadRetryText(String message, bool started, int videos) => started
-    ? '$message Ảnh đã lưu vào nhật ký, còn $videos video chưa gửi: bấm Tải lên để gửi tiếp.'
-    : '$message Ảnh, video vẫn còn đây, bấm Tải lên để thử lại.';
+/// Câu báo khi tải lỗi: ảnh vẫn giữ để thử lại.
+String ntUploadRetryText(String message) =>
+    '$message Ảnh vẫn còn đây, bấm Tải lên để thử lại.';
 
 /// Ảnh nhật ký đã in chữ, kèm giờ chụp (UTC), vị trí và địa chỉ lúc chụp.
 class NtShot {
@@ -80,7 +79,7 @@ class NtShot {
   );
 }
 
-/// Giờ, vị trí theo ảnh đầu tiên; chỉ có video thì lấy lúc tải và vị trí hiện tại.
+/// Giờ, vị trí theo ảnh đầu tiên; chưa có ảnh thì lấy lúc tải và vị trí hiện tại.
 /// Ảnh đầu chụp lúc chưa tra xong địa chỉ: lấy địa chỉ của ảnh sau, hoặc địa chỉ hiện tại.
 NtLogMeta ntLogMeta(
   List<NtShot> shots,

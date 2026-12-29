@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:buildmap/core/device/location_service.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/storage/pending_media_keeper.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/core/utils/request_id.dart';
@@ -29,13 +28,11 @@ String captureOutboxScope(int? dossierId, String id) =>
   return (dossierId: int.tryParse(m.group(1)!), id: m.group(2)!);
 }
 
-/// Ảnh, video chưa tải lên được ghi xuống máy ngay khi vào hàng chờ, xoá khi đã tải lên hoặc
+/// Ảnh chưa tải lên được ghi xuống máy ngay khi vào hàng chờ, xoá khi đã tải lên hoặc
 /// người dùng bỏ: tải lại trang, chuyển app (Zalo) hay app bị đóng vẫn còn.
 mixin CapturePending on ChangeNotifier {
   List<ShotModel> get shots;
   set shots(List<ShotModel> value);
-  List<UploadFile> get videos;
-  set videos(List<UploadFile> value);
   int? get dossierId;
   bool get closed;
   bool get hasMedia;
@@ -44,13 +41,13 @@ mixin CapturePending on ChangeNotifier {
   /// Mã của lô tạo hồ sơ: gửi lại (kể cả sau khi tải lại trang) thì máy chủ không tạo hồ sơ thứ hai.
   String createRequestId = newRequestId();
 
-  /// Có thì ảnh, video nằm ở hàng chờ tự gửi [captureOutboxScope] thay vì nhóm của màn chụp.
+  /// Có thì ảnh nằm ở hàng chờ tự gửi [captureOutboxScope] thay vì nhóm của màn chụp.
   String? outboxId;
 
   /// Lần tải vừa rồi hỏng vì mất mạng hay mạng quá chậm (không phải máy chủ từ chối).
   bool offline = false;
 
-  /// Có lần ghi xuống máy bị lỗi: không chắc máy giữ đủ ảnh, video.
+  /// Có lần ghi xuống máy bị lỗi: không chắc máy giữ đủ ảnh.
   bool _unsaved = false;
 
   String get pendingScope => switch (outboxId) {
@@ -60,13 +57,8 @@ mixin CapturePending on ChangeNotifier {
 
   CaptureNotice? _notice;
 
-  /// "2 ảnh và 1 video" chưa gửi; rỗng khi không có gì.
-  String get mediaLabel => _label(shots.length, videos.length);
-
-  static String _label(int photos, int clips) => [
-    if (photos > 0) '$photos ảnh',
-    if (clips > 0) '$clips video',
-  ].join(' và ');
+  /// "2 ảnh" chưa gửi; rỗng khi không có gì.
+  String get mediaLabel => shots.isEmpty ? '' : '${shots.length} ảnh';
 
   late final PendingMediaKeeper _keeper = PendingMediaKeeper(
     pendingStore,
@@ -96,42 +88,33 @@ mixin CapturePending on ChangeNotifier {
   void notifyListeners() {
     _keeper
       ..moveTo(pendingScope)
-      ..sync(PendingMediaKind.photo, shots, _encodeShot)
-      ..sync(
-        PendingMediaKind.video,
-        videos,
-        (v) => (name: v.name, bytes: v.bytes, meta: const {}),
-      );
+      ..sync(PendingMediaKind.photo, shots, _encodeShot);
     super.notifyListeners();
   }
 
-  /// Đưa ảnh, video còn giữ trên máy của hồ sơ này về lại hàng chờ, đứng trước ảnh mới chụp.
+  /// Đưa ảnh còn giữ trên máy của hồ sơ này về lại hàng chờ, đứng trước ảnh mới chụp.
   Future<void> restorePending() async {
     final entries = await _keeper.restore();
     if (closed || entries.isEmpty) return;
-    final photos = <ShotModel>[];
-    final clips = <UploadFile>[];
     // Mã của lô tạo hồ sơ lấy theo ảnh cũ nhất: lô đó mới là lô có thể đã tới máy chủ.
     final rids = entries.map((e) => e.meta['rid']).whereType<String>();
     if (rids.firstOrNull case final rid? when dossierId == null) {
       createRequestId = rid;
     }
-    for (final e in entries) {
-      final Object item = e.kind == PendingMediaKind.video
-          ? UploadFile(name: e.name, bytes: e.bytes)
-          : _decodeShot(e);
-      _keeper.adopt(item, e);
-      if (item is UploadFile) clips.add(item);
-      if (item is ShotModel) photos.add(item);
-    }
+    final photos = [
+      for (final e in entries)
+        if (e.kind == PendingMediaKind.photo) _adopt(_decodeShot(e), e),
+    ];
+    if (photos.isEmpty) return;
     shots = [...photos, ...shots];
-    videos = [...clips, ...videos];
-    final label = _label(photos.length, clips.length);
-    _tell((text: 'Đã khôi phục $label chưa tải lên.', failed: false));
+    _tell((
+      text: 'Đã khôi phục ${photos.length} ảnh chưa tải lên.',
+      failed: false,
+    ));
   }
 
-  /// Mất mạng lúc gửi: chuyển ảnh, video còn lại sang hàng chờ tự gửi, chờ ghi xong.
-  /// false khi máy chưa giữ được đủ (hết chỗ, video quá lớn): màn chụp giữ nguyên để gửi tay.
+  /// Mất mạng lúc gửi: chuyển ảnh còn lại sang hàng chờ tự gửi, chờ ghi xong.
+  /// false khi máy chưa giữ được đủ (hết chỗ, ảnh quá lớn): màn chụp giữ nguyên để gửi tay.
   Future<bool> keepForLater() async {
     if (_unsaved || !hasMedia) return false;
     outboxId ??= dossierId == null ? createRequestId : newRequestId();
@@ -140,8 +123,13 @@ mixin CapturePending on ChangeNotifier {
     return !_unsaved;
   }
 
-  /// Người dùng chọn bỏ ảnh, video chưa tải: xoá khỏi máy.
+  /// Người dùng chọn bỏ ảnh chưa tải: xoá khỏi máy.
   Future<void> discardPending() => _keeper.discard();
+
+  ShotModel _adopt(ShotModel shot, PendingMediaEntry entry) {
+    _keeper.adopt(shot, entry);
+    return shot;
+  }
 
   PendingMediaData _encodeShot(ShotModel s) {
     final p = s.position;

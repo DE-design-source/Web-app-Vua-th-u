@@ -14,8 +14,7 @@ Future<void> _pump(
   String problem = _problem,
   bool canOpenSettings = true,
 }) async {
-  final camera = CaptureCamera(onVideo: (_) {}, onError: (_) {})
-    ..error = problem;
+  final camera = CaptureCamera(onError: (_) {})..error = problem;
   addTearDown(camera.dispose);
   await tester.pumpWidget(
     MaterialApp(

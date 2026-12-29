@@ -49,13 +49,22 @@ void main() {
     expect(await names('dossier-new'), ['a2', 'b']);
   });
 
-  test('ảnh và video giữ riêng, cùng nhóm', () async {
-    keeper
-      ..sync(PendingMediaKind.photo, [_Item('p')], _encode)
-      ..sync(PendingMediaKind.video, [_Item('v')], _encode);
+  test('video chờ của bản app cũ: không khôi phục, xoá khỏi máy', () async {
+    await store.put(
+      PendingMediaEntry(
+        scope: 'dossier-new',
+        key: '00000000000000001',
+        kind: PendingMediaKind.video,
+        name: 'clip.mp4',
+        bytes: Uint8List(1),
+        savedAt: DateTime.now().toUtc(),
+      ),
+    );
+    keeper.sync(PendingMediaKind.photo, [_Item('p')], _encode);
     await keeper.idle;
-    final kinds = [for (final e in await store.load('dossier-new')) e.kind];
-    expect(kinds, [PendingMediaKind.photo, PendingMediaKind.video]);
+    final restored = await keeper.restore();
+    expect(restored, isEmpty);
+    expect(await names('dossier-new'), ['p']);
   });
 
   test('hồ sơ vừa có mã: chuyển cả nhóm sang mã đó', () async {
@@ -119,15 +128,15 @@ void main() {
     expect(await store.load('dossier-new'), isEmpty);
   });
 
-  test('video quá lớn để giữ: báo rõ, không ghi', () async {
+  test('ảnh quá lớn để giữ: báo rõ, không ghi', () async {
     store = MemoryPendingMediaStore(maxBytes: 2);
     keeper = PendingMediaKeeper(store, 's', onProblem: problems.add);
-    keeper.sync(PendingMediaKind.video, [
+    keeper.sync(PendingMediaKind.photo, [
       _Item('v', [1, 2, 3]),
     ], _encode);
     await keeper.idle;
     expect(await store.load('s'), isEmpty);
-    expect(problems.single, startsWith('Video 1 MB quá lớn để giữ lại'));
+    expect(problems.single, startsWith('Ảnh 1 MB quá lớn để giữ lại'));
   });
 
   test('máy hết chỗ: báo lỗi, không làm hỏng hàng chờ', () async {

@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:buildmap/core/device/capture_location.dart';
 import 'package:buildmap/core/device/location_service.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
@@ -23,7 +22,6 @@ CaptureController _capture(
   location: const FakeLocationService(),
   maxPhotos: 20,
   minPhotos: 5,
-  maxVideos: 5,
   dossierId: dossierId,
   pendingStore: store,
 );
@@ -47,14 +45,13 @@ final _pattern = Uint8List.fromList(
 
 void main() {
   test(
-    'tải lại trang sau khi chụp: ảnh, video về lại đúng thứ tự, đủ thông tin',
+    'tải lại trang sau khi chụp: ảnh về lại đúng thứ tự, đủ thông tin',
     () async {
       final store = MemoryPendingMediaStore();
       final first = _capture(store);
       for (var i = 1; i <= 3; i++) {
         _shoot(first, i);
       }
-      first.addVideo(UploadFile(name: 'clip.mp4', bytes: Uint8List(4)));
       await first.pendingIdle;
       first.dispose(); // tab bị đóng, ảnh trong bộ nhớ mất
 
@@ -73,14 +70,40 @@ void main() {
       expect(shot.address, '12 Lê Lợi');
       expect(shot.fingerprint, [1, 1, 1, 1, 1, 1, 1, 1]);
       expect(shot.metaJson(), first.shots.first.metaJson());
-      expect(again.videos.single.name, 'clip.mp4');
       expect(again.takeNotice(), (
-        text: 'Đã khôi phục 3 ảnh và 1 video chưa tải lên.',
+        text: 'Đã khôi phục 3 ảnh chưa tải lên.',
         failed: false,
       ));
       expect(again.takeNotice(), isNull);
     },
   );
+
+  test('video chờ của bản app cũ: không đưa lại, không tải lên', () async {
+    final store = MemoryPendingMediaStore();
+    await store.put(
+      PendingMediaEntry(
+        scope: 'dossier-12',
+        key: '00000000000000001-legacy',
+        kind: PendingMediaKind.video,
+        name: 'clip.mp4',
+        bytes: Uint8List(4),
+        savedAt: DateTime.now().toUtc(),
+      ),
+    );
+    final repository = FakeDossierRepository();
+    final only = _capture(store, repository: repository, dossierId: 12);
+    await only.restorePending();
+    expect(only.hasMedia, isFalse);
+    expect(only.takeNotice(), isNull);
+    expect(await only.upload(), isFalse);
+
+    final mixed = _capture(store, repository: repository, dossierId: 12);
+    _shoot(mixed, 1);
+    await mixed.restorePending();
+    expect(mixed.shots.map((s) => s.name), ['camera_1.jpg']);
+    expect(await mixed.upload(), isTrue);
+    expect(repository.calls, ['add 1']);
+  });
 
   test('ảnh đã khôi phục giữ dấu ảnh và đứng trước ảnh mới', () async {
     final store = MemoryPendingMediaStore();

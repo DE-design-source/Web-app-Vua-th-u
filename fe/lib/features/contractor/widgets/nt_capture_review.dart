@@ -31,7 +31,7 @@ import 'package:material_ui/material_ui.dart';
   );
 }
 
-/// Màn "Xác nhận nhật ký": ảnh, video vừa chụp (ô "Chụp thêm"), công trình, hạng mục, ghi chú; Tải lên.
+/// Màn "Xác nhận nhật ký": ảnh vừa chụp (ô "Chụp thêm"), công trình, hạng mục, ghi chú; Tải lên.
 class NtCaptureReview extends StatelessWidget {
   const NtCaptureReview({
     super.key,
@@ -56,7 +56,7 @@ class NtCaptureReview extends StatelessWidget {
     final gps = position == null ? '' : ' · GPS ±${position.accuracy.round()}m';
     final media = controller.mediaLabel;
     final busy = controller.uploading || controller.loadingProjects;
-    // Giờ của nhật ký là giờ chụp ảnh đầu tiên (chỉ có video thì lấy giờ hiện tại).
+    // Giờ của nhật ký là giờ chụp ảnh đầu tiên (chưa có ảnh thì lấy giờ hiện tại).
     final shots = controller.shots;
     final takenAt = shots.isEmpty ? DateTime.now() : shots.first.takenAt;
     return AppPage(

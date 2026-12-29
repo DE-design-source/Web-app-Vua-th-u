@@ -11,7 +11,6 @@ class OutboxItem {
     required this.scope,
     required this.dossierId,
     required this.photos,
-    required this.videos,
     this.cover,
   });
 
@@ -20,16 +19,12 @@ class OutboxItem {
   /// Chụp thêm cho hồ sơ này; null là hồ sơ mới.
   final int? dossierId;
   final int photos;
-  final int videos;
 
   /// Ảnh đầu tiên, để hiện ở trang Hồ sơ.
   final Uint8List? cover;
 
-  /// "5 ảnh và 1 video".
-  String get mediaLabel => [
-    if (photos > 0) '$photos ảnh',
-    if (videos > 0) '$videos video',
-  ].join(' và ');
+  /// "5 ảnh".
+  String get mediaLabel => '$photos ảnh';
 }
 
 /// Hàng chờ tự gửi của CTV: đọc các nhóm `outbox-*` trên máy, có mạng thì gửi từng hồ sơ
@@ -66,16 +61,17 @@ class CaptureOutbox extends ChangeNotifier {
       for (final scope in (await _store.counts()).keys) {
         final parsed = parseOutboxScope(scope);
         if (parsed == null) continue;
-        final entries = await _store.load(scope);
-        if (entries.isEmpty) continue;
-        final photos = entries.where((e) => e.kind == PendingMediaKind.photo);
+        // Video của bản app cũ không gửi nữa: hồ sơ chỉ còn video thì không hiện.
+        final photos = (await _store.load(scope))
+            .where((e) => e.kind == PendingMediaKind.photo)
+            .toList();
+        if (photos.isEmpty) continue;
         found.add(
           OutboxItem(
             scope: scope,
             dossierId: parsed.dossierId,
             photos: photos.length,
-            videos: entries.length - photos.length,
-            cover: photos.firstOrNull?.bytes,
+            cover: photos.first.bytes,
           ),
         );
       }
@@ -121,7 +117,6 @@ class CaptureOutbox extends ChangeNotifier {
       location: _location,
       maxPhotos: _noLimit,
       minPhotos: 0,
-      maxVideos: _noLimit,
       dossierId: parsed.dossierId,
       pendingStore: _store,
     )..outboxId = parsed.id;

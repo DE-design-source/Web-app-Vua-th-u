@@ -32,8 +32,7 @@ class AccountRulesTile extends StatelessWidget {
                       'Mỗi căn nhà: ${c.minPhotos} ảnh đạt = '
                       '${formatMoney(c.priceMin)}, từ ${c.minPhotos + 1} ảnh = '
                       '${formatMoney(c.priceMore)}. Có 1 ảnh đạt là gửi duyệt '
-                      'được, dưới ${c.minPhotos} ảnh chưa được trả tiền. Có video công trình được cộng thêm '
-                      '${formatMoney(c.videoBonus)}.',
+                      'được, dưới ${c.minPhotos} ảnh chưa được trả tiền.',
                 ),
                 _RuleLine(
                   icon: AppIcons.clock,

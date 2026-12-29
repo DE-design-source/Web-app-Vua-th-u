@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:buildmap/core/device/location_service.dart';
-import 'package:buildmap/core/network/api_client.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
@@ -34,10 +33,7 @@ Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
 
 Future<ContractorCaptureController> _media(WidgetTester tester) async {
   final c = _controller()
-    ..addShot('1.png', Uint8List.fromList([1]), DateTime.utc(2026, 12, 5))
-    ..addVideo(
-      UploadFile(name: 'v.mp4', bytes: Uint8List(3 * 1024 * 1024 ~/ 2)),
-    );
+    ..addShot('1.png', Uint8List.fromList([1]), DateTime.utc(2026, 12, 5));
   await _pump(
     tester,
     ListenableBuilder(
@@ -49,9 +45,10 @@ Future<ContractorCaptureController> _media(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('dung lượng video dùng dấu phẩy thập phân', (tester) async {
+  testWidgets('chỉ có ảnh, không còn mục Video', (tester) async {
     await _media(tester);
-    expect(find.text('Video 1 · 1,5 MB'), findsOneWidget);
+    expect(find.text('Ảnh đã chụp · 1'), findsOneWidget);
+    expect(find.textContaining('Video'), findsNothing);
   });
 
   testWidgets('bỏ ảnh phải hỏi lại; Hủy thì giữ ảnh', (tester) async {
@@ -71,18 +68,6 @@ void main() {
     await tester.tap(find.text('Bỏ'));
     await tester.pumpAndSettle();
     expect(c.shots, isEmpty);
-  });
-
-  testWidgets('bỏ video phải hỏi lại rồi mới xoá', (tester) async {
-    final c = await _media(tester);
-    await tester.tap(find.byTooltip('Bỏ video 1'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bỏ video này?'), findsOneWidget);
-    expect(c.videos, hasLength(1));
-
-    await tester.tap(find.text('Bỏ'));
-    await tester.pumpAndSettle();
-    expect(c.videos, isEmpty);
   });
 
   testWidgets('khớp vị trí GPS: khoảng cách định dạng như formatDistance', (

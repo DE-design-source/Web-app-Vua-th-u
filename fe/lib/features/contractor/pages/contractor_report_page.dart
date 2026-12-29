@@ -31,7 +31,7 @@ class ContractorReportPage extends StatefulWidget {
   final int projectId;
   final int logId;
 
-  /// Số ảnh + video vừa tải lên (hiện dải "Đã tải lên N ảnh/video."); 0 khi mở từ nhật ký cũ.
+  /// Số ảnh vừa tải lên (hiện dải "Đã tải lên N ảnh."); 0 khi mở từ nhật ký cũ.
   final int uploaded;
   final ContractorSettingsStore settings;
   final NtUrlOpener open;
@@ -180,7 +180,7 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
                 children: [
                   if (widget.uploaded > 0) ...[
                     AppAlert(
-                      'Đã tải lên ${widget.uploaded} ảnh/video. Gửi link cho chủ nhà xem tiến độ ${controller.dayLabel}.',
+                      'Đã tải lên ${widget.uploaded} ảnh. Gửi link cho chủ nhà xem tiến độ ${controller.dayLabel}.',
                       tone: AppStatusTone.ok,
                     ),
                     const SizedBox(height: AppSpace.s4),

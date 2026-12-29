@@ -11,12 +11,12 @@ import 'package:buildmap/shared/ui/app_camera_frame.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Rời màn chụp khi còn ảnh, video chưa tải lên: hỏi lại trước.
+/// Rời màn chụp khi còn ảnh chưa tải lên: hỏi lại trước.
 Future<bool> confirmNtCaptureDiscard(BuildContext context) =>
     showAppConfirmDialog(
       context,
-      title: 'Bỏ ảnh, video vừa chụp?',
-      message: 'Ảnh, video chưa tải lên sẽ mất.',
+      title: 'Bỏ ảnh vừa chụp?',
+      message: 'Ảnh chưa tải lên sẽ mất.',
       confirmLabel: 'Bỏ',
     );
 
