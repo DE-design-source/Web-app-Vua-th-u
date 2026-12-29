@@ -1,38 +1,21 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
-import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Logo VUA THẦU | MAP (chữ trắng, chỉ dùng trên nền xanh đậm).
+/// Logo VUA THẦU MAP (chữ trắng + vệt cam, chỉ dùng trên nền xanh đậm). Logo 29/12/2026 có sẵn chữ MAP.
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.large = false, this.showMap = true});
+  const AppLogo({super.key, this.large = false});
 
   final bool large;
 
-  /// Chữ "| MAP" sau logo; màn đăng nhập theo thiết kế chỉ có logo.
-  final bool showMap;
-
   @override
-  Widget build(BuildContext context) {
-    final height = large ? AppSize.iconLg : AppSize.icon;
-    return Semantics(
-      label: 'Vua Thầu Map',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpace.s2,
-        children: [
-          Image.asset('assets/images/logo_vuathau.png', height: height),
-          if (showMap)
-            AppText(
-              '| MAP',
-              size: large ? AppTextSize.large : AppTextSize.caption,
-              tone: AppTone.accent,
-              bold: true,
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    label: 'Vua Thầu Map',
+    excludeSemantics: true,
+    child: Image.asset(
+      'assets/images/logo_vuathau.png',
+      height: large ? AppSize.iconLg : AppSize.icon,
+    ),
+  );
 }
 
 /// Nền xanh đậm chuyển màu của màn đăng nhập (không kẻ ô).

@@ -42,7 +42,7 @@ class AppLoginFrame extends StatelessWidget {
       child: Column(
         spacing: AppSpace.s3,
         children: [
-          const AppLogo(large: true, showMap: false),
+          const AppLogo(large: true),
           AppText(tagline, tone: AppTone.onBrand, align: TextAlign.center),
         ],
       ),
