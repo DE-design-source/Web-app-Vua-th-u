@@ -60,14 +60,17 @@ Future<T?> showAppBottomSheet<T>(
 );
 
 /// Hộp thoại giữa màn hình với nội dung tự chọn, nền phủ tối, nút đóng góc trên phải.
+/// [dismissible] false: bấm ra ngoài không tắt, chỉ tắt bằng nút đóng.
 Future<T?> showAppDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,
+  bool dismissible = true,
 }) {
   final c = AppColors.of(context);
   return showDialog<T>(
     context: context,
     barrierColor: c.overlay,
+    barrierDismissible: dismissible,
     builder: (context) => Stack(
       children: [
         Dialog(

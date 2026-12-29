@@ -10,6 +10,7 @@ import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
 import 'package:buildmap/features/dossier/widgets/capture_pending_notices.dart';
+import 'package:buildmap/features/dossier/widgets/capture_sign_in_promo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Màn chụp của khách và CTV; đăng nhập hoặc hết phiên giữa chừng thì thanh tab,
@@ -83,20 +84,40 @@ class _CaptureRouteState extends State<CaptureRoute> {
     );
   }
 
+  /// Khách bấm Đăng nhập trên hộp mời: vào bằng tài khoản nhà thầu thì đóng màn chụp này.
+  Future<void> _onPromoSignIn(BuildContext context) async {
+    await Navigator.pushNamed(context, AppRoutes.login);
+    if (!context.mounted || _session.status != SessionStatus.signedIn) return;
+    if (_session.me?.user.isContractor ?? false) {
+      await closeCaptureForContractor(
+        context,
+        widget.deps,
+        hasMedia: _controller.hasMedia,
+      );
+      return;
+    }
+    await _controller.refreshAddress();
+  }
+
   @override
   Widget build(BuildContext context) => CapturePendingNotices(
     controller: _controller,
-    child: CapturePage(
+    child: CaptureSignInPromo(
       controller: _controller,
-      options: _options,
-      ensureSignedIn: (context) => guestSignIn(context, widget.deps),
-      navBar: widget.dossierId == null
-          ? shellNavBar(_session.isGuest ? mainNavTabs : ctvNavTabs)
-          : null,
-      onAccount: _onAccount,
-      onQueued: _session.isGuest
-          ? null
-          : () => unawaited(widget.deps.outbox.send()),
+      isGuest: () => _session.isGuest,
+      onSignIn: _onPromoSignIn,
+      child: CapturePage(
+        controller: _controller,
+        options: _options,
+        ensureSignedIn: (context) => guestSignIn(context, widget.deps),
+        navBar: widget.dossierId == null
+            ? shellNavBar(_session.isGuest ? mainNavTabs : ctvNavTabs)
+            : null,
+        onAccount: _onAccount,
+        onQueued: _session.isGuest
+            ? null
+            : () => unawaited(widget.deps.outbox.send()),
+      ),
     ),
   );
 }

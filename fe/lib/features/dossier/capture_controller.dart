@@ -50,6 +50,9 @@ class CaptureController extends ChangeNotifier
   @override
   bool uploading = false;
   int uploaded = 0;
+
+  /// Số ảnh chụp được từ khi mở màn chụp, không giảm khi xoá hay tải lên.
+  int shotsTaken = 0;
   String error = '';
 
   /// Lý do ảnh không được nhận, kể cả ở những lần tải lỗi trước đó.
@@ -112,6 +115,7 @@ class CaptureController extends ChangeNotifier
       address: taken.address,
       fingerprint: fingerprint,
     );
+    shotsTaken++;
     addPicked([shot]);
     if (checkPhotos) checkShot(shot);
     return '';
