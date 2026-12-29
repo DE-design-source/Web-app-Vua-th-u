@@ -139,6 +139,25 @@ void main() {
     expect(find.text('Chưa có hoạt động thi công phù hợp'), findsOneWidget);
   });
 
+  testWidgets('bộ lọc Đã thẩm định gửi verified (slide 29/12/2026)', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository();
+    await _open(tester, repo);
+
+    expect(find.text('Đã xác minh'), findsNothing);
+    await tester.dragUntilVisible(
+      find.text('Đã thẩm định'),
+      find.text('Tổ đội'),
+      const Offset(-120, 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đã thẩm định'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls.last, 'explore verified');
+  });
+
   testWidgets('chưa có tin nào thì báo rỗng', (tester) async {
     final repo = FakeContractorRepository()..exploreData = [];
     await _open(tester, repo);

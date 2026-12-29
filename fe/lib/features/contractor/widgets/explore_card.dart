@@ -77,7 +77,7 @@ class ExploreCard extends StatelessWidget {
                               AccountIcons.verified,
                               size: AppFont.md,
                               color: c.primary,
-                              semanticLabel: 'Đã xác minh',
+                              semanticLabel: 'Đã thẩm định',
                             ),
                         ],
                       ),

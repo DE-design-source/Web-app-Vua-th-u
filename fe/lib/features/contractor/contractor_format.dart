@@ -85,7 +85,7 @@ const List<(String, String)> ntExploreFilters = [
   ('to_doi', 'Tổ đội'),
   ('thau_phu', 'Thầu phụ'),
   ('tong_thau', 'Tổng thầu'),
-  ('verified', 'Đã xác minh'),
+  ('verified', 'Đã thẩm định'),
   // Máy chủ lọc "near" trong bán kính 10 km (exploreNearKm).
   ('near', '< 10 km'),
 ];
