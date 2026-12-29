@@ -92,17 +92,26 @@ class AppPage extends StatelessWidget {
     bottomNavigationBar: _bottomBar(c),
   );
 
+  /// Thanh nút dưới nổi lên trên bàn phím: Scaffold không tự đẩy
+  /// bottomNavigationBar, bàn phím che mất nút (lỗi nhật ký nhà thầu 29/12/2026).
   Widget? _bottomBar(AppColors c) => bottom == null
       ? null
-      : DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.surface,
-            border: Border(top: BorderSide(color: c.border)),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpace.s3),
-              child: bottom,
+      : Builder(
+          builder: (context) => Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.surface,
+                border: Border(top: BorderSide(color: c.border)),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.s3),
+                  child: bottom,
+                ),
+              ),
             ),
           ),
         );

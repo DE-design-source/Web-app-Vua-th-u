@@ -45,4 +45,33 @@ void main() {
     expect(find.text('Nội dung'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('bàn phím mở: nút dưới nổi lên trên bàn phím, bấm được', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: AppPage(
+          title: 'Xác nhận nhật ký',
+          body: const TextField(autofocus: true),
+          bottom: FilledButton(
+            onPressed: () => taps++,
+            child: const Text('Tải lên'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final button = tester.getRect(find.text('Tải lên'));
+    expect(button.bottom, lessThanOrEqualTo(760 - 300));
+    await tester.tap(find.text('Tải lên'));
+    expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
 }
