@@ -1,27 +1,25 @@
 import 'package:buildmap/core/network/api_exception.dart';
-import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/features/contractor/contractor_report_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_report_page.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
+import 'package:buildmap/shared/ui/app_photo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../contractor_json.dart';
 import '../fake_contractor_repository.dart';
-import '../fake_contractor_settings_store.dart';
 import 'home_harness.dart';
 
-Finder _field(String label) => find.descendant(
-  of: find.widgetWithText(AppTextField, label),
+Finder _message() => find.descendant(
+  of: find.widgetWithText(AppTextField, 'Lời nhắn (Không bắt buộc)'),
   matching: find.byType(TextField),
 );
 
 class _Harness {
   final FakeContractorRepository repo = FakeContractorRepository();
-  final FakeContractorSettingsStore settings = FakeContractorSettingsStore();
-  final List<Uri> opened = [];
+  final List<String> shared = [];
   final List<String> copied = [];
-  bool canOpen = true;
+  bool canShare = true;
 
   Future<void> open(WidgetTester tester) => pumpHomePage(
     tester,
@@ -29,10 +27,9 @@ class _Harness {
       repo: repo,
       projectId: 5,
       logId: 70,
-      settings: settings,
-      open: (uri) async {
-        opened.add(uri);
-        return canOpen;
+      share: (text, {origin}) async {
+        shared.add(text);
+        return canShare;
       },
       copy: (text) async => copied.add(text),
       // 18:00 ngày 04/12/2026, cùng ngày với nhật ký mẫu.
@@ -43,87 +40,59 @@ class _Harness {
 }
 
 void main() {
-  testWidgets('xem trước báo cáo, lời nhắn soạn sẵn', (tester) async {
-    final h = _Harness();
-    await h.open(tester);
+  testWidgets(
+    'mẫu 30/12/2026: địa chỉ, mọi ảnh, lời nhắn soạn sẵn, Chia sẻ / Xong',
+    (tester) async {
+      final h = _Harness();
+      h.repo.reportData = NtPublicReport.fromJson({
+        ...ntPublicReportJson(),
+        'photos': [
+          for (var i = 1; i <= 5; i++) '/api/v1/public/bc/70-abc/photos/$i',
+        ],
+      });
+      await h.open(tester);
 
-    expect(h.repo.calls, ['logReport 5 70', 'publicReport 70-abc']);
-    expect(find.text('Báo cáo cho khách hàng'), findsOneWidget);
-    expect(find.text('Hùng Phát · Nhật ký thi công'), findsOneWidget);
-    expect(find.text('Nhà phố Hải Châu · 04/12'), findsOneWidget);
-    expect(find.text('1 ảnh · 1 video'), findsOneWidget);
-    expect(find.text('Xác minh GPS & giờ chụp'), findsOneWidget);
-    expect(find.text('test/bc/70-abc'), findsOneWidget);
-    expect(find.text('Tên chủ nhà'), findsOneWidget);
-    expect(
-      find.textContaining('Chào anh chị, hôm nay đội thi công'),
-      findsOneWidget,
-    );
-    expect(find.text('Gửi khách hàng'), findsOneWidget);
-    expect(find.text('Bỏ qua'), findsOneWidget);
-  });
+      expect(h.repo.calls, ['logReport 5 70', 'publicReport 70-abc']);
+      expect(find.text('Báo cáo cho khách hàng'), findsOneWidget);
+      expect(find.text(h.repo.reportData.address), findsOneWidget);
+      expect(find.byType(AppPhoto), findsNWidgets(5));
+      expect(
+        tester.widget<TextField>(_message()).controller?.text,
+        startsWith('Chào anh chị, hôm nay đội thi công'),
+      );
+      expect(find.text('Chia sẻ'), findsOneWidget);
+      expect(find.text('Xong'), findsOneWidget);
+      expect(find.text('Gửi khách hàng'), findsNothing);
+      expect(find.text('Tên chủ nhà'), findsNothing);
+      expect(find.text('SĐT Zalo của chủ nhà'), findsNothing);
+    },
+  );
 
-  testWidgets('chép link và mở trình duyệt', (tester) async {
-    final h = _Harness();
-    await h.open(tester);
-
-    await tester.tap(find.byTooltip('Chép link báo cáo'));
-    await tester.pumpAndSettle();
-    expect(h.copied, ['http://test/bc/70-abc']);
-    expect(find.text('Đã chép link báo cáo.'), findsOneWidget);
-
-    await tester.tap(find.text('Xem'));
-    await tester.pumpAndSettle();
-    expect(h.opened.single.toString(), 'http://test/bc/70-abc');
-  });
-
-  testWidgets('nhập tên + SĐT rồi gửi qua Zalo, thẻ chủ nhà hiện ra', (
+  testWidgets('bấm Chia sẻ: mở bảng chia sẻ với lời nhắn đã sửa + link', (
     tester,
   ) async {
     final h = _Harness();
     await h.open(tester);
 
-    await tester.enterText(_field('Tên chủ nhà'), 'Anh Hưng');
-    await tester.pump();
-    expect(find.textContaining('Chào Anh Hưng, hôm nay'), findsOneWidget);
-    await tester.enterText(_field('SĐT Zalo của chủ nhà'), '0912 345 678');
-    await tester.tap(find.text('Gửi khách hàng'));
+    await tester.enterText(_message(), 'Chào chị Lan');
+    await tester.tap(find.text('Chia sẻ'));
     await tester.pumpAndSettle();
 
-    expect(h.copied.single, endsWith('\nhttp://test/bc/70-abc'));
-    expect(h.opened.single.toString(), 'https://zalo.me/0912345678');
-    expect(h.settings.owners[5]?.name, 'Anh Hưng');
-    expect(find.text('Anh Hưng · Chủ nhà'), findsOneWidget);
-    expect(find.text('Zalo 0912 345 678'), findsOneWidget);
-    expect(find.text('Xong'), findsOneWidget);
-  });
-
-  testWidgets('SĐT sai báo dưới ô nhập', (tester) async {
-    final h = _Harness();
-    await h.open(tester);
-
-    await tester.enterText(_field('SĐT Zalo của chủ nhà'), '123');
-    await tester.tap(find.text('Gửi khách hàng'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('số di động 10 số'), findsOneWidget);
-    expect(find.text('SĐT chưa đúng, kiểm tra lại ô báo đỏ.'), findsOneWidget);
+    expect(h.shared, ['Chào chị Lan\nhttp://test/bc/70-abc']);
     expect(h.copied, isEmpty);
   });
 
-  testWidgets('chủ nhà đã lưu hiện thẻ, bấm Đổi để sửa', (tester) async {
-    final h = _Harness();
-    h.settings.owners[5] = const OwnerContact(
-      name: 'Chị Lan',
-      phone: '0905000111',
-    );
+  testWidgets('không mở được bảng chia sẻ: chép và báo dán vào Zalo', (
+    tester,
+  ) async {
+    final h = _Harness()..canShare = false;
     await h.open(tester);
 
-    expect(find.text('Chị Lan · Chủ nhà'), findsOneWidget);
-    expect(find.textContaining('Chào Chị Lan, hôm nay'), findsOneWidget);
-    await tester.tap(find.text('Đổi'));
+    await tester.tap(find.text('Chia sẻ'));
     await tester.pumpAndSettle();
-    expect(find.text('SĐT Zalo của chủ nhà'), findsOneWidget);
+
+    expect(h.copied.single, endsWith('\nhttp://test/bc/70-abc'));
+    expect(find.textContaining('Chưa mở được bảng chia sẻ'), findsOneWidget);
   });
 
   testWidgets('tải lỗi có nút thử lại', (tester) async {
@@ -134,56 +103,6 @@ void main() {
     expect(find.text('Không tìm thấy nhật ký'), findsOneWidget);
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('Gửi cho'), findsOneWidget);
-    expect(find.byType(ContractorReportPage), findsOneWidget);
-  });
-
-  testWidgets('nhiều ảnh: 4 ảnh nhỏ, ảnh thứ 4 phủ +N', (tester) async {
-    final h = _Harness();
-    h.repo.reportData = NtPublicReport.fromJson({
-      ...ntPublicReportJson(),
-      'photos': [
-        for (var i = 1; i <= 7; i++) '/api/v1/public/bc/70-abc/photos/$i',
-      ],
-    });
-    await h.open(tester);
-
-    expect(find.text('7 ảnh · 1 video'), findsOneWidget);
-    expect(find.text('+2'), findsOneWidget);
-    expect(find.text('Lời nhắn'), findsOneWidget);
-    expect(find.text('Xem trước báo cáo'), findsOneWidget);
-  });
-
-  testWidgets('gửi Zalo được thì báo đã chép; SĐT sai thì báo kiểm tra', (
-    tester,
-  ) async {
-    final h = _Harness();
-    await h.open(tester);
-
-    await tester.enterText(_field('SĐT Zalo của chủ nhà'), '123');
-    await tester.tap(find.text('Gửi khách hàng'));
-    await tester.pumpAndSettle();
-    expect(find.text('SĐT chưa đúng, kiểm tra lại ô báo đỏ.'), findsOneWidget);
-
-    await tester.enterText(_field('SĐT Zalo của chủ nhà'), '0912345678');
-    await tester.tap(find.text('Gửi khách hàng'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Trong Zalo, chạm giữ ô nhập tin'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('không mở được Zalo, trình duyệt thì báo lỗi', (tester) async {
-    final h = _Harness()..canOpen = false;
-    await h.open(tester);
-
-    await tester.tap(find.text('Gửi khách hàng'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Mở Zalo / Messenger, dán'), findsOneWidget);
-
-    await tester.tap(find.text('Xem'));
-    await tester.pumpAndSettle();
-    expect(find.text('Không mở được trình duyệt.'), findsOneWidget);
+    expect(find.text('Chia sẻ'), findsOneWidget);
   });
 }

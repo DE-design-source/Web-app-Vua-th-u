@@ -1,7 +1,8 @@
+import 'dart:ui';
+
+import 'package:buildmap/core/device/text_share.dart';
 import 'package:buildmap/core/network/api_exception.dart';
-import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/utils/format.dart';
-import 'package:buildmap/features/contractor/contractor_account_controller.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_links.dart';
 import 'package:buildmap/features/contractor/contractor_report_model.dart';
@@ -16,21 +17,19 @@ const List<String> ntReportCategories = [
   'Xây tô',
 ];
 
-/// Báo cáo cho khách hàng: link công khai của một nhật ký, lời nhắn, gửi qua Zalo.
+/// Báo cáo cho khách hàng: link công khai của một nhật ký, lời nhắn, chia sẻ qua bảng chia sẻ của máy (30/12/2026).
 class ContractorReportController extends ChangeNotifier {
   ContractorReportController(
-    this._repo,
-    this._settings, {
+    this._repo, {
     required this.projectId,
     required this.logId,
-    required this._open,
+    required this._share,
     required this._copy,
     this._clock = DateTime.now,
   });
 
   final ContractorRepository _repo;
-  final ContractorSettingsStore _settings;
-  final NtUrlOpener _open;
+  final TextSharer _share;
   final NtClipboard _copy;
   final DateTime Function() _clock;
   final int projectId;
@@ -39,14 +38,9 @@ class ContractorReportController extends ChangeNotifier {
 
   NtLink? link;
   NtPublicReport? report;
-  OwnerContact owner = OwnerContact.empty;
   bool isLoading = false;
   String error = '';
-  bool isSending = false;
-  bool sent = false;
-
-  /// Lần gửi gần nhất có mở được Zalo không.
-  bool openedZalo = false;
+  bool isSharing = false;
 
   String get url {
     final l = link;
@@ -58,7 +52,6 @@ class ContractorReportController extends ChangeNotifier {
     error = '';
     _notify();
     try {
-      owner = await _settings.readOwner(projectId);
       final l = await _repo.logReport(projectId, logId);
       link = l;
       report = await _repo.publicReport(l.code);
@@ -90,8 +83,8 @@ class ContractorReportController extends ChangeNotifier {
     ];
   }
 
-  /// Lời nhắn mặc định theo tên chủ nhà và mô tả nhật ký.
-  String greeting(String ownerName) {
+  /// Lời nhắn mặc định theo mô tả nhật ký.
+  String greeting() {
     final r = report;
     if (r == null) return '';
     var note = r.note.trim();
@@ -111,66 +104,27 @@ class ContractorReportController extends ChangeNotifier {
       if (cats.isNotEmpty) cats,
       if (low.isNotEmpty) low,
     ].join(', ');
-    final name = ownerName.trim();
-    final hi = name.isEmpty ? 'Chào anh chị' : 'Chào $name';
-    return '$hi, $dayLabel đội thi công đã '
+    return 'Chào anh chị, $dayLabel đội thi công đã '
         '${what.isNotEmpty ? what : 'cập nhật tiến độ công trình ${r.project}'}, '
         'anh chị xem qua ảnh báo cáo công trình ạ, em cám ơn anh chị ạ.';
   }
 
-  /// Chép lời nhắn + link rồi mở Zalo (có SĐT: mở chat với chủ nhà).
-  /// SĐT sai: ok = false, câu báo hiện dưới ô SĐT.
-  Future<NtOutcome> send({
-    required String message,
-    required String ownerName,
-    required String phone,
-  }) async {
-    final raw = phone.trim();
-    final p = zaloPhone(raw);
-    if (raw.isNotEmpty && p == null) {
-      return (
-        ok: false,
-        message: 'SĐT chưa đúng: số di động 10 số, bắt đầu bằng 0. Để trống để mở Zalo.',
-      );
-    }
-    if (isSending) return (ok: false, message: '');
-    isSending = true;
+  /// Mở bảng chia sẻ với lời nhắn + link báo cáo; không mở được thì chép vào bộ nhớ tạm.
+  /// Trả câu báo khi không mở được; rỗng khi đã mở.
+  Future<String> share(String message, {Rect? origin}) async {
+    if (isSharing || report == null) return '';
+    isSharing = true;
     _notify();
     try {
-      if (p != null) {
-        owner = OwnerContact(name: ownerName.trim(), phone: p);
-        await _settings.writeOwner(projectId, owner);
-      } else if (owner.phone.isNotEmpty) {
-        // Người dùng xoá SĐT đã lưu: quên số cũ, lần sau không tự điền lại.
-        owner = OwnerContact(name: ownerName.trim(), phone: '');
-        await _settings.writeOwner(projectId, owner);
-      }
-      await _copy('${message.trim()}\n$url');
-      final opened = await _open(zaloUri(p ?? ''));
-      openedZalo = opened;
-      sent = sent || opened;
-      final text = switch ((opened, p)) {
-        (true, null) => 'Đã chép lời nhắn và link. Trong Zalo, chọn chủ nhà rồi dán vào ô nhập tin.',
-        (true, _) => 'Đã chép lời nhắn và link. Trong Zalo, chạm giữ ô nhập tin, chọn Dán rồi gửi.',
-        (false, null) => 'Đã chép lời nhắn và link. Mở Zalo / Messenger, dán vào tin nhắn gửi khách.',
-        (false, final String to) =>
-          'Không mở được Zalo. Lời nhắn và link đã chép, mở Zalo và gửi cho ${prettyPhone(to)}.',
-      };
-      return (ok: true, message: text);
+      final text = [message.trim(), url].where((t) => t.isNotEmpty).join('\n');
+      if (await _share(text, origin: origin)) return '';
+      await _copy(text);
+      return 'Chưa mở được bảng chia sẻ. Đã chép lời nhắn và link, dán vào Zalo / Messenger để gửi khách.';
     } finally {
-      isSending = false;
+      isSharing = false;
       _notify();
     }
   }
-
-  /// Chỉ chép link báo cáo.
-  Future<String> copyLink() async {
-    await _copy(url);
-    return 'Đã chép link báo cáo.';
-  }
-
-  /// Mở trang báo cáo trên trình duyệt; false khi không mở được.
-  Future<bool> openInBrowser() => _open(Uri.parse(url));
 
   void _notify() {
     if (!_disposed) notifyListeners();

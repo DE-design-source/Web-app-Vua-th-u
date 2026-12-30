@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AccountIcons {
   static const IconData branding = Icons.branding_watermark_outlined;
   static const IconData share = Icons.ios_share;
+
+  /// Nút Chia sẻ của Báo cáo cho khách hàng (mẫu 30/12/2026).
+  static const IconData shareReport = Icons.share_outlined;
   static const IconData grid = Icons.tag;
   static const IconData download = Icons.file_download_outlined;
   static const IconData logo = Icons.image_outlined;

@@ -6,6 +6,7 @@ import 'package:buildmap/features/dossier/widgets/capture_top_bar.dart';
 import 'package:buildmap/features/dossier/widgets/capture_viewfinder.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_frame.dart';
+import 'package:buildmap/shared/ui/app_camera_flash.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bố cục màn chụp: khung ngắm, thanh trên, dòng vị trí và thanh nút dưới.
@@ -63,6 +64,9 @@ class CaptureLayout extends StatelessWidget {
               grid: grid,
             ),
             overlays: [
+              Positioned.fill(
+                child: AppCameraFlash(count: camera.shutterCount),
+              ),
               Positioned(
                 top: 0,
                 left: 0,

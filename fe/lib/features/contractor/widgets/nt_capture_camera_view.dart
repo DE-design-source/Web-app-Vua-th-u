@@ -9,6 +9,7 @@ import 'package:buildmap/features/contractor/widgets/nt_capture_viewfinder.dart'
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_frame.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
+import 'package:buildmap/shared/ui/app_camera_flash.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Rời màn chụp khi còn ảnh chưa tải lên: hỏi lại trước. [saved]: ảnh đã nằm trong thư viện ảnh.
@@ -85,6 +86,9 @@ class NtCaptureCameraView extends StatelessWidget {
               onSettings: () => unawaited(controller.openSettings()),
             ),
             overlays: [
+              Positioned.fill(
+                child: AppCameraFlash(count: camera.shutterCount),
+              ),
               Positioned(
                 top: 0,
                 left: 0,

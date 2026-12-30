@@ -1,3 +1,4 @@
+import 'package:buildmap/core/utils/province_order.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/core/session/session_controller.dart';
 import 'package:buildmap/core/session/user_model.dart';
@@ -33,7 +34,8 @@ class RegisterPersonalController extends ChangeNotifier {
   String province = '';
   final Set<String> _needs = {};
 
-  List<String> get provinceNames => [for (final d in divisions) d.name];
+  List<String> get provinceNames =>
+      featuredProvincesFirst([for (final d in divisions) d.name]);
 
   /// Theo thứ tự của [personalNeeds].
   List<String> get needs => [

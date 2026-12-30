@@ -1,3 +1,4 @@
+import 'package:buildmap/core/utils/province_order.dart';
 import 'package:buildmap/core/network/api_exception.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
@@ -77,9 +78,9 @@ mixin NtFormAddress on ChangeNotifier {
   /// Toạ độ gửi kèm; null: máy chủ giữ toạ độ cũ (địa chỉ không đổi) hoặc tra theo địa chỉ mới.
   LatLng? get pinToSend => pin ?? (keepsAddress ? null : pinStart);
 
-  List<String> get provinceNames => [
+  List<String> get provinceNames => featuredProvincesFirst([
     for (final d in _divisions ?? const <NtDivision>[]) d.name,
-  ];
+  ]);
 
   List<String> get wardNames => [
     for (final d in _divisions ?? const <NtDivision>[])

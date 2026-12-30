@@ -126,7 +126,7 @@ void main() {
   test('đổi tỉnh: bỏ phường đã chọn, danh sách phường theo tỉnh mới', () async {
     final controller = _controller(FakeAuthRepository());
     await controller.loadDivisions();
-    expect(controller.provinceNames, ['Đà Nẵng', 'TP. Hồ Chí Minh']);
+    expect(controller.provinceNames, ['TP. Hồ Chí Minh', 'Đà Nẵng']);
     controller
       ..setProvince('Đà Nẵng')
       ..setWard('Thanh Khê')

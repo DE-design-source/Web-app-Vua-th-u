@@ -89,7 +89,6 @@ Widget contractorPage(AppDeps deps, List<String> parts, Object? arguments) {
         repo: repo,
         projectId: int.parse(pid),
         logId: int.parse(lid),
-        settings: deps.contractorSettings,
       ),
     ['nt', 'sites', final id] when int.tryParse(id) != null =>
       ContractorSitePage(

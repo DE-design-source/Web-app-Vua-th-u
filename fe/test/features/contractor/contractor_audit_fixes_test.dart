@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'contractor_json.dart';
 import 'fake_contractor_repository.dart';
-import 'fake_contractor_settings_store.dart';
 
 NtProject _at(int id, double lat, double lng) =>
     NtProject.fromJson({...ntProjectJson(id: id), 'lat': lat, 'lng': lng});
@@ -34,17 +33,16 @@ void main() {
         });
       final c = ContractorReportController(
         repo,
-        FakeContractorSettingsStore(),
         projectId: 5,
         logId: 70,
-        open: (_) async => true,
+        share: (_, {origin}) async => true,
         copy: (_) async {},
       );
       addTearDown(c.dispose);
       await c.load();
       expect(
-        c.greeting('Anh Hưng'),
-        startsWith('Chào Anh Hưng, ngày 09/03/2025 đội thi công đã lắp'),
+        c.greeting(),
+        startsWith('Chào anh chị, ngày 09/03/2025 đội thi công đã lắp'),
       );
     },
   );

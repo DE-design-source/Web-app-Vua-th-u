@@ -56,13 +56,11 @@ class NtCaptureTopBar extends StatelessWidget {
     _ => false,
   };
 
+  /// Bỏ dòng mời chụp lúc chưa có ảnh (góp ý 30/12/2026): rỗng thì không hiện.
   String get _hint {
     if (!controller.hasPosition) return 'Đang chờ GPS để in vị trí lên ảnh.';
     if (controller.hasMedia) return 'Bấm Xong để xác nhận nhật ký rồi tải lên.';
-    final name = controller.targetName;
-    return name.isNotEmpty
-        ? 'Nhật ký $name: chụp ảnh việc làm hôm nay.'
-        : 'Chụp ảnh việc làm hôm nay, chọn dự án sau.';
+    return '';
   }
 
   @override
@@ -135,7 +133,7 @@ class NtCaptureTopBar extends StatelessWidget {
               hint: 'Lấy lại vị trí',
               onTap: controller.locate,
             )
-          else if (camera.ready)
+          else if (camera.ready && _hint.isNotEmpty)
             Center(child: AppCameraPill(_hint)),
         ],
       ),

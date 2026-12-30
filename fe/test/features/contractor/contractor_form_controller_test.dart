@@ -91,7 +91,7 @@ void main() {
       expect(await c.loadDivisions(), 'Mất mạng');
       expect(c.provinceNames, isEmpty);
       expect(await c.loadDivisions(), '');
-      expect(c.provinceNames, ['Đà Nẵng', 'TP. Hồ Chí Minh']);
+      expect(c.provinceNames, ['TP. Hồ Chí Minh', 'Đà Nẵng']);
       c.setProvince('Đà Nẵng');
       expect(c.wardNames, ['Phường Hải Châu', 'Phường Thanh Khê']);
       expect(await c.loadDivisions(), '');

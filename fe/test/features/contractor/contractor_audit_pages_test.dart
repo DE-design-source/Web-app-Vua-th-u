@@ -1,17 +1,13 @@
 import 'package:buildmap/core/network/api_exception.dart';
-import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/features/contractor/pages/contractor_explore_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_home_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_pin_page.dart';
 import 'package:buildmap/features/contractor/pages/contractor_projects_page.dart';
-import 'package:buildmap/features/contractor/pages/contractor_report_page.dart';
-import 'package:buildmap/shared/ui/app_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fakes.dart';
 import 'fake_contractor_repository.dart';
-import 'fake_contractor_settings_store.dart';
 import 'contractor_json.dart';
 
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
@@ -150,38 +146,6 @@ void main() {
       await popStub(tester);
       expect(changed, 1);
     });
-  });
-
-  testWidgets('xoá SĐT chủ nhà rồi gửi: ô vẫn trống, lần sau không hiện lại', (
-    tester,
-  ) async {
-    final settings = FakeContractorSettingsStore()
-      ..owners[5] = const OwnerContact(name: 'Chị Lan', phone: '0905000111');
-    await pumpHomePage(
-      tester,
-      ContractorReportPage(
-        repo: repo,
-        projectId: 5,
-        logId: 70,
-        settings: settings,
-        open: (_) async => true,
-        copy: (_) async {},
-      ),
-      pushed: [],
-    );
-    await tester.tap(find.text('Đổi'));
-    await tester.pumpAndSettle();
-    final phone = find.descendant(
-      of: find.widgetWithText(AppTextField, 'SĐT Zalo của chủ nhà'),
-      matching: find.byType(TextField),
-    );
-    await tester.enterText(phone, '');
-    await tester.tap(find.text('Gửi khách hàng'));
-    await tester.pumpAndSettle();
-    expect(find.text('Zalo 0905 000 111'), findsNothing);
-    expect(tester.widget<TextField>(phone).controller?.text, '');
-    expect(settings.owners[5]?.phone, '');
-    expect(settings.owners[5]?.name, 'Chị Lan');
   });
 
   testWidgets('ghim: mất mạng lúc tìm địa chỉ thì báo lỗi mạng', (

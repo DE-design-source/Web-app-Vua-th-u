@@ -41,6 +41,9 @@ class CaptureCamera extends ChangeNotifier
   /// Lỗi có thể hết khi mở lại (máy ảnh đang bận...), không phải do chặn quyền hay máy không có.
   bool canRetry = false;
   bool busy = false;
+
+  /// Số lần bấm chụp: khung ngắm nháy đen mỗi lần tăng.
+  int shutterCount = 0;
   Future<void>? _opening;
   int _openGeneration = 0;
 
@@ -132,6 +135,7 @@ class CaptureCamera extends ChangeNotifier
     final c = camera;
     if (c == null || busy) return null;
     busy = true;
+    shutterCount++;
     _notify();
     try {
       final takenAt = DateTime.now().toUtc();

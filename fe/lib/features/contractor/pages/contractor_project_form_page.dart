@@ -141,6 +141,8 @@ class _ContractorProjectFormPageState extends State<ContractorProjectFormPage> {
     if (!_controller.canAddPhotos) {
       return showAppError(context, 'Dự án tối đa $ntMaxProjectPhotos ảnh.');
     }
+    // iPhone (web): ô nhập còn con trỏ thì Safari hiện vòng kính lúp xám đè lên bảng chọn ảnh (góp ý 30/12/2026)
+    FocusScope.of(context).unfocus();
     final List<Uint8List> picked;
     try {
       picked = await widget.pickPhotos(_controller.room);
