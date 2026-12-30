@@ -23,13 +23,12 @@ class _Harness {
   final List<String> copied = [];
   bool canOpen = true;
 
-  Future<void> open(WidgetTester tester, {int uploaded = 0}) => pumpHomePage(
+  Future<void> open(WidgetTester tester) => pumpHomePage(
     tester,
     ContractorReportPage(
       repo: repo,
       projectId: 5,
       logId: 70,
-      uploaded: uploaded,
       settings: settings,
       open: (uri) async {
         opened.add(uri);
@@ -46,14 +45,10 @@ class _Harness {
 void main() {
   testWidgets('xem trước báo cáo, lời nhắn soạn sẵn', (tester) async {
     final h = _Harness();
-    await h.open(tester, uploaded: 3);
+    await h.open(tester);
 
     expect(h.repo.calls, ['logReport 5 70', 'publicReport 70-abc']);
     expect(find.text('Báo cáo cho khách hàng'), findsOneWidget);
-    expect(
-      find.text('Đã tải lên 3 ảnh. Gửi link cho chủ nhà xem tiến độ hôm nay.'),
-      findsOneWidget,
-    );
     expect(find.text('Hùng Phát · Nhật ký thi công'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu · 04/12'), findsOneWidget);
     expect(find.text('1 ảnh · 1 video'), findsOneWidget);

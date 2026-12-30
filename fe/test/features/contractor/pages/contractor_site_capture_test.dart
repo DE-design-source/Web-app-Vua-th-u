@@ -76,10 +76,8 @@ void main() {
     await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
+    expect(find.textContaining('Trang /nt/projects'), findsNothing);
     expect(closed, 1, reason: 'trang công trình báo đã đóng để tab tải lại');
-    navigator.currentState?.pop();
-    await tester.pumpAndSettle();
     expect(find.byType(ContractorSitePage), findsNothing);
     expect(find.text('Trang chủ giả'), findsOneWidget);
   });

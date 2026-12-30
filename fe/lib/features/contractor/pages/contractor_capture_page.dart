@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/core/device/location_service.dart';
-import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/storage/contractor_settings_store.dart';
 import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/core/storage/pending_media_store.dart';
@@ -19,7 +18,7 @@ import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chụp nhật ký: vào máy ảnh ngay, chọn dự án sau (chưa có [projectId] / [site]); tải xong mở báo cáo, trả true.
+/// Chụp nhật ký: vào máy ảnh ngay, chọn dự án sau (chưa có [projectId] / [site]); tải xong đóng màn, trả true.
 class ContractorCapturePage extends StatefulWidget {
   const ContractorCapturePage({
     super.key,
@@ -165,26 +164,12 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   Future<void> _send() async {
     if (_controller.needsProject && !await _onPick()) return;
     final result = await _controller.upload(_note.text);
-    final projectId = _controller.projectId;
     if (!mounted) return;
     final (:text, :failed) = ntUploadNotice(_controller.saveError, result);
     if (text.isNotEmpty) {
       failed ? showAppError(context, text) : showAppSuccess(context, text);
     }
-    if (result == null || projectId == null) return;
-    final logId = result.logId;
-    if (logId == null) {
-      Navigator.pop(context, true);
-      return;
-    }
-    unawaited(
-      Navigator.pushReplacementNamed(
-        context,
-        AppRoutes.ntReport(projectId, logId),
-        result: true,
-        arguments: result.photos,
-      ),
-    );
+    if (result != null) Navigator.pop(context, true);
   }
 
   /// [skip]: "Bỏ qua" ở màn xác nhận, rời luôn thay vì quay lại máy ảnh.

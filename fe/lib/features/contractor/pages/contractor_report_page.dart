@@ -20,7 +20,6 @@ class ContractorReportPage extends StatefulWidget {
     required this.repo,
     required this.projectId,
     required this.logId,
-    this.uploaded = 0,
     this.settings = const DeviceContractorSettingsStore(),
     this.open = openExternalUrl,
     this.copy = copyToClipboard,
@@ -31,8 +30,6 @@ class ContractorReportPage extends StatefulWidget {
   final int projectId;
   final int logId;
 
-  /// Số ảnh vừa tải lên (hiện dải "Đã tải lên N ảnh."); 0 khi mở từ nhật ký cũ.
-  final int uploaded;
   final ContractorSettingsStore settings;
   final NtUrlOpener open;
   final NtClipboard copy;
@@ -178,13 +175,6 @@ class _ContractorReportPageState extends State<ContractorReportPage> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
-                  if (widget.uploaded > 0) ...[
-                    AppAlert(
-                      'Đã tải lên ${widget.uploaded} ảnh. Gửi link cho chủ nhà xem tiến độ ${controller.dayLabel}.',
-                      tone: AppStatusTone.ok,
-                    ),
-                    const SizedBox(height: AppSpace.s4),
-                  ],
                   const AppSectionHeader('Xem trước báo cáo', small: true),
                   const SizedBox(height: AppSpace.s2),
                   AccountReportPreview(

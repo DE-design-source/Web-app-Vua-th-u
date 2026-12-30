@@ -81,11 +81,10 @@ void main() {
     );
     expect(page(AppRoutes.ntProjectEdit(5)), isA<ContractorProjectPage>());
     expect(
-      page(AppRoutes.ntReport(5, 70), 3),
+      page(AppRoutes.ntReport(5, 70)),
       isA<ContractorReportPage>()
           .having((p) => p.projectId, 'dự án', 5)
-          .having((p) => p.logId, 'nhật ký', 70)
-          .having((p) => p.uploaded, 'số ảnh', 3),
+          .having((p) => p.logId, 'nhật ký', 70),
     );
     expect(page(AppRoutes.ntProfile), isA<ContractorProfilePage>());
     expect(page(AppRoutes.ntLogo), isA<ContractorLogoPage>());

@@ -44,7 +44,6 @@ Future<ContractorCaptureController> _open(
   required FakeContractorRepository repo,
   int? projectId,
   List<Object?>? results,
-  List<Object?>? arguments,
   double textScale = 1,
   FakeContractorSettingsStore? settings,
   FakeGallerySaver? gallery,
@@ -71,7 +70,6 @@ Future<ContractorCaptureController> _open(
       theme: AppTheme.light,
       home: const Scaffold(body: SizedBox.shrink()),
       onGenerateRoute: (settings) {
-        arguments?.add(settings.arguments);
         return MaterialPageRoute<Object?>(
           builder: (context) => settings.name == AppRoutes.ntProjectNew
               ? Center(
@@ -195,18 +193,12 @@ void main() {
     expect(location.calls, 1);
   });
 
-  testWidgets('chụp xong chọn dự án rồi tải lên, mở báo cáo, trả true', (
+  testWidgets('chụp xong chọn dự án rồi tải lên, đóng màn chụp, trả true', (
     tester,
   ) async {
     final repo = FakeContractorRepository();
     final results = <Object?>[];
-    final arguments = <Object?>[];
-    final c = await _open(
-      tester,
-      repo: repo,
-      results: results,
-      arguments: arguments,
-    );
+    final c = await _open(tester, repo: repo, results: results);
     _shoot(c, 2);
     await tester.pump();
     await _review(tester);
@@ -223,8 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls, containsAllInOrder(['projects', 'addLog 5 2']));
     expect(repo.logNotes.single, 'Cốt thép. Buộc thép sàn');
-    expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
-    expect(arguments.last, 2, reason: 'chỉ đếm ảnh máy chủ đã nhận');
+    expect(find.textContaining('Trang /nt/projects'), findsNothing);
     expect(results, [true]);
   });
 
@@ -347,29 +338,21 @@ void main() {
     );
   });
 
-  testWidgets('báo cáo nhận số ảnh vừa tải lên', (tester) async {
-    final repo = FakeContractorRepository()
-      ..uploadData = const NtUploadResult(
-        logId: 70,
-        photos: 3,
-        videos: 2,
-        skipped: [],
-        message: '',
-      );
-    final arguments = <Object?>[];
-    final c = await _open(
-      tester,
-      repo: repo,
-      projectId: 5,
-      arguments: arguments,
-    );
+  testWidgets('tải lên xong: không chuyển sang báo cáo cho khách hàng', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository();
+    final results = <Object?>[];
+    final c = await _open(tester, repo: repo, projectId: 5, results: results);
     _shoot(c);
     await tester.pump();
     await _review(tester);
     await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
-    expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
-    expect(arguments.last, 3);
+    expect(repo.calls, contains('addLog 5 1'));
+    expect(find.text('Báo cáo cho khách hàng'), findsNothing);
+    expect(find.textContaining('Trang /nt/projects'), findsNothing);
+    expect(results, [true]);
   });
 
   testWidgets('tải xong không có báo cáo: báo đã lưu, đóng màn chụp', (
