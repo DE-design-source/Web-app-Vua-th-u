@@ -16,7 +16,8 @@
       "latlong2",
       "material_ui",
       "shared_preferences",
-      "url_launcher"
+      "url_launcher",
+      "share_plus"
     ],
     "dev_dependencies": ["flutter_lints", "flutter_test"]
   },

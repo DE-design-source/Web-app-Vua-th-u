@@ -1,5 +1,6 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:buildmap/core/storage/photo_share.dart';
 
@@ -37,7 +38,10 @@ class DevicePhotoShare implements PhotoShare {
   bool get isSupported => _navigator.canShareFunction != null;
 
   @override
-  Future<String> share(List<({String name, Uint8List bytes})> photos) async {
+  Future<String> share(
+    List<({String name, Uint8List bytes})> photos, {
+    Rect? origin,
+  }) async {
     if (photos.isEmpty) return '';
     final data = _ShareData(
       files: [
@@ -57,4 +61,9 @@ class DevicePhotoShare implements PhotoShare {
       return 'Chưa mở được bảng lưu ảnh, bấm lại nút nhé.';
     }
   }
+}
+
+/// Nút "Chia sẻ" của nhà thầu: trên web dùng chung bảng chia sẻ của trình duyệt.
+class SystemPhotoShare extends DevicePhotoShare {
+  const SystemPhotoShare();
 }
