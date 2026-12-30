@@ -132,6 +132,10 @@ Widget _page(AppDeps deps, RouteSettings settings) {
         extra: dossierAppraisal(deps, int.parse(id)),
       ),
     ),
+    ['appraisals', final id, 'capture']
+        when (deps.session.me?.user.canAppraise ?? false) &&
+            int.tryParse(id) != null =>
+      CaptureRoute(deps: deps, config: config, appraisedHouse: int.parse(id)),
     ['appraisals', ...] when deps.session.me?.user.canAppraise ?? false =>
       appraisalPage(deps, parts),
     ['payouts', final id] when int.tryParse(id) != null => PayoutPage(

@@ -32,7 +32,12 @@ abstract interface class DossierRepository {
   });
 
   /// [requestId]: giữ nguyên khi gửi lại cùng lô (hết giờ chờ), máy chủ trả hồ sơ đã tạo.
-  Future<UploadResultModel> create(List<ShotModel> shots, {String requestId});
+  /// [appraisedHouse]: thẩm định viên chụp từ trang thẩm định công trình này.
+  Future<UploadResultModel> create(
+    List<ShotModel> shots, {
+    String requestId,
+    int? appraisedHouse,
+  });
   Future<UploadResultModel> addPhotos(int id, List<ShotModel> shots);
 
   /// Máy chủ (AI) kiểm một ảnh trước khi nộp; trả các lỗi, rỗng là đạt.
@@ -128,8 +133,10 @@ class ApiDossierRepository implements DossierRepository {
   Future<UploadResultModel> create(
     List<ShotModel> shots, {
     String requestId = '',
+    int? appraisedHouse,
   }) => _uploadShots('/houses', shots, {
     if (requestId.isNotEmpty) 'request_id': requestId,
+    if (appraisedHouse != null) 'appraised_house': '$appraisedHouse',
   });
 
   @override

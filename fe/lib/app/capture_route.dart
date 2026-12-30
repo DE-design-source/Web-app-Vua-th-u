@@ -6,6 +6,7 @@ import 'package:buildmap/app/shell_tabs.dart';
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/session/app_config_model.dart';
 import 'package:buildmap/core/session/session_controller.dart';
+import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
 import 'package:buildmap/features/dossier/pages/capture_page.dart';
@@ -14,13 +15,14 @@ import 'package:buildmap/features/dossier/widgets/capture_sign_in_promo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Màn chụp của khách và CTV; đăng nhập hoặc hết phiên giữa chừng thì thanh tab,
-/// việc nhờ AI kiểm ảnh đổi theo phiên mới, ảnh đang giữ còn nguyên.
+/// nút chọn ảnh (thẩm định viên) đổi theo phiên mới, ảnh đang giữ còn nguyên.
 class CaptureRoute extends StatefulWidget {
   const CaptureRoute({
     super.key,
     required this.deps,
     required this.config,
     this.dossierId,
+    this.appraisedHouse,
   });
 
   final AppDeps deps;
@@ -28,6 +30,9 @@ class CaptureRoute extends StatefulWidget {
 
   /// Chụp thêm cho hồ sơ này (không có thanh tab); null là hồ sơ mới.
   final int? dossierId;
+
+  /// Thẩm định viên chụp từ trang thẩm định công trình này: không thanh tab, không hàng chờ gửi sau.
+  final int? appraisedHouse;
 
   @override
   State<CaptureRoute> createState() => _CaptureRouteState();
@@ -41,8 +46,10 @@ class _CaptureRouteState extends State<CaptureRoute> {
     maxPhotos: widget.config.maxPhotos,
     minPhotos: widget.config.minPhotos,
     dossierId: widget.dossierId,
-    checkPhotos: !_session.isGuest,
-    pendingStore: widget.deps.pendingMedia,
+    appraisedHouse: widget.appraisedHouse,
+    pendingStore: widget.appraisedHouse == null
+        ? widget.deps.pendingMedia
+        : const NoPendingMediaStore(),
   );
 
   /// Khách và CTV: lưu ảnh vào máy ngay khi chụp (mặc định bật, tắt ở Tài khoản).
@@ -65,8 +72,7 @@ class _CaptureRouteState extends State<CaptureRoute> {
     super.dispose();
   }
 
-  void _onSession() =>
-      setState(() => _controller.checkPhotos = !_session.isGuest);
+  void _onSession() => setState(() {});
 
   Future<void> _onAccount(BuildContext context) async {
     final wasGuest = _session.isGuest;
@@ -110,11 +116,12 @@ class _CaptureRouteState extends State<CaptureRoute> {
         controller: _controller,
         options: _options,
         ensureSignedIn: (context) => guestSignIn(context, widget.deps),
-        navBar: widget.dossierId == null
+        navBar: widget.dossierId == null && widget.appraisedHouse == null
             ? shellNavBar(_session.isGuest ? mainNavTabs : ctvNavTabs)
             : null,
         onAccount: _onAccount,
-        onQueued: _session.isGuest
+        canPick: _session.me?.user.canAppraise ?? false,
+        onQueued: _session.isGuest || widget.appraisedHouse != null
             ? null
             : () => unawaited(widget.deps.outbox.send()),
       ),

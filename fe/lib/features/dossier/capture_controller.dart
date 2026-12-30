@@ -24,6 +24,7 @@ class CaptureController extends ChangeNotifier
     required this.minPhotos,
     this.dossierId,
     this.checkPhotos = false,
+    this.appraisedHouse,
     this.pendingStore = const NoPendingMediaStore(),
   });
 
@@ -36,6 +37,9 @@ class CaptureController extends ChangeNotifier
 
   /// Nhờ AI kiểm ảnh ngay sau khi chụp; tắt với khách, bật khi khách đăng nhập giữa chừng.
   bool checkPhotos;
+
+  /// Thẩm định viên chụp từ trang thẩm định công trình này: hồ sơ tạo ra gắn vào đó.
+  final int? appraisedHouse;
   final int maxPhotos;
   final int minPhotos;
   bool _disposed = false;
@@ -172,7 +176,11 @@ class CaptureController extends ChangeNotifier
     final id = dossierId;
     try {
       final result = id == null
-          ? await _repository.create(batch, requestId: createRequestId)
+          ? await _repository.create(
+              batch,
+              requestId: createRequestId,
+              appraisedHouse: appraisedHouse,
+            )
           : await _repository.addPhotos(id, batch);
       dossierId = result.dossierId ?? id;
       if (id == null && result.added == 0 && dossierId != null) {

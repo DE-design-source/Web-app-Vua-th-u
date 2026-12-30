@@ -6,6 +6,7 @@ import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/widgets/capture_shots.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_camera_bar.dart';
+import 'package:buildmap/shared/ui/app_camera_controls.dart';
 import 'package:buildmap/shared/ui/app_camera_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,7 @@ class CaptureBottomBar extends StatelessWidget {
     required this.camera,
     required this.onShoot,
     required this.onDone,
+    this.onPick,
     this.showShutter = true,
   });
 
@@ -45,6 +47,9 @@ class CaptureBottomBar extends StatelessWidget {
   final CaptureCamera camera;
   final VoidCallback onShoot;
   final VoidCallback onDone;
+
+  /// Chọn ảnh từ máy; null thì ẩn nút.
+  final VoidCallback? onPick;
 
   /// false: nút chụp nằm ở giữa thanh tab dưới.
   final bool showShutter;
@@ -66,13 +71,26 @@ class CaptureBottomBar extends StatelessWidget {
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: AppCameraThumb(
-                label: 'Xem ảnh đã chụp',
-                bytes: shots.isEmpty ? null : shots.last.bytes,
-                count: shots.length,
-                onPressed: !controller.hasMedia || controller.busy
-                    ? null
-                    : () => unawaited(showCaptureShots(context, controller)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpace.s2,
+                children: [
+                  AppCameraThumb(
+                    label: 'Xem ảnh đã chụp',
+                    bytes: shots.isEmpty ? null : shots.last.bytes,
+                    count: shots.length,
+                    onPressed: !controller.hasMedia || controller.busy
+                        ? null
+                        : () =>
+                              unawaited(showCaptureShots(context, controller)),
+                  ),
+                  if (onPick case final pick?)
+                    AppCameraRoundButton(
+                      icon: AppCameraIcons.pick,
+                      label: 'Chọn ảnh từ máy',
+                      onPressed: idle && !controller.full ? pick : null,
+                    ),
+                ],
               ),
             ),
           ),

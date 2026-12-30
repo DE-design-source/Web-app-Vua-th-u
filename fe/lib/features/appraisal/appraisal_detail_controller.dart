@@ -86,6 +86,17 @@ class AppraisalDetailController extends ChangeNotifier {
     _notify();
   }
 
+  /// Chụp ảnh thẩm định xong: chỉ tải lại ảnh, giữ điểm và ghi chú đang sửa; trả về lỗi, rỗng khi được.
+  Future<String> reloadPhotos() async {
+    try {
+      project = await _repository.project(id);
+      _notify();
+      return '';
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
   /// Chỉ tải phiếu (khung thẩm định trên trang hồ sơ, đã có thông tin công trình).
   Future<void> loadAppraisal() async {
     loading = true;

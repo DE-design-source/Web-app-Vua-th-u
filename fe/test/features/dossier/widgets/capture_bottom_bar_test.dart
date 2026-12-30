@@ -109,4 +109,35 @@ void main() {
       semantics.dispose();
     },
   );
+
+  testWidgets('thẩm định viên có nút Chọn ảnh từ máy, CTV thì không', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final camera = await _readyCamera();
+    final controller = _controller(const FakeLocationService());
+    addTearDown(controller.dispose);
+    addTearDown(camera.dispose);
+    await controller.locate();
+    var picked = 0;
+    Widget bar({VoidCallback? onPick}) => MaterialApp(
+      theme: AppTheme.dark,
+      home: Scaffold(
+        body: CaptureBottomBar(
+          controller: controller,
+          camera: camera,
+          onShoot: () {},
+          onDone: () {},
+          onPick: onPick,
+        ),
+      ),
+    );
+    await tester.pumpWidget(bar());
+    expect(find.bySemanticsLabel('Chọn ảnh từ máy'), findsNothing);
+
+    await tester.pumpWidget(bar(onPick: () => picked++));
+    await tester.tap(find.bySemanticsLabel('Chọn ảnh từ máy'));
+    expect(picked, 1);
+    semantics.dispose();
+  });
 }

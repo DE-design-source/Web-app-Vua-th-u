@@ -35,6 +35,7 @@ class NtCaptureCameraView extends StatelessWidget {
     required this.onClose,
     required this.onShoot,
     required this.onDone,
+    this.onGallery,
     this.onRetry,
     this.onAccount,
     this.navBar,
@@ -48,6 +49,9 @@ class NtCaptureCameraView extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onShoot;
   final VoidCallback onDone;
+
+  /// Nút chọn ảnh từ máy; null thì ẩn.
+  final VoidCallback? onGallery;
   final VoidCallback? onRetry;
   final VoidCallback? onAccount;
 
@@ -116,6 +120,7 @@ class NtCaptureCameraView extends StatelessWidget {
           stamping: stamping,
           onShoot: onShoot,
           onDone: onDone,
+          onGallery: onGallery,
           showShutter: navBar == null,
         ),
       ],

@@ -140,19 +140,26 @@ class AppraisalPhotoModel {
   DateTime? get takenAt => parseVietnamMinute(time);
 }
 
-/// Chi tiết công trình: `GET /sale/projects/{id}` (dòng danh sách + `photo_list`).
+/// Chi tiết công trình: `GET /sale/projects/{id}` (dòng danh sách + `photo_list`, `appraiser_photos`).
 class AppraisalProjectDetailModel {
   const AppraisalProjectDetailModel({
     required this.project,
     required this.photos,
+    this.appraiserPhotos = const [],
   });
 
   factory AppraisalProjectDetailModel.fromJson(Json json) =>
       AppraisalProjectDetailModel(
         project: AppraisalProjectModel.fromJson(json),
         photos: json.listOf('photo_list', AppraisalPhotoModel.fromJson),
+        appraiserPhotos: json['appraiser_photos'] is List
+            ? json.listOf('appraiser_photos', AppraisalPhotoModel.fromJson)
+            : const [],
       );
 
   final AppraisalProjectModel project;
   final List<AppraisalPhotoModel> photos;
+
+  /// Ảnh thẩm định viên chụp tại công trình (máy chủ cũ không có trường này: rỗng).
+  final List<AppraisalPhotoModel> appraiserPhotos;
 }

@@ -12,6 +12,7 @@ class FakeDossierRepository implements DossierRepository {
 
   /// request_id gửi kèm mỗi lần tạo hồ sơ.
   final List<String> createIds = [];
+  final List<int?> appraisedHouses = [];
   ApiException? nextError;
 
   /// Thông tin công trình gửi kèm lần lưu / gửi duyệt gần nhất.
@@ -94,9 +95,11 @@ class FakeDossierRepository implements DossierRepository {
   Future<UploadResultModel> create(
     List<ShotModel> shots, {
     String requestId = '',
+    int? appraisedHouse,
   }) async {
     _call('create ${shots.length}');
     createIds.add(requestId);
+    appraisedHouses.add(appraisedHouse);
     if (rejectAll) {
       return const UploadResultModel(
         dossierId: null,

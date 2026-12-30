@@ -216,6 +216,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
                 onClose: () => unawaited(_onLeave()),
                 onShoot: () => unawaited(onShoot()),
                 onDone: _onDone,
+                onGallery: () => unawaited(onGallery()),
                 // Như màn CTV: web mở lại từ cú chạm; máy thật khi lỗi có thể hết (máy ảnh bận).
                 onRetry: widget.isWeb || _camera.canRetry
                     ? () => unawaited(_camera.open())

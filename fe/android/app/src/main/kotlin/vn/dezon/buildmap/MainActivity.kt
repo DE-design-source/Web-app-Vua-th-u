@@ -24,6 +24,8 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, JPEG_CHANNEL)
+            .setMethodCallHandler(JpegEncoder::handle)
     }
 
     private fun startVoice(result: MethodChannel.Result) {
@@ -61,6 +63,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val VOICE_CHANNEL = "vn.dezon.buildmap/voice"
+        const val JPEG_CHANNEL = "vn.dezon.buildmap/jpeg"
         const val MIC_REQUEST = 7301
     }
 }

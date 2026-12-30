@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_gallery.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_web_rules.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -31,6 +32,17 @@ mixin NtCaptureCameraHost<T extends StatefulWidget>
 
   void showProblem(String message) {
     if (mounted && message.isNotEmpty) showAppError(context, message);
+  }
+
+  /// Chọn ảnh có sẵn trong máy.
+  Future<void> onGallery() async {
+    if (stamping) return;
+    setState(() => stamping = true);
+    try {
+      showProblem(await ntAddGalleryShots(capture));
+    } finally {
+      if (mounted) setState(() => stamping = false);
+    }
   }
 
   Future<void> onShoot() async {
@@ -70,7 +82,7 @@ mixin NtCaptureCameraHost<T extends StatefulWidget>
     );
     showProblem(problem);
     if (problem.isNotEmpty) return;
-    final saved = await capture.saveShots();
-    if (saved.isNotEmpty && mounted) showProblem(saved);
+    // Lưu vào thư viện chạy nền: không giữ khoá nút chụp tới khi lưu xong.
+    unawaited(capture.saveShots().then(showProblem));
   }
 }
