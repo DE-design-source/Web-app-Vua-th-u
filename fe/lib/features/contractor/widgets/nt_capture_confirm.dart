@@ -9,7 +9,7 @@ import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Phần xác nhận nhật ký: CÔNG TRÌNH (khớp GPS), HẠNG MỤC HÔM NAY, GHI CHÚ.
+/// Phần xác nhận nhật ký: địa chỉ công trình (khớp GPS), hạng mục hôm nay, ghi chú.
 class NtCaptureConfirm extends StatelessWidget {
   const NtCaptureConfirm({
     super.key,
@@ -39,9 +39,8 @@ class NtCaptureConfirm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const NtCaption('Công trình'),
         _ProjectCard(controller: controller, onPick: idle ? onPick : null),
-        const NtCaption('Hạng mục hôm nay'),
+        const NtCaption('Chọn hạng mục hôm nay'),
         Wrap(
           spacing: AppSpace.s2,
           runSpacing: AppSpace.s2,
@@ -109,51 +108,40 @@ class _ProjectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final missing = controller.projectId == null && !controller.hasSite;
     final name = controller.targetName;
+    final address = controller.targetAddress;
     final d = controller.distance;
     final near = d != null && d <= 200;
+    final title = missing
+        ? 'Chọn dự án cho nhật ký'
+        : address.isNotEmpty
+        ? address
+        : name.isNotEmpty
+        ? name
+        : 'Dự án';
     return AppCard(
       selected: missing,
       onTap: onPick,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpace.s1,
+      child: Row(
+        spacing: AppSpace.s3,
         children: [
-          Row(
-            spacing: AppSpace.s2,
-            children: [
-              Expanded(
-                child: AppText(
-                  missing
-                      ? 'Chọn dự án cho nhật ký'
-                      : name.isNotEmpty
-                      ? name
-                      : 'Dự án',
-                  size: AppTextSize.large,
-                  bold: true,
-                ),
-              ),
-              if (onPick != null)
-                AppText(
-                  missing ? 'Chọn' : 'Đổi',
-                  tone: AppTone.link,
-                  strong: true,
-                ),
-            ],
+          Icon(
+            AppIcons.location,
+            size: AppSize.icon,
+            color: toneColor(
+              context,
+              missing ? AppTone.danger : AppTone.normal,
+            ),
           ),
-          if (d != null)
-            Row(
-              spacing: AppSpace.s2,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpace.s1,
               children: [
-                Icon(
-                  near ? AppIcons.check : AppIcons.location,
-                  size: AppSize.icon,
-                  color: toneColor(
-                    context,
-                    near ? AppTone.success : AppTone.danger,
-                  ),
-                ),
-                Expanded(
-                  child: AppText(
+                AppText(title, bold: true),
+                if (!missing && address.isNotEmpty && name.isNotEmpty)
+                  AppText(name, size: AppTextSize.small, tone: AppTone.muted),
+                if (d != null)
+                  AppText(
                     near
                         ? 'Khớp vị trí GPS · cách ${formatDistance(d)}'
                         : 'Cách công trình ${formatDistance(d)}, '
@@ -162,9 +150,11 @@ class _ProjectCard extends StatelessWidget {
                     tone: near ? AppTone.success : AppTone.danger,
                     strong: true,
                   ),
-                ),
               ],
             ),
+          ),
+          if (onPick != null)
+            AppText(missing ? 'Chọn' : 'Đổi', tone: AppTone.link, strong: true),
         ],
       ),
     );

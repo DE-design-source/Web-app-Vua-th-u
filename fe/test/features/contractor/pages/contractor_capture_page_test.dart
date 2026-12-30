@@ -11,6 +11,7 @@ import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/pages/contractor_capture_page.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
+import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -209,13 +210,12 @@ void main() {
     _shoot(c, 2);
     await tester.pump();
     await _review(tester);
-    expect(find.text('Xác nhận nhật ký'), findsOneWidget);
-    expect(find.text('Công trình'), findsOneWidget);
+    expect(find.text('Tải ảnh lên hồ sơ năng lực?'), findsOneWidget);
     expect(find.text('Chọn dự án cho nhật ký'), findsOneWidget);
-    expect(find.text('Hạng mục hôm nay'), findsOneWidget);
+    expect(find.text('Chọn hạng mục hôm nay'), findsOneWidget);
     await tester.tap(find.text('Cốt thép'));
     await tester.enterText(find.byType(EditableText), 'Buộc thép sàn');
-    await tester.tap(find.text('Tải lên 2 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(find.text('Nhật ký này của dự án nào?'), findsOneWidget);
     expect(find.text('Tạo dự án mới'), findsOneWidget);
@@ -239,7 +239,7 @@ void main() {
     expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
     expect(find.text('Đổi'), findsNothing);
     expect(find.textContaining('Cách công trình 2,4 km'), findsOneWidget);
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(repo.calls, isNot(contains('projects')));
     expect(repo.calls, contains('addLog 5 1'));
@@ -263,7 +263,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Biệt thự Sơn Trà'), findsOneWidget);
     expect(find.text('Đổi'), findsOneWidget);
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(repo.calls, contains('addLog 12 1'));
     expect(results, [true]);
@@ -306,13 +306,13 @@ void main() {
     await tester.pump();
     await _review(tester);
     repo.nextError = const ApiException('Mất mạng.');
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(
       find.text('Mất mạng. Ảnh vẫn còn đây, bấm Tải lên để thử lại.'),
       findsOneWidget,
     );
-    expect(find.text('Tải lên 1 ảnh'), findsOneWidget);
+    expect(find.text('Tải lên ngay'), findsOneWidget);
   });
 
   testWidgets('mất mạng khi tải danh sách dự án: giữ đúng câu lỗi mạng', (
@@ -324,7 +324,7 @@ void main() {
     await tester.pump();
     await _review(tester);
     repo.nextError = const ApiException('Mất mạng.');
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(find.text('Mất mạng.'), findsOneWidget);
     expect(
@@ -366,7 +366,7 @@ void main() {
     _shoot(c);
     await tester.pump();
     await _review(tester);
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);
     expect(arguments.last, 3);
@@ -388,7 +388,7 @@ void main() {
     _shoot(c);
     await tester.pump();
     await _review(tester);
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(results, [true]);
     expect(find.text('Đã lưu nhật ký.'), findsOneWidget);
@@ -409,7 +409,7 @@ void main() {
     _shoot(c);
     await tester.pump();
     await _review(tester);
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(repo.calls, contains('addLog 5 1'));
     expect(gallery.saved, isEmpty);
@@ -435,7 +435,7 @@ void main() {
     _shoot(c);
     await tester.pump();
     await _review(tester);
-    expect(find.text('Ảnh đã chụp · 1'), findsOneWidget);
+    expect(find.text('Đã chụp 1 ảnh'), findsOneWidget);
     expect(find.text('Chụp tiếp'), findsNothing);
     await tester.tap(find.text('Chụp thêm'));
     await tester.pumpAndSettle();
@@ -444,6 +444,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bỏ ảnh vừa chụp?'), findsOneWidget);
     await tester.tap(find.text('Bỏ'));
+    await tester.pumpAndSettle();
+    expect(results, [null]);
+  });
+
+  testWidgets('Bỏ qua: hỏi lại, đồng ý thì rời màn chụp không tải lên', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository();
+    final results = <Object?>[];
+    final c = await _open(tester, repo: repo, projectId: 5, results: results);
+    _shoot(c);
+    await tester.pump();
+    await _review(tester);
+    await tester.tap(find.text('Bỏ qua'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ ảnh vừa chụp?'), findsOneWidget);
+    await tester.tap(find.text('Bỏ'));
+    await tester.pumpAndSettle();
+    expect(results, [null]);
+    expect(repo.calls.where((call) => call.startsWith('addLog')), isEmpty);
+  });
+
+  testWidgets('ảnh đã lưu vào máy: Bỏ qua nói rõ ảnh vẫn còn trong máy', (
+    tester,
+  ) async {
+    final results = <Object?>[];
+    final c = await _open(
+      tester,
+      repo: FakeContractorRepository(),
+      projectId: 5,
+      results: results,
+      settings: FakeContractorSettingsStore()..saveToDevice = true,
+    );
+    _shoot(c, 2);
+    await c.saveShots();
+    await tester.pump();
+    await _review(tester);
+    expect(find.text('Đã lưu 2 ảnh về máy'), findsOneWidget);
+    await tester.tap(find.text('Bỏ qua'));
+    await tester.pumpAndSettle();
+    expect(find.text('Không tải lên nhật ký?'), findsOneWidget);
+    expect(
+      find.text('Ảnh vẫn còn trong máy nhưng không lên hồ sơ năng lực.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(AppButton, 'Bỏ qua').last);
     await tester.pumpAndSettle();
     expect(results, [null]);
   });
@@ -461,7 +507,7 @@ void main() {
     c.toggleCategory('Đổ bê tông');
     await tester.pump();
     await _review(tester);
-    expect(find.text('Xác nhận nhật ký'), findsOneWidget);
+    expect(find.text('Tải lên ngay'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

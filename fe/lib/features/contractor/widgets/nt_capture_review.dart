@@ -3,10 +3,12 @@ import 'package:buildmap/features/contractor/contractor_capture_controller.dart'
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_confirm.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_media.dart';
-import 'package:buildmap/features/contractor/widgets/nt_capture_save_button.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_share_button.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_stamp.dart';
 import 'package:buildmap/shared/layout/app_page.dart';
+import 'package:buildmap/core/storage/photo_share.dart';
 import 'package:buildmap/shared/ui/app_button.dart';
+import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_icons.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
@@ -31,7 +33,8 @@ import 'package:material_ui/material_ui.dart';
   );
 }
 
-/// Màn "Xác nhận nhật ký": ảnh vừa chụp (ô "Chụp thêm"), công trình, hạng mục, ghi chú; Tải lên.
+/// Màn xác nhận nhật ký: "Đã lưu n ảnh về máy", ảnh vừa chụp (ô "Chụp thêm"), địa chỉ, hạng mục,
+/// ghi chú; Chia sẻ / Tải lên ngay / Bỏ qua.
 class NtCaptureReview extends StatelessWidget {
   const NtCaptureReview({
     super.key,
@@ -41,6 +44,8 @@ class NtCaptureReview extends StatelessWidget {
     required this.onPick,
     required this.onBack,
     required this.onUpload,
+    required this.onSkip,
+    this.share = const SystemPhotoShare(),
   });
 
   final ContractorCaptureController controller;
@@ -50,28 +55,40 @@ class NtCaptureReview extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onUpload;
 
+  /// Không tải lên: bỏ ảnh chờ, rời màn chụp (ảnh đã lưu vào máy vẫn còn).
+  final VoidCallback onSkip;
+  final PhotoShare share;
+
   @override
   Widget build(BuildContext context) {
     final position = controller.location?.position;
     final gps = position == null ? '' : ' · GPS ±${position.accuracy.round()}m';
-    final media = controller.mediaLabel;
     final busy = controller.uploading || controller.loadingProjects;
     // Giờ của nhật ký là giờ chụp ảnh đầu tiên (chưa có ảnh thì lấy giờ hiện tại).
     final shots = controller.shots;
     final takenAt = shots.isEmpty ? DateTime.now() : shots.first.takenAt;
     return AppPage(
-      title: 'Xác nhận nhật ký',
+      title: controller.allSaved
+          ? 'Đã lưu ${shots.length} ảnh về máy'
+          : 'Đã chụp ${shots.length} ảnh',
       subtitle: '${ntReviewClock(takenAt)}$gps',
+      titleLeading: const AppIconBox(
+        AppIcons.done,
+        highlighted: true,
+        round: true,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.s4),
         children: [
-          NtCaptureMedia(controller: controller, onMore: busy ? null : onBack),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s4),
-            child: NtCaptureSaveButton(
-              photos: [for (final s in shots) (name: s.name, bytes: s.bytes)],
+          const _UploadIntro(),
+          const SizedBox(height: AppSpace.s4),
+          AppCard(
+            child: NtCaptureMedia(
+              controller: controller,
+              onMore: busy ? null : onBack,
             ),
           ),
+          const SizedBox(height: AppSpace.s4),
           NtCaptureConfirm(
             controller: controller,
             note: note,
@@ -91,14 +108,76 @@ class NtCaptureReview extends StatelessWidget {
             const AppText('Đang tải danh sách dự án…', tone: AppTone.muted),
           if (controller.error.isNotEmpty)
             AppAlert(controller.error, tone: AppStatusTone.bad),
-          AppButton(
-            label: media.isEmpty ? 'Tải lên' : 'Tải lên $media',
-            icon: AppIcons.upload,
-            loading: busy,
-            onPressed: controller.hasMedia ? onUpload : null,
+          Row(
+            spacing: AppSpace.s2,
+            children: [
+              if (share.isSupported)
+                Expanded(
+                  child: NtCaptureShareButton(
+                    photos: [
+                      for (final s in shots) (name: s.name, bytes: s.bytes),
+                    ],
+                    enabled: !busy,
+                    share: share,
+                  ),
+                ),
+              Expanded(
+                flex: 2,
+                child: AppButton(
+                  label: 'Tải lên ngay',
+                  variant: AppButtonVariant.brand,
+                  loading: busy,
+                  onPressed: controller.hasMedia ? onUpload : null,
+                ),
+              ),
+              Expanded(
+                child: AppButton(
+                  label: 'Bỏ qua',
+                  variant: AppButtonVariant.secondary,
+                  onPressed: busy ? null : onSkip,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+/// "Tải ảnh lên hồ sơ năng lực?" kèm lời mời.
+class _UploadIntro extends StatelessWidget {
+  const _UploadIntro();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: AppSpace.s3,
+    children: [
+      Icon(
+        AppIcons.upload,
+        size: AppSize.iconLg,
+        color: toneColor(context, AppTone.primary),
+      ),
+      const Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpace.s1,
+          children: [
+            AppText(
+              'Tải ảnh lên hồ sơ năng lực?',
+              size: AppTextSize.large,
+              bold: true,
+            ),
+            AppText(
+              'Nâng tầm thương hiệu, kết nối khách hàng tiềm năng gần công '
+              'trình đang thi công.',
+              size: AppTextSize.small,
+              tone: AppTone.muted,
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }

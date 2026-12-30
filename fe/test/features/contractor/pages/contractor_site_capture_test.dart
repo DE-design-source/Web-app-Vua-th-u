@@ -73,7 +73,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.textContaining('Xong'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tải lên 1 ảnh'));
+    await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
 
     expect(find.text('Trang ${AppRoutes.ntReport(5, 70)}'), findsOneWidget);

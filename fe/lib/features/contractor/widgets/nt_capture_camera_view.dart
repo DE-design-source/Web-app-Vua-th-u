@@ -11,14 +11,18 @@ import 'package:buildmap/shared/ui/app_camera_frame.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Rời màn chụp khi còn ảnh chưa tải lên: hỏi lại trước.
-Future<bool> confirmNtCaptureDiscard(BuildContext context) =>
-    showAppConfirmDialog(
-      context,
-      title: 'Bỏ ảnh vừa chụp?',
-      message: 'Ảnh chưa tải lên sẽ mất.',
-      confirmLabel: 'Bỏ',
-    );
+/// Rời màn chụp khi còn ảnh chưa tải lên: hỏi lại trước. [saved]: ảnh đã nằm trong thư viện ảnh.
+Future<bool> confirmNtCaptureDiscard(
+  BuildContext context, {
+  bool saved = false,
+}) => showAppConfirmDialog(
+  context,
+  title: saved ? 'Không tải lên nhật ký?' : 'Bỏ ảnh vừa chụp?',
+  message: saved
+      ? 'Ảnh vẫn còn trong máy nhưng không lên hồ sơ năng lực.'
+      : 'Ảnh chưa tải lên sẽ mất.',
+  confirmLabel: saved ? 'Bỏ qua' : 'Bỏ',
+);
 
 /// Màn máy ảnh nền đen: khung ngắm, hàng trên, dải chữ xem trước, thanh chụp.
 class NtCaptureCameraView extends StatelessWidget {

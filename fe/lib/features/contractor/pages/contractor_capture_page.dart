@@ -187,11 +187,14 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     );
   }
 
-  Future<void> _onLeave([AppShellExit? exit]) async {
+  /// [skip]: "Bỏ qua" ở màn xác nhận, rời luôn thay vì quay lại máy ảnh.
+  Future<void> _onLeave([AppShellExit? exit, bool skip = false]) async {
     if (_controller.uploading) return;
-    if (_reviewing) return setState(() => _reviewing = false);
+    if (_reviewing && !skip) return setState(() => _reviewing = false);
+    final saved = _controller.allSaved;
     final leave =
-        !_controller.hasMedia || await confirmNtCaptureDiscard(context);
+        !_controller.hasMedia ||
+        await confirmNtCaptureDiscard(context, saved: saved);
     if (leave && _controller.hasMedia) await _controller.discardPending();
     if (!leave || !mounted) return;
     final go = widget.onExit;
@@ -219,6 +222,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
                     : null,
                 onBack: () => setState(() => _reviewing = false),
                 onUpload: () => unawaited(_onUpload()),
+                onSkip: () => unawaited(_onLeave(null, true)),
               )
             : NtCaptureCameraView(
                 controller: _controller,

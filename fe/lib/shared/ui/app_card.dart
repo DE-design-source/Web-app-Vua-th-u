@@ -89,6 +89,7 @@ class AppIconBox extends StatelessWidget {
     this.highlighted = false,
     this.warm = false,
     this.outlined = false,
+    this.round = false,
     this.badge,
   });
 
@@ -102,6 +103,9 @@ class AppIconBox extends StatelessWidget {
 
   /// Không nền, viền và icon xanh đậm: đặt trên thẻ vàng.
   final bool outlined;
+
+  /// Hình tròn thay vì vuông bo góc, như dấu tích vàng đầu trang.
+  final bool round;
 
   /// Icon nhỏ trong chấm tròn xanh đậm ở góc dưới phải, như ổ khóa.
   final IconData? badge;
@@ -146,7 +150,9 @@ class AppIconBox extends StatelessWidget {
             ? c.accentTint
             : c.primaryTint,
         border: outlined ? Border.all(color: c.onAccent, width: 2) : null,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(
+          round ? AppRadius.full : AppRadius.md,
+        ),
       ),
       child: Icon(
         icon,

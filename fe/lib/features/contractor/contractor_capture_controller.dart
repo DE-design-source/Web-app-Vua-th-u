@@ -81,6 +81,15 @@ class ContractorCaptureController extends ChangeNotifier
   bool get hasSite => projectId == null && site != null;
   bool get needsProject => projectId == null && site == null;
   String get targetName => project?.name ?? (hasSite ? site?.name ?? '' : '');
+
+  /// Địa chỉ dự án (công trình); chưa có thì lấy địa chỉ nơi chụp.
+  String get targetAddress {
+    final a = project?.address ?? (hasSite ? site?.address ?? '' : '');
+    return a.isNotEmpty ? a : address;
+  }
+
+  /// Mọi ảnh đã nằm trong thư viện ảnh của máy ("Lưu ảnh vào máy" đang bật).
+  bool get allSaved => shots.isNotEmpty && shots.every((s) => s.saved);
   @override
   DevicePosition? get position => location?.position;
 

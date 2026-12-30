@@ -47,7 +47,7 @@ Future<ContractorCaptureController> _media(WidgetTester tester) async {
 void main() {
   testWidgets('chỉ có ảnh, không còn mục Video', (tester) async {
     await _media(tester);
-    expect(find.text('Ảnh đã chụp · 1'), findsOneWidget);
+    expect(find.byTooltip('Bỏ ảnh 1'), findsOneWidget);
     expect(find.textContaining('Video'), findsNothing);
   });
 
