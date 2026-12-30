@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:buildmap/app/stable_status_bar.dart';
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_router.dart';
 import 'package:buildmap/core/device/push_tap.dart';
@@ -113,7 +114,9 @@ class _BuildMapAppState extends State<BuildMapApp> {
     themeMode: ThemeMode.light,
     // trình duyệt máy tính: app trong khung bề ngang điện thoại, không kéo giãn (PhoneFrame)
     builder: (context, child) => PhoneFrame(
-      child: AppNoticeHost(child: child ?? const SizedBox.shrink()),
+      child: StableStatusBar(
+        child: AppNoticeHost(child: child ?? const SizedBox.shrink()),
+      ),
     ),
     initialRoute: initialRoute,
     onGenerateInitialRoutes: (_) => buildInitialRoutes(widget.deps),
