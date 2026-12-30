@@ -1,5 +1,6 @@
 import 'package:buildmap/app/app_deps.dart';
 import 'package:buildmap/app/app_gate.dart';
+import 'package:buildmap/app/appraisal_capture.dart';
 import 'package:buildmap/features/appraisal/appraisal_detail_controller.dart';
 import 'package:buildmap/features/appraisal/appraisal_list_controller.dart';
 import 'package:buildmap/features/appraisal/appraisal_nearby_controller.dart';
@@ -25,6 +26,7 @@ Widget appraisalPage(AppDeps deps, List<String> parts) => switch (parts) {
     repository: deps.appraisal,
     tipsGood: deps.session.config?.tipsGood ?? const [],
     tipsCare: deps.session.config?.tipsCare ?? const [],
+    capture: (context, id) => openAppraisalCapture(deps, context, id),
   ),
   _ => AppGate(deps: deps),
 };

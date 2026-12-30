@@ -60,4 +60,23 @@ void main() {
     addTearDown(c.dispose);
     expect(c.checkPhotos, isFalse);
   });
+
+  test(
+    'chụp từ trang thẩm định công trình: tạo hồ sơ kèm mã công trình',
+    () async {
+      final repository = FakeDossierRepository();
+      final c = CaptureController(
+        repository: repository,
+        location: const FakeLocationService(),
+        maxPhotos: 3,
+        minPhotos: 1,
+        appraisedHouse: 7,
+      );
+      addTearDown(c.dispose);
+      await c.locate();
+      await pickCaptureShots(c, pick: (_) async => [_file(1)]);
+      expect(await c.upload(), isTrue);
+      expect(repository.appraisedHouses, [7]);
+    },
+  );
 }

@@ -7,7 +7,7 @@ import 'package:buildmap/features/appraisal/appraisal_detail_controller.dart';
 import 'package:buildmap/features/appraisal/appraisal_model.dart';
 import 'package:buildmap/features/appraisal/appraisal_repository.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_card.dart';
-import 'package:buildmap/features/appraisal/widgets/appraisal_photos.dart';
+import 'package:buildmap/features/appraisal/widgets/appraisal_photo_sections.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_score_table.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_tips.dart';
 import 'package:buildmap/features/appraisal/widgets/appraisal_voice_note.dart';
@@ -18,7 +18,6 @@ import 'package:buildmap/shared/ui/app_card.dart';
 import 'package:buildmap/shared/ui/app_dialog.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
 import 'package:buildmap/shared/ui/app_fields.dart';
-import 'package:buildmap/shared/ui/app_section.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +31,7 @@ class AppraisalPage extends StatefulWidget {
     this.recorder,
     this.tipsGood = const [],
     this.tipsCare = const [],
+    this.capture,
   });
 
   final AppraisalDetailController controller;
@@ -43,6 +43,9 @@ class AppraisalPage extends StatefulWidget {
 
   /// Bộ ghi âm cho ghi chú; mặc định dùng micro của máy.
   final VoiceRecorder? recorder;
+
+  /// Mở màn chụp ảnh thẩm định cho công trình [id], xong thì quay lại; null thì không có nút chụp.
+  final Future<void> Function(BuildContext context, int id)? capture;
 
   @override
   State<AppraisalPage> createState() => _AppraisalPageState();
@@ -100,6 +103,13 @@ class _AppraisalPageState extends State<AppraisalPage> {
     } else if (_controller.error.isNotEmpty) {
       showAppError(context, _controller.error);
     }
+  }
+
+  Future<void> _onCapture(Future<void> Function(BuildContext, int) go) async {
+    await go(context, _controller.id);
+    if (!mounted) return;
+    final problem = await _controller.reloadPhotos();
+    if (mounted && problem.isNotEmpty) showAppError(context, problem);
   }
 
   Future<void> _onLeave() async {
@@ -181,14 +191,15 @@ class _AppraisalPageState extends State<AppraisalPage> {
       children: [
         AppCard(child: AppraisalProjectInfo(project: detail.project)),
         const SizedBox(height: AppSpace.s6),
-        AppSectionHeader(
-          'Ảnh công trình',
-          trailing: '${detail.photos.length} ảnh',
-        ),
-        const SizedBox(height: AppSpace.s3),
-        AppraisalPhotoGrid(
-          photos: detail.photos,
+        AppraisalPhotoSections(
+          detail: detail,
           repository: widget.repository,
+          onCapture: switch (widget.capture) {
+            final capture? when !controller.saving => () => unawaited(
+              _onCapture(capture),
+            ),
+            _ => null,
+          },
         ),
         const SizedBox(height: AppSpace.s6),
         AppraisalScoreTable(

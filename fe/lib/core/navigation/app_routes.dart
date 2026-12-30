@@ -19,6 +19,7 @@ abstract final class AppRoutes {
   /// Thẩm định công trình: chỉ CTV được admin bật cờ thẩm định viên.
   static const String appraisals = '/appraisals';
   static String appraisal(int id) => '/appraisals/$id';
+  static String appraisalCapture(int id) => '/appraisals/$id/capture';
 
   /// Quét công trình quanh vị trí đang đứng của thẩm định viên.
   static const String appraisalsNearby = '/appraisals/nearby';

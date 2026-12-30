@@ -144,6 +144,9 @@ class FakeAppraisalRepository implements AppraisalRepository {
     });
   }
 
+  /// Ảnh thẩm định viên đã chụp tại công trình (`appraiser_photos`).
+  List<Map<String, Object?>> appraiserPhotos = [];
+
   @override
   Future<AppraisalProjectDetailModel> project(int id) async {
     _throwPending();
@@ -153,6 +156,7 @@ class FakeAppraisalRepository implements AppraisalRepository {
         {'id': 101, 'time': '2026-12-10 08:30', 'lat': 16.05, 'lng': 108.2},
         {'id': 102, 'time': '', 'lat': null, 'lng': null},
       ],
+      'appraiser_photos': appraiserPhotos,
     });
   }
 

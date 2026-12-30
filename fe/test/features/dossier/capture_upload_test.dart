@@ -33,6 +33,7 @@ class _Server extends FakeDossierRepository {
   Future<UploadResultModel> create(
     List<ShotModel> shots, {
     String requestId = '',
+    int? appraisedHouse,
   }) async {
     final result = _seen.add(requestId)
         ? _take(12, shots)
