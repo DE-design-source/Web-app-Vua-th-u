@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:buildmap/core/device/jpeg_codec.dart';
 import 'package:buildmap/core/theme/app_tokens.dart';
 import 'package:buildmap/core/utils/jpeg_encoder.dart';
 import 'package:buildmap/shared/ui/app_photo_brand_stamp.dart';
+import 'package:buildmap/shared/ui/app_photo_stamp_logos.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:buildmap/shared/ui/app_photo_brand_stamp.dart'
@@ -83,8 +84,8 @@ Future<Uint8List?> _stampOnce(
   );
   final photo = (await codec.getNextFrame()).image;
   final logo = brand == null
-      ? await _loadLogo()
-      : await _decodeLogo(brand.logo);
+      ? await AppStampLogos.vuaThau()
+      : await AppStampLogos.brand(brand.logo);
   final crop = appPhotoCropRect(
     photo.width.toDouble(),
     photo.height.toDouble(),
@@ -113,17 +114,13 @@ Future<Uint8List?> _stampOnce(
   }
   final stamped = await recorder.endRecording().toImage(outW, outH);
   photo.dispose();
-  logo?.dispose();
   try {
     final raw = await stamped.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (raw == null || isBrokenRgba(raw)) return null;
-    // máy thật: nén ở isolate riêng cho khung ngắm không khựng; web chạy ngay tại chỗ
-    return await compute(_jpeg, (
-      raw.buffer.asUint8List(raw.offsetInBytes, raw.lengthInBytes),
-      stamped.width,
-      stamped.height,
-      quality,
-    ));
+    final pixels = raw.buffer.asUint8List(raw.offsetInBytes, raw.lengthInBytes);
+    // Nén bằng máy (Android, iOS, canvas trình duyệt); không được thì nén bằng Dart ở isolate riêng.
+    return await platformJpeg(pixels, outW, outH, quality) ??
+        await compute(_jpeg, (pixels, outW, outH, quality));
   } finally {
     stamped.dispose();
   }
@@ -140,27 +137,6 @@ String newAppStampCode() {
     14,
     (_) => alphabet[random.nextInt(alphabet.length)],
   ).join();
-}
-
-Future<ui.Image?> _loadLogo() async {
-  try {
-    final bytes = await rootBundle.load('assets/images/logo_vuathau.png');
-    final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
-    return (await codec.getNextFrame()).image;
-  } on Exception {
-    return null;
-  }
-}
-
-/// Logo công ty hỏng hoặc không đọc được: in tên dạng chữ.
-Future<ui.Image?> _decodeLogo(Uint8List? bytes) async {
-  if (bytes == null || bytes.isEmpty) return null;
-  try {
-    final codec = await ui.instantiateImageCodec(bytes);
-    return (await codec.getNextFrame()).image;
-  } on Exception {
-    return null;
-  }
 }
 
 class _StampPainter {

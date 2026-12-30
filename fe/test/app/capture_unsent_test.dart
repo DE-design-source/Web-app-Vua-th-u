@@ -102,7 +102,7 @@ void main() {
     await deps.session.signIn('tok', '0900000001');
     await _frames(tester);
     expect(_page(tester).controller.shots, hasLength(2));
-    expect(_page(tester).controller.checkPhotos, isTrue);
+    expect(_page(tester).controller.checkPhotos, isFalse);
     expect(find.text('Khám phá'), findsNothing);
     expect(find.text('Hồ sơ'), findsOneWidget);
 

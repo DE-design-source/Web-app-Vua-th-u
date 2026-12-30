@@ -14,7 +14,7 @@ import 'package:buildmap/features/dossier/widgets/capture_sign_in_promo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Màn chụp của khách và CTV; đăng nhập hoặc hết phiên giữa chừng thì thanh tab,
-/// việc nhờ AI kiểm ảnh đổi theo phiên mới, ảnh đang giữ còn nguyên.
+/// nút chọn ảnh (thẩm định viên) đổi theo phiên mới, ảnh đang giữ còn nguyên.
 class CaptureRoute extends StatefulWidget {
   const CaptureRoute({
     super.key,
@@ -41,7 +41,6 @@ class _CaptureRouteState extends State<CaptureRoute> {
     maxPhotos: widget.config.maxPhotos,
     minPhotos: widget.config.minPhotos,
     dossierId: widget.dossierId,
-    checkPhotos: !_session.isGuest,
     pendingStore: widget.deps.pendingMedia,
   );
 
@@ -65,8 +64,7 @@ class _CaptureRouteState extends State<CaptureRoute> {
     super.dispose();
   }
 
-  void _onSession() =>
-      setState(() => _controller.checkPhotos = !_session.isGuest);
+  void _onSession() => setState(() {});
 
   Future<void> _onAccount(BuildContext context) async {
     final wasGuest = _session.isGuest;
@@ -114,6 +112,7 @@ class _CaptureRouteState extends State<CaptureRoute> {
             ? shellNavBar(_session.isGuest ? mainNavTabs : ctvNavTabs)
             : null,
         onAccount: _onAccount,
+        canPick: _session.me?.user.canAppraise ?? false,
         onQueued: _session.isGuest
             ? null
             : () => unawaited(widget.deps.outbox.send()),

@@ -46,6 +46,9 @@ mixin CaptureLocation on ChangeNotifier {
   bool _closed = false;
   Future<void>? _running;
 
+  /// Lần hỏi GPS của [locate] đang chạy (chưa gồm đổi ra địa chỉ).
+  Future<LocationResult>? _gps;
+
   /// Đã có GPS.
   bool get hasPosition => location?.position != null;
 
@@ -67,7 +70,7 @@ mixin CaptureLocation on ChangeNotifier {
   Future<void> _locate() async {
     locating = true;
     _notifyLocation();
-    final next = await locationService.current();
+    final next = await (_gps = locationService.current());
     if (_closed) return;
     locating = false;
     if (!_accept(next)) return _notifyLocation();
@@ -119,15 +122,25 @@ mixin CaptureLocation on ChangeNotifier {
     await locate();
   }
 
-  /// Gọi ngay trước khi chụp: vị trí đã cũ thì lấy lại, chờ tối đa [shootWait]
-  /// rồi dùng vị trí gần nhất; quá [fallbackAge] thì bỏ, không gắn vị trí nơi khác vào ảnh.
+  /// Gọi ngay trước khi chụp: vị trí đã cũ thì lấy lại, chờ tối đa [shootWait]; vẫn chỗ cũ (còn địa chỉ)
+  /// thì chỉ chờ GPS, không chờ đổi ra địa chỉ. Hết giờ thì dùng vị trí gần nhất;
+  /// quá [fallbackAge] thì bỏ, không gắn vị trí nơi khác vào ảnh.
   Future<void> ensureFresh() async {
     if (!hasPosition || !_stale) return;
     final missed = _missedAt;
     if (missed != null && now().difference(missed) < _waitAgain) {
       unawaited(locate());
     } else {
-      await locate().timeout(shootWait, onTimeout: () {});
+      final watch = Stopwatch()..start();
+      final running = locate();
+      await (_gps?.then((_) {}) ?? running).timeout(
+        shootWait,
+        onTimeout: () {},
+      );
+      final left = shootWait - watch.elapsed;
+      if (address.isEmpty && left > Duration.zero) {
+        await running.timeout(left, onTimeout: () {});
+      }
       _missedAt = _stale ? now() : null;
     }
     final at = _locatedAt;

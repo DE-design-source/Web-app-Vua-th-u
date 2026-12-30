@@ -22,6 +22,53 @@ import UIKit
         self?.voiceNote.handle(call, result: result)
       }
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "JpegEncoder") {
+      let channel = FlutterMethodChannel(
+        name: "vn.dezon.buildmap/jpeg", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler(JpegEncoder.handle)
+    }
+  }
+}
+
+/// Nén ảnh RGBA thành JPEG bằng bộ nén của máy, chạy ở luồng riêng.
+enum JpegEncoder {
+  private static let queue = DispatchQueue(label: "vn.dezon.buildmap.jpeg", qos: .userInitiated)
+
+  static func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "encode" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    guard let args = call.arguments as? [String: Any],
+      let rgba = (args["rgba"] as? FlutterStandardTypedData)?.data,
+      let width = args["width"] as? Int, let height = args["height"] as? Int,
+      width > 0, height > 0, rgba.count >= width * height * 4
+    else {
+      result(FlutterError(code: "bad_args", message: nil, details: nil))
+      return
+    }
+    let quality = CGFloat(args["quality"] as? Int ?? 85) / 100
+    queue.async {
+      let data = encode(rgba, width: width, height: height, quality: quality)
+      DispatchQueue.main.async {
+        if let data = data {
+          result(FlutterStandardTypedData(bytes: data))
+        } else {
+          result(FlutterError(code: "encode_failed", message: nil, details: nil))
+        }
+      }
+    }
+  }
+
+  private static func encode(_ rgba: Data, width: Int, height: Int, quality: CGFloat) -> Data? {
+    guard let provider = CGDataProvider(data: rgba as CFData),
+      let image = CGImage(
+        width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+        bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    else { return nil }
+    return UIImage(cgImage: image).jpegData(compressionQuality: quality)
   }
 }
 

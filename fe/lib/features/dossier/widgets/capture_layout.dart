@@ -18,6 +18,7 @@ class CaptureLayout extends StatelessWidget {
     required this.onClose,
     required this.onShoot,
     required this.onDone,
+    this.onPick,
     this.onAccount,
     this.grid = false,
     this.navBar,
@@ -32,6 +33,9 @@ class CaptureLayout extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onShoot;
   final VoidCallback onDone;
+
+  /// Nút chọn ảnh từ máy cạnh ảnh đã chụp; null thì ẩn.
+  final VoidCallback? onPick;
 
   /// Nút Tài khoản trên thanh trên; null thì ẩn.
   final VoidCallback? onAccount;
@@ -92,6 +96,7 @@ class CaptureLayout extends StatelessWidget {
                       camera: camera,
                       onShoot: onShoot,
                       onDone: onDone,
+                      onPick: onPick,
                       showShutter: navBar == null,
                     ),
                   ],

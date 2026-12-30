@@ -8,4 +8,5 @@ abstract final class AppCameraIcons {
   static const IconData flashAuto = Icons.flash_auto;
   static const IconData shutter = Icons.photo_camera_outlined;
   static const IconData gallery = Icons.image_outlined;
+  static const IconData pick = Icons.add_photo_alternate_outlined;
 }

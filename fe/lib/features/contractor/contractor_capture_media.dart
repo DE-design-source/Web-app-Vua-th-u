@@ -45,6 +45,13 @@ mixin NtCaptureMedia on ChangeNotifier {
     return '';
   }
 
+  /// Ảnh chọn từ máy (đã có trong thư viện nên đánh dấu đã lưu); bỏ phần vượt [maxPhotos].
+  void addPicked(List<NtShot> more) {
+    if (more.isEmpty) return;
+    shots = [...shots, ...more.take(maxPhotos - shots.length)];
+    notifyMedia();
+  }
+
   void removeAt(int index) {
     shots = [...shots]..removeAt(index);
     notifyMedia();

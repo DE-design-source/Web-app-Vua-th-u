@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:buildmap/features/dossier/capture_controller.dart';
 import 'package:buildmap/features/dossier/capture_options.dart';
+import 'package:buildmap/features/dossier/capture_pick.dart';
 import 'package:buildmap/features/dossier/photo_similarity.dart';
 import 'package:buildmap/core/device/capture_camera.dart';
 import 'package:buildmap/features/dossier/widgets/capture_layout.dart';
@@ -17,7 +18,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chụp ảnh công trình bằng máy ảnh trong app (không chọn ảnh có sẵn, 22/12/2026); trả về mã hồ sơ sau khi tải lên.
+/// Chụp ảnh công trình bằng máy ảnh trong app (CTV không chọn ảnh có sẵn, 22/12/2026); trả về mã hồ sơ sau khi tải lên.
 class CapturePage extends StatefulWidget {
   const CapturePage({
     super.key,
@@ -27,6 +28,7 @@ class CapturePage extends StatefulWidget {
     this.onAccount,
     this.navBar,
     this.onQueued,
+    this.canPick = false,
     this.isWeb = kIsWeb,
     this.listCameras = availableCameras,
   });
@@ -51,6 +53,9 @@ class CapturePage extends StatefulWidget {
 
   /// Có thì bấm Xong lúc mất mạng sẽ chuyển ảnh sang hàng chờ tự gửi, đóng màn, rồi gọi hàm này.
   final VoidCallback? onQueued;
+
+  /// Thẩm định viên: có nút chọn ảnh từ máy.
+  final bool canPick;
 
   @override
   State<CapturePage> createState() => _CapturePageState();
@@ -230,6 +235,9 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
           grid: widget.options?.grid ?? false,
           onShoot: () => unawaited(_onShoot()),
           onDone: () => unawaited(_onDone()),
+          onPick: widget.canPick
+              ? () => unawaited(pickCaptureShots(controller).then(_showError))
+              : null,
         ),
       );
     },
