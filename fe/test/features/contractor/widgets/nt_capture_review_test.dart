@@ -51,7 +51,6 @@ Future<void> _pump(
         controller: c,
         note: note,
         noteAnchor: anchor,
-        onPick: () {},
         onBack: () {},
         onUpload: () {},
         onSkip: () {},
@@ -79,7 +78,7 @@ void main() {
     expect(find.textContaining('về máy'), findsNothing);
   });
 
-  testWidgets('dự án đã chọn: hiện địa chỉ, tên dự án và nút Đổi', (
+  testWidgets('dự án đã nhận: hiện địa chỉ, tên dự án, không có nút Đổi', (
     tester,
   ) async {
     final c = await _controller()
@@ -87,7 +86,7 @@ void main() {
     await _pump(tester, c);
     expect(find.text('12 Lê Lợi, Phường Hải Châu, Đà Nẵng'), findsOneWidget);
     expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
-    expect(find.text('Đổi'), findsOneWidget);
+    expect(find.text('Đổi'), findsNothing);
   });
 
   testWidgets('chia sẻ được thì có nút Chia sẻ, mở bảng với đủ ảnh', (

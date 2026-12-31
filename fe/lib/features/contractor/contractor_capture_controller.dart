@@ -10,6 +10,7 @@ import 'package:buildmap/core/storage/pending_media_store.dart';
 import 'package:buildmap/features/contractor/contractor_capture_media.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
 import 'package:buildmap/features/contractor/contractor_capture_pending.dart';
+import 'package:buildmap/features/contractor/contractor_capture_project.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_gallery_backup.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
@@ -18,9 +19,9 @@ import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/shared/ui/app_photo_stamp.dart';
 import 'package:flutter/foundation.dart';
 
-/// Chụp nhật ký thi công: in thương hiệu nhà thầu lên ảnh, chọn dự án, tải ảnh lên.
+/// Chụp nhật ký thi công: in thương hiệu nhà thầu lên ảnh, tự nhận dự án theo chỗ chụp, tải ảnh lên.
 class ContractorCaptureController extends ChangeNotifier
-    with CaptureLocation, NtCaptureMedia, NtCapturePending {
+    with CaptureLocation, NtCaptureMedia, NtCapturePending, NtCaptureProject {
   ContractorCaptureController({
     required this._repository,
     required this._location,
@@ -54,7 +55,7 @@ class ContractorCaptureController extends ChangeNotifier
   Timer? _brandTimer;
   bool _disposed = false;
 
-  /// Dự án của nhật ký; null khi chưa chọn (chụp trước, chọn dự án sau).
+  /// Dự án của nhật ký; null khi chưa nhận (chụp trước, tự nhận theo chỗ chụp sau).
   NtProject? project;
   String brand = '';
   Uint8List? logo;
@@ -69,16 +70,17 @@ class ContractorCaptureController extends ChangeNotifier
 
   bool uploading = false;
 
-  /// Đang tải danh sách dự án để chọn (mạng chậm): nút Tải lên quay, không bấm chồng.
-  bool loadingProjects = false;
-
   String error = '';
 
   /// "Lưu ảnh vào máy" lỗi (lúc chụp hoặc lúc tải lên thử lại); không chặn việc tải lên.
   String saveError = '';
 
+  @override
+  ContractorRepository get projectRepository => _repository;
+
   int? get projectId => project?.id ?? _projectId;
   bool get hasSite => projectId == null && site != null;
+  @override
   bool get needsProject => projectId == null && site == null;
   String get targetName => project?.name ?? (hasSite ? site?.name ?? '' : '');
 
@@ -144,21 +146,7 @@ class ContractorCaptureController extends ChangeNotifier
 
   Future<void> openSettings() => _location.openSettings();
 
-  /// Dự án để chọn cho nhật ký; lỗi thì báo ở [error], trả về null.
-  Future<List<NtProject>?> loadProjects() async {
-    loadingProjects = true;
-    _notify();
-    try {
-      return await _repository.projects();
-    } on ApiException catch (e) {
-      error = e.message;
-      return null;
-    } finally {
-      loadingProjects = false;
-      _notify();
-    }
-  }
-
+  @override
   void selectProject(NtProject value) {
     project = value;
     _projectId = value.id;
@@ -174,9 +162,12 @@ class ContractorCaptureController extends ChangeNotifier
   Future<NtUploadResult?> upload(String text) async {
     if (uploading) return null;
     saveError = '';
+    error = '';
+    if (hasMedia) await matchProject();
+    if (needsProject && !newProject && error.isNotEmpty) return null;
     error = ntUploadProblem(
       hasMedia: hasMedia,
-      hasTarget: projectId != null || hasSite,
+      hasTarget: projectId != null || hasSite || newProject,
     );
     if (error.isNotEmpty) {
       _notify();
@@ -187,7 +178,7 @@ class ContractorCaptureController extends ChangeNotifier
     saveError = await saveShots();
     try {
       final result = await _repository.addLog(
-        projectId ?? await _claimSite(),
+        projectId ?? (hasSite ? await _claimSite() : await createProjectHere()),
         note: ntComposeNote(categories, text),
         meta: meta,
         files: [
@@ -227,6 +218,9 @@ class ContractorCaptureController extends ChangeNotifier
 
   @override
   void notifyMedia() => _notify();
+
+  @override
+  void notifyProject() => _notify();
 
   @override
   bool get closed => _disposed;

@@ -115,7 +115,7 @@ void main() {
     expect(pushed, ['${AppRoutes.registerRole} 0912345678']);
   });
 
-  testWidgets('số của nhà thầu: tự vào bằng Nhà thầu, không hỏi vai trò', (
+  testWidgets('số của nhà thầu ở ô Cộng tác viên: báo nhầm ô, không tự vào', (
     tester,
   ) async {
     final repo = FakeAuthRepository(
@@ -129,9 +129,9 @@ void main() {
     );
     final pushed = await _open(tester, repo);
     await _submit(tester, '0900000001');
-    expect(repo.calls, ['phone 0900000001 ctv', 'phone 0900000001 nhathau']);
+    expect(repo.calls, ['phone 0900000001 ctv']);
     expect(pushed, isEmpty);
-    expect(find.textContaining('là tài khoản Nhà thầu'), findsNothing);
+    expect(find.textContaining('là tài khoản Nhà thầu'), findsWidgets);
   });
 
   testWidgets('nhà thầu đang chờ xác minh: báo chờ, không sang đăng ký', (

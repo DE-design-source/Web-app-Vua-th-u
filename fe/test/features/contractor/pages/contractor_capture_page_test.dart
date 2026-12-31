@@ -193,27 +193,30 @@ void main() {
     expect(location.calls, 1);
   });
 
-  testWidgets('chụp xong chọn dự án rồi tải lên, đóng màn chụp, trả true', (
+  testWidgets('chụp xong tự nhận dự án theo chỗ chụp rồi tải lên, trả true', (
     tester,
   ) async {
-    final repo = FakeContractorRepository();
+    final repo = FakeContractorRepository()
+      ..projectsData = [
+        NtProject.fromJson({...ntProjectJson(), 'lat': 16.0505, 'lng': 108.2}),
+      ];
     final results = <Object?>[];
     final c = await _open(tester, repo: repo, results: results);
     _shoot(c, 2);
     await tester.pump();
     await _review(tester);
     expect(find.text('Tải ảnh lên hồ sơ năng lực?'), findsOneWidget);
-    expect(find.text('Chọn dự án cho nhật ký'), findsOneWidget);
+    expect(find.text('Chọn dự án cho nhật ký'), findsNothing);
+    expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
+    expect(find.textContaining('Khớp vị trí GPS'), findsOneWidget);
     expect(find.text('Chọn hạng mục hôm nay'), findsOneWidget);
     await tester.tap(find.text('Cốt thép'));
     await tester.enterText(find.byType(EditableText), 'Buộc thép sàn');
     await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
-    expect(find.text('Nhật ký này của dự án nào?'), findsOneWidget);
-    expect(find.text('Tạo dự án mới'), findsOneWidget);
-    await tester.tap(find.text('Nhà phố Hải Châu'));
-    await tester.pumpAndSettle();
+    expect(find.text('Nhật ký này của dự án nào?'), findsNothing);
     expect(repo.calls, containsAllInOrder(['projects', 'addLog 5 2']));
+    expect(repo.calls.where((x) => x.startsWith('createProject')), isEmpty);
     expect(repo.logNotes.single, 'Cốt thép. Buộc thép sàn');
     expect(find.textContaining('Trang /nt/projects'), findsNothing);
     expect(results, [true]);
@@ -236,48 +239,28 @@ void main() {
     expect(repo.calls, contains('addLog 5 1'));
   });
 
-  testWidgets('Tạo dự án mới từ bảng chọn rồi tải lên dự án đó', (
-    tester,
-  ) async {
-    final repo = FakeContractorRepository()
-      ..uploadData = NtUploadResult.fromJson(ntUploadJson(logId: null));
-    final results = <Object?>[];
-    final c = await _open(tester, repo: repo, results: results);
-    _shoot(c);
-    await tester.pump();
-    await _review(tester);
-    await tester.tap(find.text('Chọn dự án cho nhật ký'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tạo dự án mới'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Form dự án'));
-    await tester.pumpAndSettle();
-    expect(find.text('Biệt thự Sơn Trà'), findsOneWidget);
-    expect(find.text('Đổi'), findsOneWidget);
-    await tester.tap(find.text('Tải lên ngay'));
-    await tester.pumpAndSettle();
-    expect(repo.calls, contains('addLog 12 1'));
-    expect(results, [true]);
-  });
-
-  testWidgets('dự án đã hoàn thành nằm dưới mục Đã hoàn thành', (tester) async {
-    final repo = FakeContractorRepository()
-      ..projectsData = [
-        NtProject.fromJson(ntProjectJson()),
-        NtProject.fromJson(
-          ntProjectJson(id: 6, name: 'Căn hộ Mỹ Khê', status: 'hoan_thanh'),
-        ),
-      ];
-    final c = await _open(tester, repo: repo);
-    _shoot(c);
-    await tester.pump();
-    await _review(tester);
-    await tester.tap(find.text('Chọn'));
-    await tester.pumpAndSettle();
-    expect(find.text('Đã hoàn thành'), findsOneWidget);
-    expect(find.text('Căn hộ Mỹ Khê'), findsOneWidget);
-    expect(find.textContaining('Hoàn thành · Ngày'), findsOneWidget);
-  });
+  testWidgets(
+    'không khớp dự án nào trong 200 m: tự tạo dự án mới rồi tải lên',
+    (tester) async {
+      final repo = FakeContractorRepository()
+        ..uploadData = NtUploadResult.fromJson(ntUploadJson(logId: null));
+      final results = <Object?>[];
+      final c = await _open(tester, repo: repo, results: results);
+      _shoot(c);
+      await tester.pump();
+      await _review(tester);
+      expect(find.text('Chọn dự án cho nhật ký'), findsNothing);
+      expect(find.text('Nhật ký này của dự án nào?'), findsNothing);
+      await tester.tap(find.text('Tải lên ngay'));
+      await tester.pumpAndSettle();
+      final created = repo.calls.indexWhere(
+        (x) => x.startsWith('createProject'),
+      );
+      expect(created, isNonNegative);
+      expect(repo.calls.indexOf('addLog 5 1'), greaterThan(created));
+      expect(results, [true]);
+    },
+  );
 
   testWidgets('chạm "+ Khác" thì con trỏ vào ô ghi chú', (tester) async {
     final c = await _open(tester, repo: FakeContractorRepository());
@@ -306,24 +289,27 @@ void main() {
     expect(find.text('Tải lên ngay'), findsOneWidget);
   });
 
-  testWidgets('mất mạng khi tải danh sách dự án: giữ đúng câu lỗi mạng', (
-    tester,
-  ) async {
-    final repo = FakeContractorRepository();
-    final c = await _open(tester, repo: repo);
-    _shoot(c);
-    await tester.pump();
-    await _review(tester);
-    repo.nextError = const ApiException('Mất mạng.');
-    await tester.tap(find.text('Tải lên ngay'));
-    await tester.pumpAndSettle();
-    expect(find.text('Mất mạng.'), findsOneWidget);
-    expect(
-      find.text('Chọn dự án cho nhật ký này rồi bấm Tải lên.'),
-      findsNothing,
-    );
-    expect(repo.calls.where((x) => x.startsWith('addLog')), isEmpty);
-  });
+  testWidgets(
+    'mất mạng khi so dự án: báo lỗi mạng, chưa tạo dự án; bấm Tải lên thử lại',
+    (tester) async {
+      final repo = FakeContractorRepository();
+      final c = await _open(tester, repo: repo);
+      _shoot(c);
+      await tester.pump();
+      repo.nextError = const ApiException('Mất mạng.');
+      await _review(tester);
+      expect(find.text('Mất mạng.'), findsOneWidget);
+      expect(repo.calls.where((x) => x.startsWith('createProject')), isEmpty);
+      expect(repo.calls.where((x) => x.startsWith('addLog')), isEmpty);
+      await tester.tap(find.text('Tải lên ngay'));
+      await tester.pumpAndSettle();
+      expect(
+        repo.calls.where((x) => x.startsWith('createProject')),
+        hasLength(1),
+      );
+      expect(repo.calls, contains('addLog 5 1'));
+    },
+  );
 
   testWidgets('màn xác nhận ghi giờ chụp ảnh đầu tiên, không phải giờ mở', (
     tester,

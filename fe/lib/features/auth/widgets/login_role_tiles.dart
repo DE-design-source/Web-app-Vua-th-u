@@ -6,7 +6,7 @@ import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Màn đăng nhập: chọn Cộng tác viên, Nhà thầu hay Thẩm định viên (như các ô trên web).
-/// Chưa chọn thì coi như Cộng tác viên; máy chủ báo nhầm vai trò thì app tự thử lại vai trò đúng.
+/// Chưa chọn thì coi như Cộng tác viên; đăng nhập ô nào vào đúng vai trò ô đó, nhầm ô thì chỉ báo.
 class LoginRoleTiles extends StatelessWidget {
   const LoginRoleTiles({super.key, required this.selected, this.onPick});
 

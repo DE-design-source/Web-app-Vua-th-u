@@ -138,39 +138,37 @@ void main() {
     expect(s.auth.contractorNote, isNull);
   });
 
+  test('ô Cộng tác viên, số của nhà thầu (409): chỉ báo nhầm ô, không tự vào Nhà thầu', () async {
+    final s = _setup(
+      FakeAuthRepository(
+        errors: {UserRole.ctv: wrongRole('Nhà thầu')},
+        replies: {UserRole.nhathau: signedInReply},
+      ),
+      me: contractorMeJson,
+    );
+    final outcome = await s.auth.submitPhone('0900000001');
+    expect(outcome, isA<PhoneWrongRole>());
+    expect(s.repo.calls, ['phone 0900000001 ctv']);
+    expect(s.store.role, isNot('nhathau'));
+    expect(s.auth.error, contains('là tài khoản Nhà thầu'));
+  });
+
   test(
-    'chỉ nhập SĐT: số của nhà thầu (409) thì tự vào bằng Nhà thầu',
+    'ô Nhà thầu, số này của CTV: chỉ báo nhầm ô, không tự vào CTV',
     () async {
       final s = _setup(
         FakeAuthRepository(
-          errors: {UserRole.ctv: wrongRole('Nhà thầu')},
-          replies: {UserRole.nhathau: signedInReply},
+          errors: {UserRole.nhathau: wrongRole('Cộng tác viên')},
+          replies: {UserRole.ctv: signedInReply},
         ),
-        me: contractorMeJson,
+        role: UserRole.nhathau,
       );
       final outcome = await s.auth.submitPhone('0900000001');
-      expect(outcome, isA<PhoneSignedIn>());
-      expect(s.repo.calls, [
-        'phone 0900000001 ctv',
-        'phone 0900000001 nhathau',
-      ]);
-      expect(s.store.role, 'nhathau');
-      expect(s.auth.error, isEmpty);
+      expect(outcome, isA<PhoneWrongRole>());
+      expect(s.repo.calls, ['phone 0900000001 nhathau']);
+      expect(s.auth.error, contains('là tài khoản Cộng tác viên'));
     },
   );
-
-  test('lần trước là nhà thầu, số này của CTV: tự vào bằng CTV', () async {
-    final s = _setup(
-      FakeAuthRepository(
-        errors: {UserRole.nhathau: wrongRole('Cộng tác viên')},
-        replies: {UserRole.ctv: signedInReply},
-      ),
-      role: UserRole.nhathau,
-    );
-    final outcome = await s.auth.submitPhone('0900000001');
-    expect(outcome, isA<PhoneSignedIn>());
-    expect(s.repo.calls.last, 'phone 0900000001 ctv');
-  });
 
   test('SĐT sai: báo dưới ô, không gọi máy chủ', () async {
     final s = _setup(FakeAuthRepository());

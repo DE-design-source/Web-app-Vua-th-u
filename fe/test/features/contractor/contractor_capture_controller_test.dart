@@ -7,6 +7,7 @@ import 'package:buildmap/core/storage/gallery_saver.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:buildmap/features/contractor/contractor_extra_model.dart';
 import 'package:buildmap/features/contractor/contractor_home_model.dart';
+import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fakes.dart';
@@ -132,14 +133,11 @@ void main() {
     expect(c.mediaLabel, '30 ảnh');
   });
 
-  test('chưa chụp thì không tải; chưa chọn dự án thì nhắc chọn', () async {
+  test('chưa chụp thì không tải, không gọi máy chủ', () async {
     final repo = FakeContractorRepository();
     final c = _controller(repo);
     expect(await c.upload(''), isNull);
     expect(c.error, startsWith('Chụp ít nhất 1 ảnh'));
-    c.addShot('a.png', _bytes, _at);
-    expect(await c.upload(''), isNull);
-    expect(c.error, 'Chọn dự án cho nhật ký này rồi bấm Tải lên.');
     expect(repo.calls, isEmpty);
   });
 
@@ -361,24 +359,72 @@ void main() {
     });
   });
 
-  test('chọn dự án: khoảng cách từ chỗ chụp tới công trình', () async {
-    final repo = FakeContractorRepository();
+  NtProject at(int id, double lat, double lng) =>
+      NtProject.fromJson({...ntProjectJson(id: id), 'lat': lat, 'lng': lng});
+
+  test('tự nhận dự án gần chỗ chụp nhất trong 200 m, không hỏi', () async {
+    final repo = FakeContractorRepository()
+      ..projectsData = [
+        NtProject.fromJson(ntProjectJson()),
+        at(9, 16.0515, 108.2),
+        at(8, 16.0505, 108.2005),
+      ];
     final c = _controller(repo);
     await c.locate();
+    c.addShot('a.png', _bytes, _at);
     expect(c.distance, isNull);
-    final projects = await c.loadProjects();
-    c.selectProject(projects!.single);
-    expect(c.projectId, 5);
-    expect(c.distance, closeTo(2410, 60));
+    await c.matchProject();
+    expect(c.projectId, 8);
+    expect(c.newProject, isFalse);
+    expect(c.distance, lessThan(200));
   });
 
-  test('lỗi tải danh sách dự án thì báo lỗi, trả về null', () async {
+  test(
+    'không dự án nào trong 200 m: tải lên tạo dự án mới ở chỗ chụp',
+    () async {
+      final repo = FakeContractorRepository();
+      final c = _controller(repo);
+      await c.locate();
+      c.addShot('a.png', _bytes, _at);
+      await c.matchProject();
+      expect(c.projectId, isNull);
+      expect(c.newProject, isTrue);
+      expect(await c.upload(''), isNotNull);
+      expect(
+        repo.calls,
+        containsAllInOrder(['createProject 12 Lê Lợi', 'addLog 5 1']),
+      );
+      final input = repo.projectInputs.single;
+      expect(input.address, '12 Lê Lợi, Hải Châu, Đà Nẵng');
+      expect((input.lat, input.lng), (16.05, 108.2));
+      expect(c.newProject, isFalse);
+    },
+  );
+
+  test('tải lên khi chưa so xong vị trí: tự so rồi mới gửi', () async {
     final repo = FakeContractorRepository()
-      ..nextError = const ApiException('Mất mạng');
+      ..projectsData = [at(8, 16.0501, 108.2)];
     final c = _controller(repo);
-    expect(await c.loadProjects(), isNull);
-    expect(c.error, 'Mất mạng');
+    await c.locate();
+    c.addShot('a.png', _bytes, _at);
+    expect(await c.upload(''), isNotNull);
+    expect(repo.calls, containsAllInOrder(['projects', 'addLog 8 1']));
+    expect(repo.calls.where((x) => x.startsWith('createProject')), isEmpty);
   });
+
+  test(
+    'lỗi tải danh sách dự án: báo lỗi, chưa tạo dự án, lần sau thử lại',
+    () async {
+      final repo = FakeContractorRepository()
+        ..nextError = const ApiException('Mất mạng');
+      final c = _controller(repo);
+      c.addShot('a.png', _bytes, _at);
+      await c.matchProject();
+      expect(c.error, 'Mất mạng');
+      expect(c.newProject, isFalse);
+      expect(c.needsProject, isTrue);
+    },
+  );
 
   test('chưa có ảnh thì giờ là lúc tải, vị trí hiện tại', () async {
     final c = _controller(FakeContractorRepository());

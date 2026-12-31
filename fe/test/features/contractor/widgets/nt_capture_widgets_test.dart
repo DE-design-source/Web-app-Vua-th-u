@@ -88,12 +88,7 @@ void main() {
     addTearDown(anchor.dispose);
     await _pump(
       tester,
-      NtCaptureConfirm(
-        controller: c,
-        note: note,
-        noteAnchor: anchor,
-        onPick: null,
-      ),
+      NtCaptureConfirm(controller: c, note: note, noteAnchor: anchor),
     );
     expect(find.text('Khớp vị trí GPS · cách 30 m'), findsOneWidget);
   });

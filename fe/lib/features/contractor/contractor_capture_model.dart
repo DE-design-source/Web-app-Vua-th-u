@@ -112,17 +112,55 @@ double ntBrandScale(int logoSize) => switch (logoSize) {
   _ => 1.0,
 };
 
+/// Chỗ chụp: toạ độ ảnh đầu tiên, chưa có thì vị trí hiện tại.
+({double? lat, double? lng}) ntShotPlace(
+  List<NtShot> shots,
+  DevicePosition? position,
+) {
+  final first = shots.isEmpty ? null : shots.first;
+  return (lat: first?.lat ?? position?.lat, lng: first?.lng ?? position?.lng);
+}
+
 /// Khoảng cách (m) từ chỗ chụp ảnh đầu tiên (hoặc vị trí hiện tại) tới dự án; null khi thiếu toạ độ.
 double? ntDistance(
   NtProject? project,
   List<NtShot> shots,
   DevicePosition? position,
 ) {
+  final (:lat, :lng) = ntShotPlace(shots, position);
+  return _metersTo(project, lat, lng);
+}
+
+double? _metersTo(NtProject? project, double? lat, double? lng) {
   final la = project?.lat;
   final ln = project?.lng;
-  final first = shots.isEmpty ? null : shots.first;
-  final lat = first?.lat ?? position?.lat;
-  final lng = first?.lng ?? position?.lng;
   if (la == null || ln == null || lat == null || lng == null) return null;
   return distanceMeters(lat, lng, la, ln);
+}
+
+/// Chụp cách dự án trong chừng này mét thì tính là trùng địa điểm (góp ý 31/12/2026).
+const double ntMatchMeters = 200;
+
+/// Dự án gần chỗ chụp nhất trong [ntMatchMeters]; null khi không có hoặc thiếu toạ độ.
+NtProject? ntNearestProject(
+  List<NtProject> projects,
+  double? lat,
+  double? lng,
+) {
+  NtProject? best;
+  var bestMeters = ntMatchMeters;
+  for (final p in projects) {
+    final d = _metersTo(p, lat, lng);
+    if (d != null && d <= bestMeters) {
+      best = p;
+      bestMeters = d;
+    }
+  }
+  return best;
+}
+
+/// Tên dự án tạo tự động: đoạn đầu của địa chỉ chỗ chụp (số nhà, đường); không có địa chỉ thì theo ngày chụp.
+String ntNewProjectName(String address, DateTime takenAt) {
+  final head = address.split(',').first.trim();
+  return head.isNotEmpty ? head : 'Dự án ${formatDate(takenAt)}';
 }

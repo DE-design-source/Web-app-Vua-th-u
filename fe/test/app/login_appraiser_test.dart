@@ -125,7 +125,7 @@ void main() {
   });
 
   testWidgets(
-    'tài khoản thẩm định viên đăng nhập SĐT thường: vào thẳng mục Thẩm định',
+    'thẩm định viên đăng nhập ở ô Cộng tác viên: vào như CTV, không mở mục Thẩm định',
     (tester) async {
       final sent = <Object?>[];
       await _open(tester, _server(sent), role: UserRole.ctv);
@@ -133,7 +133,7 @@ void main() {
 
       await _continue(tester);
       expect(sent, ['ctv']);
-      expect(find.byType(AppraisalListPage), findsOneWidget);
+      expect(find.byType(AppraisalListPage), findsNothing);
     },
   );
 

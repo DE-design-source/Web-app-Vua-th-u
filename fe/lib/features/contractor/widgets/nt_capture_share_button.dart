@@ -46,6 +46,7 @@ class NtCaptureShareButton extends StatelessWidget {
       label: 'Chia sẻ',
       icon: ProjectIcons.share,
       variant: AppButtonVariant.secondary,
+      expand: false,
       onPressed: enabled && photos.isNotEmpty ? () => _onShare(context) : null,
     );
   }

@@ -41,7 +41,6 @@ class NtCaptureReview extends StatelessWidget {
     required this.controller,
     required this.note,
     required this.noteAnchor,
-    required this.onPick,
     required this.onBack,
     required this.onUpload,
     required this.onSkip,
@@ -51,7 +50,6 @@ class NtCaptureReview extends StatelessWidget {
   final ContractorCaptureController controller;
   final TextEditingController note;
   final FocusNode noteAnchor;
-  final VoidCallback? onPick;
   final VoidCallback onBack;
   final VoidCallback onUpload;
 
@@ -93,7 +91,6 @@ class NtCaptureReview extends StatelessWidget {
             controller: controller,
             note: note,
             noteAnchor: noteAnchor,
-            onPick: onPick,
           ),
         ],
       ),
@@ -104,15 +101,15 @@ class NtCaptureReview extends StatelessWidget {
         children: [
           if (controller.uploading)
             const AppText('Đang tải nhật ký…', tone: AppTone.muted),
-          if (controller.loadingProjects)
-            const AppText('Đang tải danh sách dự án…', tone: AppTone.muted),
           if (controller.error.isNotEmpty)
             AppAlert(controller.error, tone: AppStatusTone.bad),
           Row(
             spacing: AppSpace.s2,
             children: [
+              // "Chia sẻ", "Bỏ qua" rộng vừa chữ (không xuống dòng ở bề rộng thường), chỉ co lại khi màn quá hẹp.
               if (share.isSupported)
-                Expanded(
+                Flexible(
+                  flex: 4,
                   child: NtCaptureShareButton(
                     photos: [
                       for (final s in shots) (name: s.name, bytes: s.bytes),
@@ -122,7 +119,7 @@ class NtCaptureReview extends StatelessWidget {
                   ),
                 ),
               Expanded(
-                flex: 2,
+                flex: 4,
                 child: AppButton(
                   label: 'Tải lên ngay',
                   variant: AppButtonVariant.brand,
@@ -130,10 +127,12 @@ class NtCaptureReview extends StatelessWidget {
                   onPressed: controller.hasMedia ? onUpload : null,
                 ),
               ),
-              Expanded(
+              Flexible(
+                flex: 3,
                 child: AppButton(
                   label: 'Bỏ qua',
                   variant: AppButtonVariant.secondary,
+                  expand: false,
                   onPressed: busy ? null : onSkip,
                 ),
               ),

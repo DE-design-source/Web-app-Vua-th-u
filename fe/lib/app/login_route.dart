@@ -62,10 +62,9 @@ class _LoginRouteState extends State<LoginRoute> {
     _closed = true;
     showAppSuccess(context, 'Đăng nhập thành công.');
     final navigator = Navigator.of(context);
-    // Tài khoản thẩm định viên (admin tạo bằng SĐT): mở thẳng mục Thẩm định, trừ khi người dùng bấm
-    // "Chọn Cộng tác viên" (phần CTV vẫn dùng như thường).
+    // Chỉ ô Thẩm định viên mới mở thẳng mục Thẩm định; ô Cộng tác viên vào như CTV (góp ý 31/12/2026).
     final appraise =
-        (_auth.role == UserRole.appraiser || !_auth.pickedCtv) &&
+        _auth.role == UserRole.appraiser &&
         (widget.deps.session.me?.user.canAppraise ?? false);
     if (widget.link != null) {
       navigator.popUntil((r) => r.isFirst);

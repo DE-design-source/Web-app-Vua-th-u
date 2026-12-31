@@ -9,14 +9,13 @@ import 'package:buildmap/shared/ui/app_list.dart';
 import 'package:buildmap/shared/ui/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Phần xác nhận nhật ký: địa chỉ công trình (khớp GPS), hạng mục hôm nay, ghi chú.
+/// Phần xác nhận nhật ký: địa chỉ công trình (tự nhận theo chỗ chụp), hạng mục hôm nay, ghi chú.
 class NtCaptureConfirm extends StatelessWidget {
   const NtCaptureConfirm({
     super.key,
     required this.controller,
     required this.note,
     required this.noteAnchor,
-    required this.onPick,
   });
 
   final ContractorCaptureController controller;
@@ -24,9 +23,6 @@ class NtCaptureConfirm extends StatelessWidget {
 
   /// Đặt ngay trước ô ghi chú; "Khác" chuyển tiêu điểm từ đây vào ô.
   final FocusNode noteAnchor;
-
-  /// null: dự án đã chọn sẵn, không đổi được.
-  final VoidCallback? onPick;
 
   void _onOther() {
     noteAnchor.requestFocus();
@@ -39,7 +35,7 @@ class NtCaptureConfirm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ProjectCard(controller: controller, onPick: idle ? onPick : null),
+        _ProjectCard(controller: controller),
         const NtCaption('Chọn hạng mục hôm nay'),
         Wrap(
           spacing: AppSpace.s2,
@@ -99,38 +95,29 @@ class NtCaption extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.controller, required this.onPick});
+  const _ProjectCard({required this.controller});
 
   final ContractorCaptureController controller;
-  final VoidCallback? onPick;
 
   @override
   Widget build(BuildContext context) {
-    final missing = controller.projectId == null && !controller.hasSite;
     final name = controller.targetName;
     final address = controller.targetAddress;
     final d = controller.distance;
-    final near = d != null && d <= 200;
-    final title = missing
-        ? 'Chọn dự án cho nhật ký'
-        : address.isNotEmpty
+    final near = d != null && d <= ntMatchMeters;
+    final title = address.isNotEmpty
         ? address
         : name.isNotEmpty
         ? name
         : 'Dự án';
     return AppCard(
-      selected: missing,
-      onTap: onPick,
       child: Row(
         spacing: AppSpace.s3,
         children: [
           Icon(
             AppIcons.location,
             size: AppSize.icon,
-            color: toneColor(
-              context,
-              missing ? AppTone.danger : AppTone.normal,
-            ),
+            color: toneColor(context, AppTone.normal),
           ),
           Expanded(
             child: Column(
@@ -138,7 +125,7 @@ class _ProjectCard extends StatelessWidget {
               spacing: AppSpace.s1,
               children: [
                 AppText(title, bold: true),
-                if (!missing && address.isNotEmpty && name.isNotEmpty)
+                if (address.isNotEmpty && name.isNotEmpty)
                   AppText(name, size: AppTextSize.small, tone: AppTone.muted),
                 if (d != null)
                   AppText(
@@ -153,8 +140,6 @@ class _ProjectCard extends StatelessWidget {
               ],
             ),
           ),
-          if (onPick != null)
-            AppText(missing ? 'Chọn' : 'Đổi', tone: AppTone.link, strong: true),
         ],
       ),
     );

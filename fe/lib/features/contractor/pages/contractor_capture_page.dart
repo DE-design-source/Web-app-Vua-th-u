@@ -11,7 +11,6 @@ import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_camera_host.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_camera_view.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_pending_notices.dart';
-import 'package:buildmap/features/contractor/widgets/nt_capture_project_sheet.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_review.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -88,7 +87,6 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   final FocusNode _noteAnchor = FocusNode(skipTraversal: true);
   bool _reviewing = false;
   bool _sending = false;
-  bool _picking = false;
 
   @override
   ContractorCaptureController get capture => _controller;
@@ -118,30 +116,10 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   }
 
   void _onDone() {
-    if (_controller.hasMedia) setState(() => _reviewing = true);
-  }
-
-  /// false khi không tải được danh sách dự án (lỗi đã nằm ở controller.error).
-  Future<bool> _onPick() async {
-    if (_picking) return false;
-    _picking = true;
-    try {
-      return await _pickProject();
-    } finally {
-      _picking = false;
-    }
-  }
-
-  Future<bool> _pickProject() async {
-    final projects = await _controller.loadProjects();
-    if (projects == null || !mounted) return false;
-    final picked = await pickNtCaptureProject(
-      context,
-      repository: widget.repo,
-      projects: projects,
-    );
-    if (picked != null && mounted) _controller.selectProject(picked);
-    return mounted;
+    if (!_controller.hasMedia) return;
+    setState(() => _reviewing = true);
+    // Tự nhận dự án theo chỗ chụp, không hỏi nhà thầu (góp ý 31/12/2026).
+    unawaited(_controller.matchProject());
   }
 
   Future<void> _onAccount() async {
@@ -150,7 +128,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   }
 
   Future<void> _onUpload() async {
-    if (_sending || _picking) return;
+    if (_sending) return;
     _sending = true;
     try {
       final signIn = widget.ensureSignedIn;
@@ -162,7 +140,6 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   }
 
   Future<void> _send() async {
-    if (_controller.needsProject && !await _onPick()) return;
     final result = await _controller.upload(_note.text);
     if (!mounted) return;
     final (:text, :failed) = ntUploadNotice(_controller.saveError, result);
@@ -202,9 +179,6 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
                 controller: _controller,
                 note: _note,
                 noteAnchor: _noteAnchor,
-                onPick: widget.projectId == null && widget.site == null
-                    ? () => unawaited(_onPick())
-                    : null,
                 onBack: () => setState(() => _reviewing = false),
                 onUpload: () => unawaited(_onUpload()),
                 onSkip: () => unawaited(_onLeave(null, true)),

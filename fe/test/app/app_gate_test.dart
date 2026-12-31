@@ -181,8 +181,8 @@ void main() {
     expect(find.byKey(const ValueKey('guest')), findsOneWidget);
   });
 
-  testWidgets('nhà thầu đăng nhập lần đầu: tự thử lại vai trò nhà thầu, vào '
-      'khung nhà thầu 4 tab', (tester) async {
+  testWidgets('số nhà thầu nhập ở ô Cộng tác viên: báo nhầm ô, không tự vào '
+      'khung nhà thầu', (tester) async {
     final server = _contractorServer();
     final bodies = _wrongRoleServer(server);
     final store = await _open(tester, server);
@@ -192,12 +192,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(bodies, [
       {'phone': '0900000001', 'as': 'ctv'},
-      {'phone': '0900000001', 'as': 'nhathau'},
     ]);
-    expect(find.byType(LoginPage), findsNothing);
-    _expectContractorShell();
-    expect(store.token, 'tok');
-    expect(store.role, 'nhathau');
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(ContractorShell), findsNothing);
+    expect(store.token, isNot('tok'));
   });
 
   testWidgets('nhà thầu vừa đăng nhập: vào Trang chủ, không tự mở máy ảnh', (
@@ -252,7 +250,7 @@ void main() {
     _expectContractorShell();
   });
 
-  testWidgets('nhớ nhầm Cộng tác viên: tự chuyển nhà thầu, không cần bấm', (
+  testWidgets('nhớ ô Cộng tác viên, số của nhà thầu: bấm ô Nhà thầu mới vào', (
     tester,
   ) async {
     final server = _contractorServer();
@@ -262,9 +260,14 @@ void main() {
     await tester.enterText(find.byType(TextField), '0900000001');
     await _tapContinue(tester);
     await tester.pumpAndSettle();
-    expect(bodies, hasLength(2));
-    expect(find.textContaining('Chuyển sang Nhà thầu'), findsNothing);
-    expect(find.byType(LoginPage), findsNothing);
+    expect(bodies, hasLength(1));
+    expect(find.byType(LoginPage), findsOneWidget);
+    await tester.tap(find.text('Nhà thầu'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '0900000001');
+    await _tapContinue(tester);
+    await tester.pumpAndSettle();
+    expect(bodies.last, {'phone': '0900000001', 'as': 'nhathau'});
     _expectContractorShell();
     expect(store.role, 'nhathau');
   });

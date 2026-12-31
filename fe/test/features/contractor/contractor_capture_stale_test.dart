@@ -128,26 +128,30 @@ void main() {
     expect(c.grid, isTrue);
   });
 
-  testWidgets('mạng chậm, bấm Tải lên hai lần: chỉ một bảng chọn dự án', (
-    tester,
-  ) async {
-    await open(tester);
-    c.addShot('a.jpg', Uint8List.fromList([1]), DateTime.utc(2026, 12, 5));
-    await tester.pump();
-    await tester.tap(find.textContaining('Xong'));
-    await tester.pumpAndSettle();
-    final gate = Completer<void>();
-    repo.gate = gate.future;
-    final button = find.textContaining('Tải lên');
-    await tester.tap(button);
-    await tester.pump();
-    await tester.tap(button, warnIfMissed: false);
-    await tester.pump();
-    gate.complete();
-    await tester.pumpAndSettle();
-    expect(find.text('Nhật ký này của dự án nào?'), findsOneWidget);
-    expect(repo.calls.where((x) => x == 'projects'), hasLength(1));
-  });
+  testWidgets(
+    'mạng chậm, bấm Tải lên hai lần: chỉ tạo một dự án, một nhật ký',
+    (tester) async {
+      await open(tester);
+      c.addShot('a.jpg', Uint8List.fromList([1]), DateTime.utc(2026, 12, 5));
+      await tester.pump();
+      await tester.tap(find.textContaining('Xong'));
+      await tester.pumpAndSettle();
+      final gate = Completer<void>();
+      repo.gate = gate.future;
+      final button = find.textContaining('Tải lên');
+      await tester.tap(button);
+      await tester.pump();
+      await tester.tap(button, warnIfMissed: false);
+      await tester.pump();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(
+        repo.calls.where((x) => x.startsWith('createProject')),
+        hasLength(1),
+      );
+      expect(repo.calls.where((x) => x.startsWith('addLog')), hasLength(1));
+    },
+  );
 
   testWidgets('hết phiên: chưa đăng nhập lại thì không gửi, ảnh còn nguyên', (
     tester,
@@ -170,7 +174,7 @@ void main() {
     expect(repo.calls, contains('addLog 5 1'));
   });
 
-  testWidgets('tải lỗi: ảnh còn nguyên, vẫn đổi được dự án', (tester) async {
+  testWidgets('tải lỗi: ảnh còn nguyên, giữ dự án đã nhận', (tester) async {
     await open(tester);
     c
       ..selectProject(repo.projectsData.single)
@@ -185,6 +189,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.error, contains('Ảnh vẫn còn đây'));
     expect(c.shots, hasLength(1));
-    expect(find.text('Đổi'), findsOneWidget);
+    expect(c.projectId, 5);
   });
 }
