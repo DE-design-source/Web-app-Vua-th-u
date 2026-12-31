@@ -16,9 +16,13 @@ class RegisterPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.phone,
+    this.name = '',
   });
 
   final AuthController controller;
+
+  /// Tên điền sẵn từ tài khoản vai trò khác của cùng SĐT.
+  final String name;
 
   /// SĐT đã nhập ở màn đăng nhập; rỗng thì hiện ô nhập SĐT.
   final String phone;
@@ -31,7 +35,9 @@ class _RegisterPageState extends State<RegisterPage> {
   late final TextEditingController _phone = TextEditingController(
     text: widget.phone,
   );
-  final TextEditingController _name = TextEditingController();
+  late final TextEditingController _name = TextEditingController(
+    text: widget.name,
+  );
   final TextEditingController _province = TextEditingController();
 
   @override

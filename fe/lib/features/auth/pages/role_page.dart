@@ -12,9 +12,12 @@ import 'package:material_ui/material_ui.dart';
 /// Bước 1/2 tạo tài khoản: SĐT chưa có tài khoản, chọn Cá nhân, Doanh nghiệp, Cộng tác viên
 /// hay Thẩm định viên (chỉ đăng nhập, không đăng ký trong app).
 class RolePage extends StatefulWidget {
-  const RolePage({super.key, required this.phone});
+  const RolePage({super.key, required this.phone, this.name = ''});
 
   final String phone;
+
+  /// Tên ở tài khoản vai trò khác của cùng SĐT.
+  final String name;
 
   @override
   State<RolePage> createState() => _RolePageState();
@@ -47,7 +50,7 @@ class _RolePageState extends State<RolePage> {
                 phone: widget.phone,
                 submit: false,
               )
-            : widget.phone,
+            : RegisterArgs(widget.phone, name: widget.name),
       );
     } finally {
       _isPushing = false;

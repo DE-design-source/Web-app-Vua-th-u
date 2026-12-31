@@ -13,16 +13,25 @@ import 'package:material_ui/material_ui.dart';
 
 /// Bước 2/2 của tài khoản Cá nhân (thiết kế "4a. Cá nhân - thiết lập"): vào app nhà thầu ngay.
 class RegisterPersonalPage extends StatefulWidget {
-  const RegisterPersonalPage({super.key, required this.controller});
+  const RegisterPersonalPage({
+    super.key,
+    required this.controller,
+    this.name = '',
+  });
 
   final RegisterPersonalController controller;
+
+  /// Tên điền sẵn từ tài khoản vai trò khác của cùng SĐT.
+  final String name;
 
   @override
   State<RegisterPersonalPage> createState() => _RegisterPersonalPageState();
 }
 
 class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
-  final TextEditingController _name = TextEditingController();
+  late final TextEditingController _name = TextEditingController(
+    text: widget.name,
+  );
 
   @override
   void initState() {

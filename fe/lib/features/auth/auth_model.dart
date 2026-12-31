@@ -16,6 +16,7 @@ class PhoneResultModel {
     required this.phone,
     required this.session,
     this.ntPending = false,
+    this.name = '',
   });
 
   factory PhoneResultModel.fromJson(Json json) {
@@ -26,11 +27,15 @@ class PhoneResultModel {
           ? AuthSessionModel(accessToken: token)
           : null,
       ntPending: json['nt_pending'] == true,
+      name: json['name'] is String ? json['name'] as String : '',
     );
   }
 
   final String phone;
   final AuthSessionModel? session;
+
+  /// Tên ở tài khoản vai trò khác của cùng SĐT: điền sẵn khi đăng ký vai trò này.
+  final String name;
 
   /// Chọn "Nhà thầu", SĐT đã gửi đăng ký nhà thầu, Vua Thầu chưa xác minh.
   final bool ntPending;
@@ -47,10 +52,30 @@ final class PhoneSignedIn extends PhoneOutcome {
 
 /// SĐT chưa có tài khoản với vai trò đã chọn.
 final class PhoneNotRegistered extends PhoneOutcome {
-  const PhoneNotRegistered(this.phone, {this.ntPending = false});
+  const PhoneNotRegistered(
+    this.phone, {
+    this.ntPending = false,
+    this.name = '',
+  });
 
   final String phone;
   final bool ntPending;
+  final String name;
+}
+
+/// Đối số mở các trang đăng ký: SĐT đã nhập và tên điền sẵn (có thể rỗng).
+class RegisterArgs {
+  const RegisterArgs(this.phone, {this.name = ''});
+
+  /// Nhận cả kiểu cũ (chỉ SĐT).
+  factory RegisterArgs.from(Object? arguments) => switch (arguments) {
+    final RegisterArgs args => args,
+    final String phone => RegisterArgs(phone),
+    _ => const RegisterArgs(''),
+  };
+
+  final String phone;
+  final String name;
 }
 
 /// Chọn nhầm vai trò: SĐT là tài khoản [suggested].

@@ -20,11 +20,15 @@ class RegisterContractorPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.phone = '',
+    this.name = '',
     this.pickLogo,
   });
 
   final RegisterContractorController controller;
   final String phone;
+
+  /// Tên điền sẵn từ tài khoản vai trò khác của cùng SĐT.
+  final String name;
 
   /// Chọn logo từ thư viện ảnh; null thì không có ô logo.
   final Future<UploadFile?> Function()? pickLogo;
@@ -34,7 +38,9 @@ class RegisterContractorPage extends StatefulWidget {
 }
 
 class _RegisterContractorPageState extends State<RegisterContractorPage> {
-  final TextEditingController _name = TextEditingController();
+  late final TextEditingController _name = TextEditingController(
+    text: widget.name,
+  );
   late final TextEditingController _phone = TextEditingController(
     text: widget.phone,
   );
@@ -61,7 +67,8 @@ class _RegisterContractorPageState extends State<RegisterContractorPage> {
       !widget.controller.signedIn &&
       (widget.controller.hasPicks ||
           _phone.text != widget.phone ||
-          [_name, _company, _street].any((c) => c.text.trim().isNotEmpty));
+          _name.text.trim() != widget.name.trim() ||
+          [_company, _street].any((c) => c.text.trim().isNotEmpty));
 
   Future<void> _onLeave() async {
     final leave =

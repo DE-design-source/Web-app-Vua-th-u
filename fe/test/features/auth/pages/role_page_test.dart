@@ -1,10 +1,11 @@
 import 'package:buildmap/core/navigation/app_routes.dart';
 import 'package:buildmap/core/theme/app_theme.dart';
+import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/pages/role_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<List<String>> _open(WidgetTester tester) async {
+Future<List<String>> _open(WidgetTester tester, {String name = ''}) async {
   tester.view.physicalSize = const Size(360, 760);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -12,9 +13,15 @@ Future<List<String>> _open(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: const RolePage(phone: '0912345678'),
+      home: RolePage(phone: '0912345678', name: name),
       onGenerateRoute: (settings) {
-        pushed.add('${settings.name} ${settings.arguments}');
+        pushed.add(
+          '${settings.name} ${switch (settings.arguments) {
+            RegisterArgs(:final phone, :final name) when name.isNotEmpty => '$phone $name',
+            RegisterArgs(:final phone) => phone,
+            final other => other,
+          }}',
+        );
         return MaterialPageRoute<void>(builder: (_) => const SizedBox());
       },
     ),
@@ -68,6 +75,17 @@ void main() {
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
     expect(pushed, ['${AppRoutes.register} 0912345678']);
+  });
+
+  testWidgets('có tên từ tài khoản vai trò khác: chuyển tiếp tên', (
+    tester,
+  ) async {
+    final pushed = await _open(tester, name: 'Anh Hai');
+    await tester.tap(find.text('Doanh nghiệp'));
+    await tester.pump();
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['${AppRoutes.registerContractor} 0912345678 Anh Hai']);
   });
 
   testWidgets('bấm nhanh hai lần Tiếp tục: chỉ mở một trang', (tester) async {

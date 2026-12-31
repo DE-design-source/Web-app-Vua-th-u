@@ -84,11 +84,15 @@ class _LoginPageState extends State<LoginPage> {
       if (failure.isNotEmpty) showAppError(context, failure);
       return;
     }
-    if (outcome case PhoneNotRegistered(:final phone, ntPending: false)) {
+    if (outcome case PhoneNotRegistered(
+      :final phone,
+      :final name,
+      ntPending: false,
+    )) {
       await Navigator.pushNamed(
         context,
         AppRoutes.registerRole,
-        arguments: phone,
+        arguments: RegisterArgs(phone, name: name),
       );
     }
   }

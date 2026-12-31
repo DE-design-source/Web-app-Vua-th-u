@@ -91,6 +91,7 @@ class AuthController extends ChangeNotifier {
       final note = PhoneNotRegistered(
         result.phone,
         ntPending: result.ntPending,
+        name: result.name,
       );
       if (result.ntPending) contractorNote = note;
       return note;

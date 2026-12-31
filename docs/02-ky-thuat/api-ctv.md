@@ -63,9 +63,9 @@ Không có endpoint nào app cần mà backend thiếu. Các đường `/support
 
 ## Nhà thầu (`role: nhathau`)
 
-Đăng nhập: `POST /auth/phone` với `{phone, as: "nhathau"}` → `{registered, phone, nt_pending?, user, access_token}`; chọn nhầm vai trò trả 409. `nt_pending` chỉ còn cho người điền form Lark mà chưa được tích "Xác minh tham gia".
+Đăng nhập: `POST /auth/phone` với `{phone, as: "nhathau"}` → `{registered, phone, nt_pending?, name?, user, access_token}`. Từ 31/12/2026 một SĐT có thể có tài khoản CTV và tài khoản nhà thầu riêng: ô nào vào đúng tài khoản ô đó, không còn 409 nhầm ô. `nt_pending` chỉ còn cho người điền form Lark mà chưa được tích "Xác minh tham gia".
 
-Đăng ký trong app (từ 2026-12-08, không chờ xác minh): `POST /auth/register-nt` với `{name, phone, company, categories, province, ward, street}` → 201 `{message, user, access_token, expires_in}`. App lưu token và vào thẳng app nhà thầu. Bản backend cũ chỉ trả `{message}` (chờ xác minh): app hiện câu báo đó. SĐT đã có tài khoản thì trả 409. Backend ghi thêm 1 dòng vào bảng Lark "Form Đăng ký nhà thầu" (chạy nền, Lark lỗi thì đăng ký vẫn thành công). App Lark cần quyền `base:record:create` và quyền sửa Base. Tài khoản **Cá nhân** (từ 2026-12-10, màn 4a): cùng endpoint, gửi thêm `kind: "ca_nhan"` và `needs` ("Bạn đang cần gì?"), không cần `company`; bấm "Để sau" thì `name` rỗng, máy chủ tạm lấy SĐT làm tên. Tài khoản Cá nhân là vai trò `nhathau` (dùng app nhà thầu), hồ sơ loại "Cá nhân", tên công ty = họ tên. Code FE: `fe/lib/features/auth/` (đăng ký), `fe/lib/features/contractor/` (`contractor_api_repository.dart`).
+Đăng ký trong app (từ 2026-12-08, không chờ xác minh): `POST /auth/register-nt` với `{name, phone, company, categories, province, ward, street}` → 201 `{message, user, access_token, expires_in}`. App lưu token và vào thẳng app nhà thầu. Bản backend cũ chỉ trả `{message}` (chờ xác minh): app hiện câu báo đó. SĐT đã có tài khoản thì trả 409. SĐT đang là CTV vẫn đăng ký nhà thầu được (tài khoản riêng). Backend ghi thêm 1 dòng vào bảng Lark "Form Đăng ký nhà thầu" (chạy nền, Lark lỗi thì đăng ký vẫn thành công). App Lark cần quyền `base:record:create` và quyền sửa Base. Tài khoản **Cá nhân** (từ 2026-12-10, màn 4a): cùng endpoint, gửi thêm `kind: "ca_nhan"` và `needs` ("Bạn đang cần gì?"), không cần `company`; bấm "Để sau" thì `name` rỗng, máy chủ tạm lấy SĐT làm tên. Tài khoản Cá nhân là vai trò `nhathau` (dùng app nhà thầu), hồ sơ loại "Cá nhân", tên công ty = họ tên. Code FE: `fe/lib/features/auth/` (đăng ký), `fe/lib/features/contractor/` (`contractor_api_repository.dart`).
 
 | Method | Đường dẫn | Đăng nhập | Ghi chú |
 |---|---|---|---|
@@ -120,11 +120,12 @@ Chưa có tài khoản:
 ```json
 {"success":true,"data":{"registered":false,"phone":"0900000001"}}
 ```
+Số đã có tài khoản vai trò khác thì có thêm `name` (tên ở tài khoản đó): app điền sẵn tên ở trang đăng ký, ngân hàng nhập lại.
 Đã có (trường của phiên nằm phẳng trong `data`):
 ```json
 {"success":true,"data":{"user":{"id":3,"username":"0900000001","name":"CTV Thử","role":"ctv","bank":"","locked":0,"created_at":"2026-12-02T14:49:05.449258+07:00","updated_at":"..."},"access_token":"eyJ...","expires_in":2592000,"registered":true,"phone":"0900000001"}}
 ```
-SĐT sai: 400 `{"success":false,"error":"Số điện thoại chưa đúng, nhập 10 số, ví dụ 0912345678."}`. Số của nhà thầu khi chọn CTV: 409 kèm câu hướng dẫn. Tài khoản đã xoá / khoá: 403.
+SĐT sai: 400 `{"success":false,"error":"Số điện thoại chưa đúng, nhập 10 số, ví dụ 0912345678."}`. Số chỉ có tài khoản vai trò khác: `registered:false` (kèm `name`), app sang đăng ký vai trò đã chọn. Số của nhân viên: 403. Tài khoản đã xoá / khoá: 403. Xoá tài khoản (`DELETE /me`) chỉ xoá tài khoản đang dùng, tài khoản vai trò kia của cùng số giữ nguyên. App cũ không gửi `as`: vào tài khoản CTV trước.
 
 ### `POST /auth/register` → 201
 ```json
@@ -233,7 +234,7 @@ Xem: mở `<gốc máy chủ><src>` (không cần token, link có hạn). Xoá: 
 
 ### Thẩm định (CTV có cờ thẩm định viên, góp ý 16/12/2026)
 `user.appraiser` (`GET /me`, đăng nhập): `true` khi admin bật cờ cho CTV; thiếu coi là `false`. App chỉ hiện mục "Thẩm định" (trang Tài khoản) khi `role == "ctv"` và `appraiser == true`. CTV không có cờ gọi các API dưới: 403.
-- Đăng nhập: bước chọn vai trò có ô "Thẩm định viên" (dưới "Cộng tác viên") → về màn nhập SĐT, `POST /auth/phone {phone, as:"thamdinh"}`; link web `/app/?as=thamdinh&phone=09…`. CTV có cờ: vào bình thường (`role:"ctv"`, `appraiser:true`), app mở thẳng mục Thẩm định và nhớ ô Thẩm định. CTV chưa bật cờ / số nhà thầu: 409, app hiện câu báo, không tự đổi vai trò. Số chưa có tài khoản: 404 "Số này chưa có tài khoản thẩm định. Liên hệ admin Vua Thầu." (máy chủ trả `registered:false` thì app báo đúng câu này, không sang đăng ký).
+- Đăng nhập: bước chọn vai trò có ô "Thẩm định viên" (dưới "Cộng tác viên") → về màn nhập SĐT, `POST /auth/phone {phone, as:"thamdinh"}`; link web `/app/?as=thamdinh&phone=09…`. CTV có cờ: vào bình thường (`role:"ctv"`, `appraiser:true`), app mở thẳng mục Thẩm định và nhớ ô Thẩm định. CTV chưa bật cờ: 409, app hiện câu báo, không tự đổi vai trò. Số chưa có tài khoản CTV (kể cả số chỉ là nhà thầu): 404 "Số này chưa có tài khoản thẩm định. Liên hệ admin Vua Thầu." (máy chủ trả `registered:false` thì app báo đúng câu này, không sang đăng ký).
 - `GET /sale/projects?q=&page=` → `{"rows":[{"id","address","lat","lng","province","province_name","floors","stage","contractor_name","contractor_phone"(đã che),"at","cover_id","photos","appraised"}],"found","page","pages"}`; 30 dòng/trang; `q` tìm địa chỉ, nhà thầu, mã.
 - Quét quanh tôi (25/12/2026): `GET /sale/projects?lat=&lng=&r=500|1000|2000|5000[&phieu=da|chua]` → như trên, gần nhất trước, tối đa 100 dòng, mỗi dòng thêm `"dist"` (mét). App: nút bản đồ "Quét quanh tôi" ở đầu trang Thẩm định → `/appraisals/nearby` (`fe/lib/features/appraisal/pages/appraisal_nearby_page.dart`).
 - `GET /sale/projects/{id}` → như 1 dòng + `"photo_list":[{"id","time":"YYYY-MM-DD HH:MM","lat","lng"}]`. Ảnh: `GET /photos/{pid}` (`?size=thumb` ô lưới, `?size=card` ảnh bìa).

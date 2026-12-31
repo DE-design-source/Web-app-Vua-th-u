@@ -16,6 +16,7 @@ import 'package:buildmap/features/account/account_controller.dart';
 import 'package:buildmap/features/account/pages/account_page.dart';
 import 'package:buildmap/features/account/pages/bank_page.dart';
 import 'package:buildmap/features/auth/auth_controller.dart';
+import 'package:buildmap/features/auth/auth_model.dart';
 import 'package:buildmap/features/auth/login_link_model.dart';
 import 'package:buildmap/features/auth/pages/register_contractor_page.dart';
 import 'package:buildmap/features/auth/pages/register_page.dart';
@@ -47,17 +48,14 @@ Widget _page(AppDeps deps, RouteSettings settings) {
   final parts = Uri.parse(settings.name ?? '/').pathSegments;
   if (config == null) return AppGate(deps: deps);
   final isContractor = deps.session.me?.user.isContractor ?? false;
+  final reg = RegisterArgs.from(settings.arguments);
   return switch (parts) {
     ['register'] => RegisterPage(
       controller: AuthController(deps.auth, deps.session),
-      phone: settings.arguments is String ? settings.arguments! as String : '',
+      phone: reg.phone,
+      name: reg.name,
     ),
-    ['register-role'] => RolePage(
-      phone: switch (settings.arguments) {
-        final String phone => phone,
-        _ => '',
-      },
-    ),
+    ['register-role'] => RolePage(phone: reg.phone, name: reg.name),
     ['register-contractor'] => RegisterContractorPage(
       controller: RegisterContractorController(
         deps.auth,
@@ -65,20 +63,16 @@ Widget _page(AppDeps deps, RouteSettings settings) {
         uploadLogo: (file) async => deps.contractor.uploadLogo(file),
       ),
       pickLogo: pickLogoFromGallery,
-      phone: switch (settings.arguments) {
-        final String phone => phone,
-        _ => '',
-      },
+      phone: reg.phone,
+      name: reg.name,
     ),
     ['register-personal'] => RegisterPersonalPage(
       controller: RegisterPersonalController(
         deps.auth,
         deps.session,
-        switch (settings.arguments) {
-          final String phone => phone,
-          _ => '',
-        },
+        reg.phone,
       ),
+      name: reg.name,
     ),
     ['login'] => LoginRoute(
       deps: deps,

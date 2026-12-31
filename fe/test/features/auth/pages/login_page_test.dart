@@ -43,7 +43,13 @@ Future<List<String>> _open(
         autoSubmit: autoSubmit,
       ),
       onGenerateRoute: (settings) {
-        pushed.add('${settings.name} ${settings.arguments}');
+        pushed.add(
+          '${settings.name} ${switch (settings.arguments) {
+            RegisterArgs(:final phone, :final name) when name.isNotEmpty => '$phone $name',
+            RegisterArgs(:final phone) => phone,
+            final other => other,
+          }}',
+        );
         return MaterialPageRoute<void>(builder: (_) => const SizedBox());
       },
     ),
@@ -113,6 +119,26 @@ void main() {
     final pushed = await _open(tester, FakeAuthRepository());
     await _submit(tester, '0912345678');
     expect(pushed, ['${AppRoutes.registerRole} 0912345678']);
+  });
+
+  testWidgets('số đã là CTV, chọn ô Nhà thầu: sang đăng ký kèm tên CTV', (
+    tester,
+  ) async {
+    final pushed = await _open(
+      tester,
+      FakeAuthRepository(
+        replies: {
+          UserRole.nhathau: const PhoneResultModel(
+            phone: '0912345678',
+            session: null,
+            name: 'Anh Hai',
+          ),
+        },
+      ),
+      role: UserRole.nhathau,
+    );
+    await _submit(tester, '0912345678');
+    expect(pushed, ['${AppRoutes.registerRole} 0912345678 Anh Hai']);
   });
 
   testWidgets('số của nhà thầu ở ô Cộng tác viên: báo nhầm ô, không tự vào', (
