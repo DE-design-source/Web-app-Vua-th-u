@@ -87,7 +87,7 @@ class ContractorCaptureController extends ChangeNotifier
   /// Địa chỉ dự án (công trình); chưa có thì lấy địa chỉ nơi chụp.
   String get targetAddress {
     final a = project?.address ?? (hasSite ? site?.address ?? '' : '');
-    return a.isNotEmpty ? a : address;
+    return a.isNotEmpty ? a : ntShotAddress(shots, address);
   }
 
   /// Mọi ảnh đã nằm trong thư viện ảnh của máy ("Lưu ảnh vào máy" đang bật).
@@ -149,6 +149,7 @@ class ContractorCaptureController extends ChangeNotifier
   @override
   void selectProject(NtProject value) {
     project = value;
+    newProject = false;
     _projectId = value.id;
     error = '';
     _notify();

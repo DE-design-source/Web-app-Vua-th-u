@@ -207,8 +207,9 @@ void main() {
     await _review(tester);
     expect(find.text('Tải ảnh lên hồ sơ năng lực?'), findsOneWidget);
     expect(find.text('Chọn dự án cho nhật ký'), findsNothing);
-    expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
-    expect(find.textContaining('Khớp vị trí GPS'), findsOneWidget);
+    expect(find.text('Dự án'), findsOneWidget);
+    expect(find.text('12 Lê Lợi, Phường Hải Châu, Đà Nẵng'), findsOneWidget);
+    expect(find.text('Chỉnh sửa'), findsOneWidget);
     expect(find.text('Chọn hạng mục hôm nay'), findsOneWidget);
     await tester.tap(find.text('Cốt thép'));
     await tester.enterText(find.byType(EditableText), 'Buộc thép sàn');
@@ -222,7 +223,31 @@ void main() {
     expect(results, [true]);
   });
 
-  testWidgets('dự án có sẵn: không đổi được, báo khoảng cách tới công trình', (
+  testWidgets('Chỉnh sửa: chọn dự án khác thay cho dự án tự nhận rồi tải lên', (
+    tester,
+  ) async {
+    final repo = FakeContractorRepository()
+      ..projectsData = [
+        NtProject.fromJson({...ntProjectJson(), 'lat': 16.0505, 'lng': 108.2}),
+        NtProject.fromJson(ntProjectJson(id: 6, name: 'Căn hộ Mỹ Khê')),
+      ];
+    final c = await _open(tester, repo: repo);
+    _shoot(c);
+    await tester.pump();
+    await _review(tester);
+    await tester.tap(find.text('Chỉnh sửa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhật ký này của dự án nào?'), findsOneWidget);
+    expect(find.text('Tạo dự án mới'), findsOneWidget);
+    await tester.tap(find.text('Căn hộ Mỹ Khê'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tải lên ngay'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, contains('addLog 6 1'));
+    expect(repo.calls.where((x) => x.startsWith('createProject')), isEmpty);
+  });
+
+  testWidgets('dự án có sẵn: thẻ Dự án không có Chỉnh sửa, không so vị trí', (
     tester,
   ) async {
     final repo = FakeContractorRepository();
@@ -230,9 +255,8 @@ void main() {
     _shoot(c);
     await tester.pump();
     await _review(tester);
-    expect(find.text('Nhà phố Hải Châu'), findsOneWidget);
-    expect(find.text('Đổi'), findsNothing);
-    expect(find.textContaining('Cách công trình 2,4 km'), findsOneWidget);
+    expect(find.text('12 Lê Lợi, Phường Hải Châu, Đà Nẵng'), findsOneWidget);
+    expect(find.text('Chỉnh sửa'), findsNothing);
     await tester.tap(find.text('Tải lên ngay'));
     await tester.pumpAndSettle();
     expect(repo.calls, isNot(contains('projects')));

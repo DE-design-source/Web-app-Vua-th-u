@@ -1,5 +1,4 @@
 import 'package:buildmap/core/theme/app_tokens.dart';
-import 'package:buildmap/core/utils/format.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:buildmap/features/contractor/contractor_capture_model.dart';
 import 'package:buildmap/shared/ui/app_card.dart';
@@ -16,6 +15,7 @@ class NtCaptureConfirm extends StatelessWidget {
     required this.controller,
     required this.note,
     required this.noteAnchor,
+    this.onPick,
   });
 
   final ContractorCaptureController controller;
@@ -23,6 +23,9 @@ class NtCaptureConfirm extends StatelessWidget {
 
   /// Đặt ngay trước ô ghi chú; "Khác" chuyển tiêu điểm từ đây vào ô.
   final FocusNode noteAnchor;
+
+  /// "Chỉnh sửa" ở thẻ Dự án; null: dự án đã chọn sẵn hoặc đang tải lên.
+  final VoidCallback? onPick;
 
   void _onOther() {
     noteAnchor.requestFocus();
@@ -35,7 +38,7 @@ class NtCaptureConfirm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ProjectCard(controller: controller),
+        _ProjectCard(controller: controller, onPick: idle ? onPick : null),
         const NtCaption('Chọn hạng mục hôm nay'),
         Wrap(
           spacing: AppSpace.s2,
@@ -95,22 +98,18 @@ class NtCaption extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.controller});
+  const _ProjectCard({required this.controller, required this.onPick});
 
   final ContractorCaptureController controller;
+  final VoidCallback? onPick;
 
+  /// Như mẫu (góp ý 31/12/2026): nhãn "Dự án", địa chỉ tự lấy theo chỗ chụp, "Chỉnh sửa" mở danh sách dự án.
   @override
   Widget build(BuildContext context) {
-    final name = controller.targetName;
     final address = controller.targetAddress;
-    final d = controller.distance;
-    final near = d != null && d <= ntMatchMeters;
-    final title = address.isNotEmpty
-        ? address
-        : name.isNotEmpty
-        ? name
-        : 'Dự án';
+    final name = controller.targetName;
     return AppCard(
+      onTap: onPick,
       child: Row(
         spacing: AppSpace.s3,
         children: [
@@ -124,22 +123,25 @@ class _ProjectCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpace.s1,
               children: [
-                AppText(title, bold: true),
-                if (address.isNotEmpty && name.isNotEmpty)
-                  AppText(name, size: AppTextSize.small, tone: AppTone.muted),
-                if (d != null)
-                  AppText(
-                    near
-                        ? 'Khớp vị trí GPS · cách ${formatDistance(d)}'
-                        : 'Cách công trình ${formatDistance(d)}, '
-                              'kiểm tra lại đúng dự án chưa',
-                    size: AppTextSize.small,
-                    tone: near ? AppTone.success : AppTone.danger,
-                    strong: true,
-                  ),
+                const AppText(
+                  'Dự án',
+                  size: AppTextSize.caption,
+                  tone: AppTone.muted,
+                ),
+                AppText(
+                  address.isNotEmpty
+                      ? address
+                      : name.isNotEmpty
+                      ? name
+                      : 'Dự án',
+                  bold: true,
+                  maxLines: 2,
+                ),
               ],
             ),
           ),
+          if (onPick != null)
+            const AppText('Chỉnh sửa', tone: AppTone.link, strong: true),
         ],
       ),
     );

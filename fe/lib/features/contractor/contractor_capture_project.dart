@@ -26,6 +26,21 @@ mixin NtCaptureProject {
 
   late final String _newProjectRequest = newRequestId();
 
+  /// Danh sách dự án cho nút "Chỉnh sửa" (nhà thầu muốn đổi dự án đã tự nhận); lỗi thì báo ở error, trả về null.
+  Future<List<NtProject>?> loadProjects() async {
+    loadingProjects = true;
+    notifyProject();
+    try {
+      return await projectRepository.projects();
+    } on ApiException catch (e) {
+      error = e.message;
+      return null;
+    } finally {
+      loadingProjects = false;
+      notifyProject();
+    }
+  }
+
   /// Tìm dự án khớp chỗ chụp; lỗi mạng thì báo ở error, lần Tải lên sau thử lại.
   Future<void> matchProject() async {
     if (!needsProject || newProject || loadingProjects) return;
@@ -52,10 +67,11 @@ mixin NtCaptureProject {
   Future<int> createProjectHere() async {
     final (:lat, :lng) = ntShotPlace(shots, position);
     final takenAt = shots.isEmpty ? DateTime.now() : shots.first.takenAt;
+    final place = ntShotAddress(shots, address).trim();
     final saved = await projectRepository.createProject(
       NtProjectInput(
-        name: ntNewProjectName(address, takenAt),
-        address: address.trim(),
+        name: ntNewProjectName(place, takenAt),
+        address: place,
         lat: lat,
         lng: lng,
         requestId: _newProjectRequest,

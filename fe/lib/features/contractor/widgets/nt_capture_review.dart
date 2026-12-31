@@ -41,6 +41,7 @@ class NtCaptureReview extends StatelessWidget {
     required this.controller,
     required this.note,
     required this.noteAnchor,
+    required this.onPick,
     required this.onBack,
     required this.onUpload,
     required this.onSkip,
@@ -50,6 +51,9 @@ class NtCaptureReview extends StatelessWidget {
   final ContractorCaptureController controller;
   final TextEditingController note;
   final FocusNode noteAnchor;
+
+  /// null: dự án đã chọn sẵn, không đổi được.
+  final VoidCallback? onPick;
   final VoidCallback onBack;
   final VoidCallback onUpload;
 
@@ -91,6 +95,7 @@ class NtCaptureReview extends StatelessWidget {
             controller: controller,
             note: note,
             noteAnchor: noteAnchor,
+            onPick: busy ? null : onPick,
           ),
         ],
       ),

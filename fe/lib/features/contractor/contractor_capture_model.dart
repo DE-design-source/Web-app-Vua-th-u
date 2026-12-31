@@ -138,6 +138,12 @@ double? _metersTo(NtProject? project, double? lat, double? lng) {
   return distanceMeters(lat, lng, la, ln);
 }
 
+/// Địa chỉ chỗ chụp: của ảnh đầu tiên (ảnh chọn từ máy có toạ độ riêng), chưa có thì địa chỉ hiện tại.
+String ntShotAddress(List<NtShot> shots, String current) {
+  final first = shots.isEmpty ? '' : shots.first.address.trim();
+  return first.isNotEmpty ? first : current;
+}
+
 /// Chụp cách dự án trong chừng này mét thì tính là trùng địa điểm (góp ý 31/12/2026).
 const double ntMatchMeters = 200;
 

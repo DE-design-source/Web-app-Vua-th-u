@@ -11,6 +11,7 @@ import 'package:buildmap/features/contractor/contractor_repository.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_camera_host.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_camera_view.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_pending_notices.dart';
+import 'package:buildmap/features/contractor/widgets/nt_capture_project_sheet.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_review.dart';
 import 'package:buildmap/shared/layout/app_shell_bar.dart';
 import 'package:buildmap/shared/ui/app_feedback.dart';
@@ -87,6 +88,7 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
   final FocusNode _noteAnchor = FocusNode(skipTraversal: true);
   bool _reviewing = false;
   bool _sending = false;
+  bool _picking = false;
 
   @override
   ContractorCaptureController get capture => _controller;
@@ -122,13 +124,31 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
     unawaited(_controller.matchProject());
   }
 
+  /// "Chỉnh sửa" ở thẻ Dự án: chọn dự án khác hoặc tạo dự án mới thay cho dự án đã tự nhận.
+  Future<void> _onPick() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      final projects = await _controller.loadProjects();
+      if (projects == null || !mounted) return;
+      final picked = await pickNtCaptureProject(
+        context,
+        repository: widget.repo,
+        projects: projects,
+      );
+      if (picked != null && mounted) _controller.selectProject(picked);
+    } finally {
+      _picking = false;
+    }
+  }
+
   Future<void> _onAccount() async {
     await widget.onAccount?.call(context);
     if (mounted) await _controller.load();
   }
 
   Future<void> _onUpload() async {
-    if (_sending) return;
+    if (_sending || _picking) return;
     _sending = true;
     try {
       final signIn = widget.ensureSignedIn;
@@ -179,6 +199,9 @@ class _ContractorCapturePageState extends State<ContractorCapturePage>
                 controller: _controller,
                 note: _note,
                 noteAnchor: _noteAnchor,
+                onPick: widget.projectId == null && widget.site == null
+                    ? () => unawaited(_onPick())
+                    : null,
                 onBack: () => setState(() => _reviewing = false),
                 onUpload: () => unawaited(_onUpload()),
                 onSkip: () => unawaited(_onLeave(null, true)),

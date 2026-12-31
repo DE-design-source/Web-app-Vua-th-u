@@ -70,26 +70,37 @@ void main() {
     expect(c.shots, isEmpty);
   });
 
-  testWidgets('khớp vị trí GPS: khoảng cách định dạng như formatDistance', (
-    tester,
-  ) async {
-    final c = _controller(
-      location: const FakeLocationService(
-        LocationResult.ok(
-          DevicePosition(lat: 16.0603, lng: 108.22, accuracy: 6),
+  testWidgets(
+    'thẻ Dự án như mẫu: nhãn, địa chỉ, Chỉnh sửa mở danh sách dự án',
+    (tester) async {
+      final c = _controller(
+        location: const FakeLocationService(
+          LocationResult.ok(
+            DevicePosition(lat: 16.0603, lng: 108.22, accuracy: 6),
+          ),
         ),
-      ),
-    );
-    await c.locate();
-    c.selectProject(NtProject.fromJson(ntProjectJson()));
-    final note = TextEditingController();
-    final anchor = FocusNode();
-    addTearDown(note.dispose);
-    addTearDown(anchor.dispose);
-    await _pump(
-      tester,
-      NtCaptureConfirm(controller: c, note: note, noteAnchor: anchor),
-    );
-    expect(find.text('Khớp vị trí GPS · cách 30 m'), findsOneWidget);
-  });
+      );
+      await c.locate();
+      c.selectProject(NtProject.fromJson(ntProjectJson()));
+      var picks = 0;
+      final note = TextEditingController();
+      final anchor = FocusNode();
+      addTearDown(note.dispose);
+      addTearDown(anchor.dispose);
+      await _pump(
+        tester,
+        NtCaptureConfirm(
+          controller: c,
+          note: note,
+          noteAnchor: anchor,
+          onPick: () => picks++,
+        ),
+      );
+      expect(find.text('Dự án'), findsOneWidget);
+      expect(find.text('12 Lê Lợi, Phường Hải Châu, Đà Nẵng'), findsOneWidget);
+      expect(find.textContaining('Khớp vị trí GPS'), findsNothing);
+      await tester.tap(find.text('Chỉnh sửa'));
+      expect(picks, 1);
+    },
+  );
 }
