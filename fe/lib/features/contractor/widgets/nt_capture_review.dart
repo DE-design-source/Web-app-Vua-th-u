@@ -108,40 +108,42 @@ class NtCaptureReview extends StatelessWidget {
             const AppText('Đang tải nhật ký…', tone: AppTone.muted),
           if (controller.error.isNotEmpty)
             AppAlert(controller.error, tone: AppStatusTone.bad),
-          Row(
-            spacing: AppSpace.s2,
-            children: [
-              // "Chia sẻ", "Bỏ qua" rộng vừa chữ (không xuống dòng ở bề rộng thường), chỉ co lại khi màn quá hẹp.
-              if (share.isSupported)
-                Flexible(
-                  flex: 4,
-                  child: NtCaptureShareButton(
-                    photos: [
-                      for (final s in shots) (name: s.name, bytes: s.bytes),
-                    ],
-                    enabled: !busy,
-                    share: share,
+          // "Chia sẻ", "Bỏ qua" rộng vừa chữ, "Tải lên ngay" lấp phần còn lại (không dư khoảng trắng);
+          // màn quá hẹp / chữ quá to thì hai nút bên co lại, không tràn.
+          LayoutBuilder(
+            builder: (context, box) => Row(
+              spacing: AppSpace.s2,
+              children: [
+                if (share.isSupported)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.36),
+                    child: NtCaptureShareButton(
+                      photos: [
+                        for (final s in shots) (name: s.name, bytes: s.bytes),
+                      ],
+                      enabled: !busy,
+                      share: share,
+                    ),
+                  ),
+                Expanded(
+                  child: AppButton(
+                    label: 'Tải lên ngay',
+                    variant: AppButtonVariant.brand,
+                    loading: busy,
+                    onPressed: controller.hasMedia ? onUpload : null,
                   ),
                 ),
-              Expanded(
-                flex: 4,
-                child: AppButton(
-                  label: 'Tải lên ngay',
-                  variant: AppButtonVariant.brand,
-                  loading: busy,
-                  onPressed: controller.hasMedia ? onUpload : null,
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.28),
+                  child: AppButton(
+                    label: 'Bỏ qua',
+                    variant: AppButtonVariant.secondary,
+                    expand: false,
+                    onPressed: busy ? null : onSkip,
+                  ),
                 ),
-              ),
-              Flexible(
-                flex: 3,
-                child: AppButton(
-                  label: 'Bỏ qua',
-                  variant: AppButtonVariant.secondary,
-                  expand: false,
-                  onPressed: busy ? null : onSkip,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:buildmap/core/theme/app_theme.dart';
 import 'package:buildmap/features/contractor/contractor_capture_controller.dart';
 import 'package:buildmap/features/contractor/contractor_model.dart';
 import 'package:buildmap/features/contractor/widgets/nt_capture_review.dart';
+import 'package:buildmap/shared/ui/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,6 +109,21 @@ void main() {
     await _pump(tester, await _controller());
     expect(find.text('Chia sẻ'), findsNothing);
   });
+
+  testWidgets(
+    'ba nút lấp đủ hàng: hai mép cách đều, không dư khoảng trắng bên phải',
+    (tester) async {
+      await _pump(tester, await _controller(shots: 1), share: FakePhotoShare());
+      double right(String label) =>
+          tester.getTopRight(find.widgetWithText(AppButton, label)).dx;
+      double left(String label) =>
+          tester.getTopLeft(find.widgetWithText(AppButton, label)).dx;
+      final width = tester.getSize(find.byType(NtCaptureReview)).width;
+      expect(width - right('Bỏ qua'), closeTo(left('Chia sẻ'), 1));
+      expect(left('Bỏ qua') - right('Tải lên ngay'), closeTo(8, 1));
+      expect(left('Tải lên ngay') - right('Chia sẻ'), closeTo(8, 1));
+    },
+  );
 
   testWidgets('rộng 360, chữ 1.3, đủ ba nút: không tràn', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
